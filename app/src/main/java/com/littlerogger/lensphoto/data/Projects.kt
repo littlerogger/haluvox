@@ -8,9 +8,12 @@ import android.util.LruCache
 import com.littlerogger.lensphoto.model.EditState
 import com.littlerogger.lensphoto.render.shrinkTo
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONException
@@ -41,6 +44,12 @@ class Projects(private val context: Context) {
     /** Criados desde que o app abriu: a limpeza não mexe neles, mesmo ainda sem edição. */
     private val made = ConcurrentHashMap.newKeySet<String>()
 
+    /** As gravações andam em fila: quem lê um negativo recebe o que já foi pedido para gravar antes. */
+    private val turn = Mutex()
+
+    /** Uma gravação que começou termina, mesmo que a tela feche. */
+    private suspend fun <T> queued(block: () -> T): T = turn.withLock { withContext(NonCancellable + Dispatchers.IO) { block() } }
+
     internal fun folder(id: String) = File(dir, id)
     fun photo(id: String) = File(folder(id), "original")
 
@@ -64,7 +73,7 @@ class Projects(private val context: Context) {
         val outputs = o.optJSONArray("outputs") ?: JSONArray()
         return Project(
             id, o.optLong("updated"), o.optString("film"), o.optBoolean("draft"),
-            List(outputs.length()) { outputs.getString(it) }, File(folder(id), "thumb.jpg").lastModified(),
+            List(outputs.length()) { outputs.optString(it) }, File(folder(id), "thumb.jpg").lastModified(),
         )
     }
 
@@ -80,6 +89,11 @@ class Projects(private val context: Context) {
 
     suspend fun create(photo: File): String = withContext(Dispatchers.IO) { create { target -> photo.copyTo(target) } }
 
+    /** Leva a captura [photo] da câmera para um negativo. Mudar de pasta não gasta espaço, então funciona até com o celular cheio. */
+    suspend fun take(photo: File): String = withContext(NonCancellable + Dispatchers.IO) {
+        create { target -> if (!photo.renameTo(target)) { photo.copyTo(target); photo.delete() } }
+    }
+
     private fun create(write: (File) -> Unit): String {
         val id = System.currentTimeMillis().let { now -> generateSequence(now) { it + 1 }.first { !folder(it.toString()).exists() } }.toString()
         made += id
@@ -93,29 +107,54 @@ class Projects(private val context: Context) {
         return id
     }
 
-    fun edit(id: String): EditState = try {
+    private fun stored(id: String): EditState? = try {
         meta(id)?.optJSONObject("edit")?.let(EditState::fromJson)
     } catch (_: JSONException) {
         null
-    } ?: EditState()
+    }
 
-    suspend fun save(id: String, edit: EditState, film: String, draft: Boolean, output: Uri? = null, thumb: Bitmap? = null) = withContext(Dispatchers.IO) {
-        if (!photo(id).exists()) return@withContext
+    /** A última edição guardada; null se a foto ainda não tem nenhuma. */
+    suspend fun edit(id: String): EditState? = queued { stored(id) }
+
+    suspend fun save(id: String, edit: EditState, film: String, draft: Boolean, output: Uri? = null) = queued { write(id, edit, film, draft, output) }
+
+    /**
+     * A foto saiu para a galeria com a edição [edit]. Se o negativo mudou enquanto ela era revelada, a edição nova fica e
+     * ele só ganha o endereço. Devolve se a edição guardada é mesmo [edit].
+     */
+    suspend fun deliver(id: String, edit: EditState, film: String, output: Uri): Boolean = queued {
+        val now = stored(id)
+        val same = now == null || now == EditState.fromJson(edit.toJson())
+        if (same) write(id, edit, film, false, output)
+        else meta(id)?.let { write(id, now!!, it.optString("film"), it.optBoolean("draft"), output) }
+        same
+    }
+
+    private fun write(id: String, edit: EditState, film: String, draft: Boolean, output: Uri?) {
+        if (!photo(id).exists()) return
         val old = meta(id)
-        val outputs = (old?.optJSONArray("outputs")?.let { a -> List(a.length()) { a.getString(it) } }.orEmpty() + listOfNotNull(output?.toString())).distinct()
+        val outputs = (old?.optJSONArray("outputs")?.let { a -> List(a.length()) { a.optString(it) } }.orEmpty() + listOfNotNull(output?.toString())).distinct()
         val text = JSONObject().put("updated", System.currentTimeMillis()).put("film", film).put("draft", draft)
             .put("outputs", JSONArray(outputs)).put("edit", edit.toJson()).toString()
         // Grava ao lado e troca: se o app cair no meio, o arquivo antigo continua inteiro.
         val fresh = File(folder(id), "edit.new")
         fresh.writeText(text)
-        fresh.renameTo(File(folder(id), "edit.json"))
-        if (thumb != null) {
-            val small = thumb.shrinkTo(THUMB)
-            File(folder(id), "thumb.jpg").outputStream().use { small.compress(Bitmap.CompressFormat.JPEG, 88, it) }
-            thumbs.remove(id)
-        }
-        val project = read(id) ?: return@withContext
+        if (!fresh.renameTo(File(folder(id), "edit.json"))) throw IOException("Não foi possível guardar esta edição")
+        show(id)
+    }
+
+    private fun show(id: String) {
+        val project = read(id) ?: return
         current.update { all -> (listOf(project) + all.filter { it.id != id }).sortedByDescending { it.updated } }
+    }
+
+    /** Miniatura de [edit]. Se o negativo já mudou de novo, espera pela próxima. */
+    suspend fun picture(id: String, edit: EditState, thumb: Bitmap) = queued {
+        if (stored(id) != EditState.fromJson(edit.toJson())) return@queued
+        val small = thumb.shrinkTo(THUMB)
+        File(folder(id), "thumb.jpg").outputStream().use { small.compress(Bitmap.CompressFormat.JPEG, 88, it) }
+        thumbs.remove(id)
+        show(id)
     }
 
     /** Recebe de um envelope a pasta de um negativo. Falso se ele já está aqui ou veio incompleto. */
@@ -140,7 +179,7 @@ class Projects(private val context: Context) {
 
     fun ofOutput(uri: String): Project? = current.value.firstOrNull { uri in it.outputs }
 
-    suspend fun delete(ids: Collection<String>) = withContext(Dispatchers.IO) {
+    suspend fun delete(ids: Collection<String>) = queued {
         ids.forEach { folder(it).deleteRecursively(); thumbs.remove(it) }
         current.update { all -> all.filter { it.id !in ids } }
     }

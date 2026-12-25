@@ -61,7 +61,7 @@ object Collages {
                     else -> listOf(floatArrayOf(28f, 26f, 36f), floatArrayOf(71f, 30f, 36f), floatArrayOf(29f, 67f, 36f), floatArrayOf(71f, 72f, 36f), floatArrayOf(28f, 109f, 36f), floatArrayOf(72f, 112f, 36f))
                 }
                 val tilt = floatArrayOf(-3.2f, 2.4f, 1.6f, -2.1f, -1.4f, 2.8f)
-                CollagePage(100f, 136f, spots.mapIndexed { i, (cx, cy, size) ->
+                CollagePage(100f, 136f, spots.take(n).mapIndexed { i, (cx, cy, size) ->
                     val r = ratios[i].coerceIn(0.66f, 1.5f)
                     val w = if (r >= 1) size else size * sqrt(r); val h = if (r >= 1) size / r else size / sqrt(r)
                     CollagePage.Cell(RectF(cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2), tilt[i])

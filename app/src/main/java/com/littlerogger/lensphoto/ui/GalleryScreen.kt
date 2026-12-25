@@ -110,7 +110,7 @@ internal fun GalleryThumb(model: GalleryViewModel, uri: Uri, modifier: Modifier)
 private fun rememberDelete(model: GalleryViewModel, ask: (List<GalleryPhoto>) -> Unit): (List<GalleryPhoto>) -> Unit {
     val ui by model.ui.collectAsStateWithLifecycle()
     val system = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { model.answered(it.resultCode == Activity.RESULT_OK) }
-    LaunchedEffect(ui.consent) { ui.consent?.let { system.launch(IntentSenderRequest.Builder(it).build()) } }
+    LaunchedEffect(ui.consent) { model.takeConsent()?.let { system.launch(IntentSenderRequest.Builder(it).build()) } }
     return { photos -> if (Build.VERSION.SDK_INT >= 30) model.delete(photos) else ask(photos) }
 }
 

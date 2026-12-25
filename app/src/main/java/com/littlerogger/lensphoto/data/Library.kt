@@ -52,7 +52,8 @@ class Library(private val context: Context) {
         get() = prefs.getString("camera", null)?.let { Look.fromJson(JSONObject(it)) } ?: Look()
         set(value) = prefs.edit().putString("camera", value.toJson().toString()).apply()
 
-    private val current = MutableStateFlow(LibraryState())
+    /** Já nasce lida: um filtro próprio aberto antes disso perderia a informação de que é preto e branco. */
+    private val current = MutableStateFlow(read())
     val state: StateFlow<LibraryState> = current
 
     fun update(change: (LibraryState) -> LibraryState) {
@@ -82,8 +83,6 @@ class Library(private val context: Context) {
         return if (film.variants.any { film.look(it) == bare }) Look() else style
     }
 
-    fun load() { current.value = read() }
-
     internal fun file(id: String) = File(customDir, "$id.png")
 
     /** Favoritos, receitas, filtros e o filme da câmera, para o envelope. */
@@ -96,7 +95,7 @@ class Library(private val context: Context) {
         val films = list("luts").mapNotNull { f ->
             val id = f.getString("id")
             val source = File(luts, "$id.png")
-            if (!CUSTOM_ID.matches(id) || !source.exists() && !file(id).exists()) return@mapNotNull null
+            if (!CUSTOM_ID.matches(id) || !file(id).exists() && !isStrip(source)) return@mapNotNull null
             customDir.mkdirs()
             if (!file(id).exists()) source.copyTo(file(id))
             customFilm(id, f.getString("name"), f.getBoolean("mono"))
@@ -110,6 +109,12 @@ class Library(private val context: Context) {
             )
         }
         if (cameraStyle == Look()) o.optJSONObject("camera")?.let { cameraStyle = Look.fromJson(it) }
+    }
+
+    private fun isStrip(file: File): Boolean {
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeFile(file.path, bounds)
+        return bounds.outWidth == STRIP && bounds.outHeight == Lut.SIZE
     }
 
     private fun read(): LibraryState {
@@ -165,6 +170,7 @@ class Library(private val context: Context) {
             return null
         }
         val bitmap = stream.use { BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inScaled = false }) } ?: return null
+        if (bitmap.width != STRIP || bitmap.height != Lut.SIZE) return null // arquivo estragado
         val mono = (catalog.ofLut(key) ?: current.value.customFilms.find { it.id == key })?.mono == true
         return Lut.fromStrip(Photos.pixels(bitmap), mono).also { cache.put(key, it) }
     }
@@ -207,6 +213,7 @@ class Library(private val context: Context) {
 
     companion object {
         const val CUSTOM_PREFIX = "custom_"
+        private const val STRIP = Lut.SIZE * Lut.SIZE
         private val CUSTOM_ID = Regex("custom_[0-9a-f]{1,32}")
         private val NEUTRAL = LutStats(0f, 0f, 1f, 0f, 0f)
 

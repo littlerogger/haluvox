@@ -37,7 +37,7 @@ Precisa do JDK 17+ e do Android SDK 36.
 ```
 ./gradlew :app:assembleRelease        # APKs em app/build/outputs/apk/release
 ./gradlew :app:testDebugUnitTest      # testes no computador
-./gradlew :app:connectedDebugAndroidTest   # testes de GPU, com aparelho ou emulador
+./gradlew :app:connectedDebugAndroidTest   # testes de GPU e do que é guardado, com aparelho ou emulador
 ```
 
 Sem `keystore.properties` na raiz (`storeFile`, `storePassword`, `keyAlias`, `keyPassword`), o APK é assinado com a chave de depuração: instala no celular, mas não serve para a Play Store.

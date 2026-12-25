@@ -179,7 +179,8 @@ fun CollageScreen(model: BatchViewModel, gallery: GalleryViewModel, keys: List<S
             IconTap(Icons.Shuffle, "Embaralhar", tint = c.secondary, size = 20.dp) { lifted = null; model.changeCollage { it.copy(keys = it.keys.shuffled()) } }
         }
         Box(Modifier.weight(1f).fillMaxWidth(), Alignment.Center) {
-            ui.page?.let { FittedStage(it, Modifier.fillMaxSize(), 16.dp) { Box(Modifier.fillMaxSize().border(1.dp, c.hairline)) } } ?: ProgressLine(null, Modifier.size(120.dp, 2.dp))
+            ui.page?.let { FittedStage(it, Modifier.fillMaxSize(), 16.dp) { Box(Modifier.fillMaxSize().border(1.dp, c.hairline)) } }
+                ?: if (ui.broken) Text("AS FOTOS NÃO ABRIRAM", style = Tokens.Type.micro, color = c.secondary) else ProgressLine(null, Modifier.size(120.dp, 2.dp))
         }
         Hairline()
         Column(Modifier.background(c.surface)) {
@@ -203,8 +204,8 @@ fun CollageScreen(model: BatchViewModel, gallery: GalleryViewModel, keys: List<S
             )
             if (ui.busy) ProgressLine(null) else Hairline()
             Row(Modifier.fillMaxWidth().padding(16.dp), Arrangement.spacedBy(10.dp)) {
-                SecondaryButton("Enviar", Modifier.weight(1f), Icons.Share, !ui.busy) { model.saveCollage { share(context, listOf(it)) } }
-                PrimaryButton(if (ui.busy) "Montando" else if (ui.saved != null) "Salva" else "Salvar", Modifier.weight(1f), if (ui.saved != null) Icons.Check else null, !ui.busy && ui.saved == null) { gate { model.saveCollage() } }
+                SecondaryButton("Enviar", Modifier.weight(1f), Icons.Share, !ui.busy && !ui.broken) { model.saveCollage { share(context, listOf(it)) } }
+                PrimaryButton(if (ui.busy) "Montando" else if (ui.saved != null) "Salva" else "Salvar", Modifier.weight(1f), if (ui.saved != null) Icons.Check else null, !ui.busy && !ui.broken && ui.saved == null) { gate { model.saveCollage() } }
             }
         }
     }

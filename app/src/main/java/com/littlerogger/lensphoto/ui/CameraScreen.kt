@@ -108,6 +108,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 
 private val NEEDED = buildList {
     add(Manifest.permission.CAMERA)
@@ -181,6 +182,8 @@ private fun Viewfinder(model: CameraViewModel, onClose: () -> Unit, onOpen: (Str
     var held by remember { mutableIntStateOf(0) }
     var output by remember { mutableStateOf(IntSize.Zero) }
     var movie by remember { mutableStateOf<MovieWriter?>(null) }
+    var starting by remember { mutableStateOf(false) }
+    var leaving by remember { mutableStateOf(false) }
     var started by remember { mutableStateOf(0L) }
     var seconds by remember { mutableIntStateOf(0) }
     val blink = remember { Animatable(0f) }
@@ -189,11 +192,7 @@ private fun Viewfinder(model: CameraViewModel, onClose: () -> Unit, onOpen: (Str
         val writer = movie ?: return
         movie = null
         haptics.detent()
-        scope.launch {
-            val cover = renderer.snapshot()
-            withContext(Dispatchers.IO) { renderer.record(null) }
-            model.finish(writer, cover)
-        }
+        model.finish(writer, renderer)
     }
 
     DisposableEffect(Unit) {
@@ -218,13 +217,16 @@ private fun Viewfinder(model: CameraViewModel, onClose: () -> Unit, onOpen: (Str
             view.keepScreenOn = false
             renderer.onFrame = null
             renderer.onSlow = null
-            movie?.let { renderer.record(null); model.finish(it, null) }
+            movie?.let { renderer.unrecord(it.surface); model.finish(it) }
             camera.stop()
             renderer.close()
         }
     }
-    // Sair do app no meio da gravação fecha e guarda o vídeo.
-    LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { movie?.let { movie = null; renderer.record(null); model.finish(it, null) } }
+    // Sair do app no meio da gravação fecha e guarda o vídeo; no meio da contagem, desiste dela.
+    LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) {
+        movie?.let { movie = null; renderer.unrecord(it.surface); model.finish(it) }
+        if (countdown > 0) { shooting?.cancel(); shooting = null; countdown = 0 }
+    }
     LaunchedEffect(front) {
         running = false; zoom = 1f; light = 0f; focus = null
         try {
@@ -250,23 +252,29 @@ private fun Viewfinder(model: CameraViewModel, onClose: () -> Unit, onOpen: (Str
     LaunchedEffect(movie) { while (movie != null) { seconds = ((SystemClock.elapsedRealtime() - started) / 1000).toInt(); delay(250) } }
 
     fun roll(sound: Boolean) {
-        if (output == IntSize.Zero || movie != null) return
+        if (output == IntSize.Zero || movie != null || starting) return
+        starting = true
         scope.launch {
             var writer: MovieWriter? = null
             try {
-                writer = withContext(Dispatchers.IO) {
+                withContext(Dispatchers.IO) {
                     val (w, h) = MovieWriter.size(output.width, output.height, MOVIE_SIDE)
-                    MovieWriter(model.newFile("mp4"), w, h, 30, held, sound).also { renderer.record(it.surface, it.width, it.height) }
+                    writer = MovieWriter(model.newFile("mp4"), w, h, 30, held, sound).also { renderer.record(it.surface, it.width, it.height) }
                 }
+                // Preparar a gravação leva um instante; se a pessoa saiu do app nesse meio-tempo, nada fica gravando.
+                if (!owner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) { writer?.let { model.discard(it, renderer) }; return@launch }
                 started = SystemClock.elapsedRealtime()
                 seconds = 0
                 movie = writer
                 haptics.detent()
             } catch (e: CancellationException) {
-                writer?.let { renderer.record(null); model.finish(it, null) }
+                writer?.let { model.discard(it, renderer) }
                 throw e
             } catch (e: Exception) {
+                writer?.let { model.discard(it, renderer) }
                 model.report(e, "Não foi possível começar a gravar")
+            } finally {
+                starting = false
             }
         }
     }
@@ -299,11 +307,27 @@ private fun Viewfinder(model: CameraViewModel, onClose: () -> Unit, onOpen: (Str
             }
         }
     }
-    BackHandler { if (movie != null) stopMovie() else onClose() }
+    /** Sair logo depois do disparo espera a foto chegar da câmera, senão ela se perderia. */
+    fun leave(then: () -> Unit) {
+        val shot = shooting
+        when {
+            leaving -> return
+            shot == null || countdown > 0 -> then()
+            else -> {
+                leaving = true
+                scope.launch {
+                    withTimeoutOrNull(5000) { shot.join() }
+                    leaving = false
+                    then()
+                }
+            }
+        }
+    }
+    BackHandler { if (movie != null) stopMovie() else leave(onClose) }
 
     Column(Modifier.fillMaxSize().safeDrawingPadding()) {
         Row(Modifier.fillMaxWidth().height(52.dp).padding(horizontal = 4.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-            IconTap(Icons.Close, "Fechar câmera", enabled = movie == null, onClick = onClose)
+            IconTap(Icons.Close, "Fechar câmera", enabled = movie == null) { leave(onClose) }
             if (movie != null) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.padding(end = 8.dp).size(8.dp).background(c.danger, CircleShape))
@@ -384,15 +408,15 @@ private fun Viewfinder(model: CameraViewModel, onClose: () -> Unit, onOpen: (Str
         StyleArea(model, state, filming) { scope.launch { renderer.snapshot()?.let(model::suggest) } }
 
         Row(Modifier.fillMaxWidth().padding(top = 2.dp), Arrangement.Center) {
-            TextTab("Foto", !filming) { if (movie == null) filming = false }
-            TextTab("Vídeo", filming) { filming = true }
+            TextTab("Foto", !filming) { if (movie == null && countdown == 0) filming = false }
+            TextTab("Vídeo", filming) { if (countdown == 0) filming = true }
         }
         Row(Modifier.fillMaxWidth().padding(start = 28.dp, end = 28.dp, top = 6.dp, bottom = 14.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
             val last = state.lastShot
             Box(
                 Modifier.size(52.dp).clip(Tokens.Radius.frame).background(c.elevated).border(1.dp, c.hairline, Tokens.Radius.frame)
                     .clickable(enabled = movie == null, role = Role.Button) {
-                        if (last?.project != null) onOpen(last.project) else if (last?.movie != null) openMovie(context, last.movie) else onGallery()
+                        if (last?.project != null) leave { onOpen(last.project) } else if (last?.movie != null) openMovie(context, last.movie) else leave(onGallery)
                     }.semantics { contentDescription = if (last == null) "Galeria" else "Abrir a última captura" },
                 Alignment.Center,
             ) {
@@ -402,7 +426,7 @@ private fun Viewfinder(model: CameraViewModel, onClose: () -> Unit, onOpen: (Str
                 if (state.developing > 0) ProgressLine(null, Modifier.align(Alignment.BottomCenter))
             }
             Shutter(running, countdown > 0, filming, movie != null) { if (movie != null) stopMovie() else shoot() }
-            IconTap(Icons.SwitchCamera, "Virar câmera", Modifier.size(52.dp), enabled = movie == null) { front = !front }
+            IconTap(Icons.SwitchCamera, "Virar câmera", Modifier.size(52.dp), enabled = movie == null && countdown == 0) { front = !front }
         }
     }
 }

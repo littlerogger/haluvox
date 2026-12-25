@@ -13,6 +13,7 @@ import android.provider.MediaStore
 import androidx.core.content.FileProvider
 import androidx.exifinterface.media.ExifInterface
 import com.littlerogger.lensphoto.model.EditState
+import com.littlerogger.lensphoto.model.Geometry
 import com.littlerogger.lensphoto.render.Frames
 import com.littlerogger.lensphoto.render.Photos
 import com.littlerogger.lensphoto.render.shrinkTo
@@ -24,6 +25,7 @@ import java.time.LocalDateTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import kotlin.coroutines.resume
+import kotlin.math.ceil
 import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -61,9 +63,7 @@ class Exporter(private val context: Context, private val darkroom: Darkroom) {
     }
 
     private suspend fun develop(photo: File, edit: EditState, options: ExportOptions, onProgress: (Float) -> Unit): Bitmap {
-        val crop = edit.geometry.crop
-        val enough = (options.resolution.limit / maxOf(crop.width, crop.height).toDouble()).coerceAtMost(maxSide.toDouble())
-        var limit = enough.toInt()
+        var limit = neededSide(withContext(Dispatchers.IO) { Photos.size(photo) }, edit.geometry, options.resolution.limit).coerceAtMost(maxSide)
         while (true) {
             try {
                 return darkroom.develop(photo, edit, limit, onProgress).shrinkTo(options.resolution.limit)
@@ -85,7 +85,9 @@ class Exporter(private val context: Context, private val darkroom: Darkroom) {
 
     private fun temp(extension: String): File {
         val dir = File(context.cacheDir, "shared").apply { mkdirs() }
-        dir.listFiles()?.filter { it.name.startsWith(PREFIX) }?.forEach { it.delete() }
+        // Quem recebeu uma foto compartilhada pode demorar a abri-la: só saem as antigas.
+        val now = System.currentTimeMillis()
+        dir.listFiles()?.filter { it.name.startsWith(PREFIX) && now - it.lastModified() !in 0..KEPT }?.forEach { it.delete() }
         return File(dir, stamp(extension))
     }
 
@@ -100,18 +102,21 @@ class Exporter(private val context: Context, private val darkroom: Darkroom) {
     }
 
     suspend fun saveToGallery(photo: File, edit: EditState, options: ExportOptions = ExportOptions(), onProgress: (Float) -> Unit = {}): Uri = turn.withLock {
-        store(export(photo, edit, options, onProgress), options.format.mime).also { onProgress(1f) }
+        moved(export(photo, edit, options, onProgress), options.format.mime).also { onProgress(1f) }
     }
 
     /** Uma imagem já montada (ex.: colagem). */
     suspend fun saveToGallery(bitmap: Bitmap, options: ExportOptions = ExportOptions()): Uri =
-        turn.withLock { withContext(Dispatchers.IO) { store(write(bitmap, options), options.format.mime) } }
+        turn.withLock { withContext(Dispatchers.IO) { moved(write(bitmap, options), options.format.mime) } }
 
     suspend fun saveMovie(photo: File, edit: EditState, motion: Motion, onProgress: (Float) -> Unit): Uri = turn.withLock {
         val file = withContext(Dispatchers.IO) { temp("mp4") }
-        darkroom.movie(photo, edit, motion, file, onProgress)
-        store(file, "video/mp4")
+        try { darkroom.movie(photo, edit, motion, file, onProgress) } catch (e: Exception) { file.delete(); throw e }
+        moved(file, "video/mp4")
     }
+
+    /** Leva o arquivo temporário para a galeria; aqui não sobra cópia. */
+    private suspend fun moved(file: File, mime: String): Uri = try { store(file, mime) } finally { file.delete() }
 
     /** Vídeo gravado pela câmera. */
     suspend fun saveMovie(file: File): Uri = store(file, "video/mp4", stamp("mp4"))
@@ -142,7 +147,7 @@ class Exporter(private val context: Context, private val darkroom: Darkroom) {
             val dir = File(Environment.getExternalStoragePublicDirectory(folder), ALBUM).apply { mkdirs() }
             val target = file.copyTo(File(dir, name), overwrite = true)
             suspendCancellableCoroutine { cont ->
-                MediaScannerConnection.scanFile(context, arrayOf(target.path), arrayOf(mime)) { _, uri -> cont.resume(uri ?: Uri.fromFile(target)) }
+                MediaScannerConnection.scanFile(context, arrayOf(target.path), arrayOf(mime)) { _, uri -> cont.resume(uri ?: provide(target)) } // nem todo aparelho responde com um endereço
             }
         }
     }
@@ -171,6 +176,16 @@ class Exporter(private val context: Context, private val darkroom: Darkroom) {
     companion object {
         const val ALBUM = "Haluvox"
         private const val PREFIX = "Haluvox_"
+        /** Por quanto tempo uma foto compartilhada continua disponível. */
+        private const val KEPT = 60 * 60 * 1000L
+
+        /** Lado maior com que a foto de tamanho [size] precisa ser aberta para o corte sair com [wanted] pixels no lado maior dele. */
+        internal fun neededSide(size: Pair<Int, Int>, geometry: Geometry, wanted: Int): Int {
+            val (w0, h0) = size
+            val turned = geometry.quarterTurns % 2 != 0
+            val kept = maxOf((if (turned) h0 else w0) * geometry.crop.width, (if (turned) w0 else h0) * geometry.crop.height)
+            return ceil(wanted.toDouble() * maxOf(w0, h0) / kept).coerceAtMost(Int.MAX_VALUE.toDouble()).toInt()
+        }
 
         private val TAGS = listOf(
             ExifInterface.TAG_DATETIME, ExifInterface.TAG_DATETIME_ORIGINAL, ExifInterface.TAG_OFFSET_TIME_ORIGINAL,

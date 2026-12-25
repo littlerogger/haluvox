@@ -64,12 +64,13 @@ class Gallery(private val context: Context) {
         }
     }
 
-    /** Emite sempre que alguma foto é criada, alterada ou apagada. */
+    /** Emite ao começar e sempre que alguma foto é criada, alterada ou apagada. Já está vigiando no primeiro aviso, para nada escapar entre a leitura e a vigia. */
     fun changes(): Flow<Unit> = callbackFlow {
         val observer = object : ContentObserver(null) {
             override fun onChange(selfChange: Boolean) { trySend(Unit) }
         }
         context.contentResolver.registerContentObserver(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, true, observer)
+        trySend(Unit)
         awaitClose { context.contentResolver.unregisterContentObserver(observer) }
     }.conflate()
 

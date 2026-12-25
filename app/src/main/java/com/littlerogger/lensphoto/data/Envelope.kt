@@ -4,6 +4,7 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.net.Uri
 import android.provider.DocumentsContract
+import android.provider.OpenableColumns
 import android.provider.Settings.Secure
 import android.util.Log
 import kotlinx.coroutines.Dispatchers
@@ -12,8 +13,11 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import org.json.JSONException
 import org.json.JSONObject
+import java.io.ByteArrayOutputStream
 import java.io.EOFException
 import java.io.File
+import java.io.FileNotFoundException
+import java.io.FileOutputStream
 import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
@@ -40,17 +44,56 @@ class Envelope(private val context: Context, private val projects: Projects, pri
     }
 
     suspend fun pack(to: Uri, onProgress: (Float) -> Unit): Int = withContext(Dispatchers.IO) {
+        // Um arquivo que já tinha algo pode ser o envelope anterior: só é trocado depois de o novo estar pronto.
+        val before = contents(to)
+        if (before != 0L) {
+            val spare = File(context.cacheDir, "envelope.zip")
+            val room = projects.bytes() + ROOM
+            if (context.cacheDir.usableSpace > room) return@withContext try {
+                val count = spare.outputStream().use { write(it) { p -> onProgress(p * 0.7f) } }
+                val total = spare.length().toFloat()
+                var done = 0L
+                open(to).use { out -> spare.inputStream().use { from -> copy(from, out) { done += it; onProgress(0.7f + 0.3f * done / total) } } }
+                count
+            } finally {
+                spare.delete()
+            }
+            if (before > 0) throw IOException("Falta espaço para trocar este envelope com segurança. Guarde com outro nome.")
+        }
         try {
-            // "wt" apaga o que houver no arquivo escolhido; nem todo lugar aceita.
-            val out = try { context.contentResolver.openOutputStream(to, "wt") } catch (_: IllegalArgumentException) { context.contentResolver.openOutputStream(to) }
-            (out ?: throw IOException("Não foi possível gravar neste lugar")).use { write(it, onProgress) }
+            open(to).use { write(it, onProgress) }
         } catch (e: Exception) {
             // Um envelope pela metade não serve para nada.
-            withContext(NonCancellable) {
+            if (before == 0L) withContext(NonCancellable) {
                 try { DocumentsContract.deleteDocument(context.contentResolver, to) } catch (x: Exception) { Log.w("Haluvox", "envelope", x) }
             }
             throw e
         }
+    }
+
+    /** Quantos bytes o arquivo escolhido já tem; -1 se o lugar não souber dizer. */
+    private fun contents(at: Uri): Long {
+        val resolver = context.contentResolver
+        fun <T> quietly(block: () -> T): T? = try { block() } catch (_: Exception) { null }
+        return quietly { resolver.query(at, arrayOf(OpenableColumns.SIZE), null, null, null)?.use { if (it.moveToFirst() && !it.isNull(0)) it.getLong(0) else null } }
+            ?: quietly { resolver.openFileDescriptor(at, "r")?.use { it.statSize } } ?: -1
+    }
+
+    /** Abre o arquivo para gravar do zero. "wt" apaga o que houver nele, mas nem todo lugar aceita. */
+    private fun open(to: Uri): OutputStream {
+        var failure: Exception? = null
+        for (mode in listOf("wt", "rwt", "w")) try {
+            val out = context.contentResolver.openOutputStream(to, mode) ?: continue
+            if (mode == "w") try { (out as? FileOutputStream)?.channel?.truncate(0) } catch (_: IOException) { } // o que sobrar no fim não atrapalha a leitura
+            return out
+        } catch (e: IllegalArgumentException) {
+            failure = e
+        } catch (e: UnsupportedOperationException) {
+            failure = e
+        } catch (e: FileNotFoundException) {
+            failure = e
+        }
+        throw IOException("Não foi possível gravar neste lugar", failure)
     }
 
     internal suspend fun write(out: OutputStream, onProgress: (Float) -> Unit = {}): Int {
@@ -93,20 +136,24 @@ class Envelope(private val context: Context, private val projects: Projects, pri
             var manifest: JSONObject? = null
             var packed: JSONObject? = null
             var done = 0L
+            var limit = 0L
             ZipInputStream(input.buffered(1 shl 16)).use { zip ->
                 while (true) {
                     val entry = zip.nextEntry ?: break
                     val name = entry.name
                     if (manifest == null) {
                         if (name != MANIFEST) throw notEnvelope()
-                        manifest = JSONObject(zip.readBytes().decodeToString())
+                        manifest = JSONObject(text(zip))
                         if (manifest!!.getInt("version") > VERSION) throw IllegalArgumentException("Este envelope é de uma versão mais nova do Haluvox")
-                    } else if (name == LIBRARY) packed = JSONObject(zip.readBytes().decodeToString())
+                        // O envelope diz quanto traz: nada além disso é extraído, e só se couber.
+                        limit = manifest!!.optLong("bytes").coerceIn(0, Long.MAX_VALUE / 2) + SLACK
+                        if (stage.usableSpace < limit) throw IOException("Falta espaço no celular para abrir este envelope")
+                    } else if (name == LIBRARY) packed = JSONObject(text(zip))
                     else if (ALLOWED.matches(name)) { // qualquer outro nome é ignorado, inclusive os que tentam sair da pasta
                         val file = File(stage, name)
                         file.parentFile?.mkdirs()
                         val total = manifest!!.optLong("bytes", 1).coerceAtLeast(1)
-                        file.outputStream().use { out -> copy(zip, out) { done += it; onProgress((done / total.toFloat()).coerceAtMost(1f)) } }
+                        file.outputStream().use { out -> copy(zip, out) { done += it; if (done > limit) throw ZipException("maior do que diz"); onProgress((done / total.toFloat()).coerceAtMost(1f)) } }
                         if (entry.time > 0) file.setLastModified(entry.time)
                     }
                 }
@@ -132,6 +179,18 @@ class Envelope(private val context: Context, private val projects: Projects, pri
         }
     }
 
+    /** Texto de uma parte do envelope, que é sempre pequena. */
+    private fun text(from: InputStream): String {
+        val out = ByteArrayOutputStream()
+        val buffer = ByteArray(1 shl 14)
+        while (true) {
+            val n = from.read(buffer)
+            if (n < 0) return out.toByteArray().decodeToString()
+            out.write(buffer, 0, n)
+            if (out.size() > TEXT) throw ZipException("texto grande demais")
+        }
+    }
+
     private suspend fun copy(from: InputStream, to: OutputStream, onBytes: (Int) -> Unit) {
         val buffer = ByteArray(1 shl 16)
         while (true) {
@@ -147,6 +206,10 @@ class Envelope(private val context: Context, private val projects: Projects, pri
 
     companion object {
         private const val VERSION = 1
+        private const val TEXT = 4 shl 20
+        /** Folga para o que mudou entre a conta e a gravação. */
+        private const val SLACK = 1L shl 20
+        private const val ROOM = 32L shl 20
         private const val MANIFEST = "haluvox.json"
         private const val LIBRARY = "library.json"
         private val FILES = listOf("original", "edit.json", "thumb.jpg")

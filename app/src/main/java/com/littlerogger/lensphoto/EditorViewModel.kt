@@ -48,6 +48,7 @@ import com.littlerogger.lensphoto.smart.Wish
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -58,7 +59,6 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import org.json.JSONObject
 import java.io.File
 import java.io.IOException
 import java.time.LocalDate
@@ -137,16 +137,17 @@ class EditorViewModel(app: Application, private val saved: SavedStateHandle) : A
 
     init {
         viewModelScope.launch(Dispatchers.IO) {
-            library.load()
             library.catalog // aquece fora da thread principal
             projects.load()
             projects.discardUnused(saved["project"])
+            // O app foi fechado antes de a miniatura ficar pronta.
+            for (p in projects.list.value) if (p.thumbAt == 0L) projects.edit(p.id)?.let { core.picture(p.id, it) }
         }
         viewModelScope.launch { library.state.collect { state -> _ui.update { it.copy(library = state) } } }
         viewModelScope.launch(Dispatchers.Default) { renderLoop() }
+        // O sistema fechou o app em segundo plano: a edição está no negativo, gravada a cada passo.
         saved.get<String>("project")?.let { id ->
-            val edit = saved.get<String>("edit")?.let { EditState.fromJson(JSONObject(it)) }
-            if (projects.photo(id).exists()) task("Abrindo foto") { load(id, edit ?: projects.edit(id), saved["clean"] ?: false) }
+            if (projects.photo(id).exists()) task("Abrindo foto") { load(id, projects.edit(id) ?: EditState(chance = Chance.random()), saved["clean"] ?: false) }
         }
     }
 
@@ -160,7 +161,7 @@ class EditorViewModel(app: Application, private val saved: SavedStateHandle) : A
     /** Volta a um negativo guardado, com os ajustes de antes. */
     fun reopen(id: String) = task("Abrindo negativo") {
         leave()
-        load(id, projects.edit(id), projects.list.value.find { it.id == id }?.draft != true)
+        load(id, projects.edit(id) ?: EditState(), projects.list.value.find { it.id == id }?.draft != true)
     }
 
     private suspend fun load(id: String, edit: EditState, clean: Boolean) {
@@ -175,7 +176,6 @@ class EditorViewModel(app: Application, private val saved: SavedStateHandle) : A
         original.value = null
         export.value = ExportUi()
         saved["project"] = id
-        saved["edit"] = edit.toJson().toString()
         saved["clean"] = clean
         _ui.update { EditorUi(project = id, photo = file, edit = edit, library = it.library, busy = it.busy, analyzing = true, saved = clean) }
         proxy.value = bitmap
@@ -183,17 +183,18 @@ class EditorViewModel(app: Application, private val saved: SavedStateHandle) : A
     }
 
     /** Fecha guardando: uma edição sem salvar vira rascunho e aparece no início. */
-    fun close() {
-        viewModelScope.launch { leave() }
-    }
+    fun close() = leave()
 
-    private suspend fun leave() {
+    private fun leave() {
         val state = _ui.value
         val id = state.project ?: return
         analysis?.cancel()
         autosave?.cancel()
+        planning?.cancel()
+        // Uma foto que está indo para a galeria continua; só deixa de mandar notícias para a tela.
+        val leaving = exporting?.isActive == true
+        exporting = null
         saved.remove<String>("project")
-        saved.remove<String>("edit")
         proxy.value = null
         proof.value = null
         original.value = null
@@ -201,12 +202,11 @@ class EditorViewModel(app: Application, private val saved: SavedStateHandle) : A
         _ui.update { EditorUi(library = it.library, busy = it.busy) }
         val known = projects.list.value.find { it.id == id }
         when {
-            state.edit.isBlank && known?.outputs.isNullOrEmpty() -> projects.delete(listOf(id)) // nada a guardar
-            state.edit != opened -> keep(id, state.edit, !state.saved)
+            // Nada a guardar, a não ser que ela esteja a caminho da galeria: aí é a própria exportação que a põe na lista.
+            state.edit.isBlank && known?.outputs.isNullOrEmpty() -> if (!leaving) core.finish("Não foi possível apagar a sobra") { projects.delete(listOf(id)) }
+            state.edit != opened -> core.finish(UNSAVED) { core.keep(id, state.edit, !state.saved) }
         }
     }
-
-    private suspend fun keep(id: String, edit: EditState, draft: Boolean, output: Uri? = null) = core.keep(id, edit, draft, output)
 
     // endregion
 
@@ -309,14 +309,14 @@ class EditorViewModel(app: Application, private val saved: SavedStateHandle) : A
     }
 
     private fun apply(state: EditState) {
-        saved["edit"] = state.toJson().toString()
         saved["clean"] = false
         _ui.update { it.copy(edit = state, canUndo = undo.isNotEmpty(), canRedo = redo.isNotEmpty(), saved = false, dragging = false) }
         val id = _ui.value.project ?: return
+        core.finish(UNSAVED) { core.note(id, state, draft = true) }
         autosave?.cancel()
         autosave = viewModelScope.launch {
             delay(1500)
-            keep(id, state, draft = true)
+            core.picture(id, state)
         }
     }
 
@@ -352,7 +352,8 @@ class EditorViewModel(app: Application, private val saved: SavedStateHandle) : A
         // Sem corpo do filme anterior para comparar: o visual veio de uma câmera, ou de uma edição de antes de o filme ter corpo.
         val bare = e.style.lut == now.lut || e.chance.base == 0 && Film.BODY.all { now[it] == it.default }
         val next = now.loaded(film, variant, if (bare) emptyMap() else catalog.body(now))
-        return e.copy(look = if (film != null && filmOf(now.lut) == film) next.copy(strength = now.strength) else next)
+        // O filme foi escolhido à mão: a câmera ou receita de antes deixa de ser o que está em uso, mesmo que tenha este filme.
+        return e.copy(look = if (film != null && filmOf(now.lut) == film) next.copy(strength = now.strength) else next, style = e.style.copy(lut = null))
     }
 
     /** Segundo filme da mistura; null desfaz. */
@@ -413,7 +414,10 @@ class EditorViewModel(app: Application, private val saved: SavedStateHandle) : A
     fun unmark(id: String) = edit { e -> e.copy(marks = e.marks.filter { it.id != id }) }
 
     /** Aplica uma receita completa (câmera, sugestão ou receita salva), preservando os ajustes da pessoa. */
-    fun chooseStyle(style: Look) = edit { it.copy(look = it.look.restyled(it.style, style), style = style) }
+    fun chooseStyle(style: Look) = edit { withStyle(it, style) }
+
+    /** A edição [e] com outra receita. */
+    fun withStyle(e: EditState, style: Look) = e.copy(look = e.look.restyled(e.style, style).let { it.onLens(filmOf(it.lut)) }, style = style)
 
     fun chooseSuggestion(s: Suggestion) {
         val film = catalog.byId(s.id)
@@ -523,7 +527,7 @@ class EditorViewModel(app: Application, private val saved: SavedStateHandle) : A
     }
 
     fun deleteFilm(film: Film) {
-        look { l -> l.copy(lut = l.lut.takeIf { it != film.id }, lut2 = l.lut2.takeIf { it != film.id }) }
+        look { l -> l.copy(lut = l.lut.takeIf { it != film.id }, lut2 = l.lut2.takeIf { it != film.id }).let { it.onLens(filmOf(it.lut)) } }
         updateLibrary { it.copy(customFilms = it.customFilms - film, favorites = it.favorites - film.id) }
         library.delete(film)
     }
@@ -556,45 +560,54 @@ class EditorViewModel(app: Application, private val saved: SavedStateHandle) : A
         }
     }
 
-    fun save(options: ExportOptions) = export { photo, edit ->
-        val uri = core.exporter.saveToGallery(photo, edit, options, ::progress)
-        finished(edit, uri, movie = false)
+    fun save(options: ExportOptions) = export { id, photo, edit ->
+        val uri = core.exporter.saveToGallery(photo, edit, options) { progress(id, it) }
+        finished(id, edit, uri, movie = false)
     }
 
-    fun saveMovie(motion: Motion) = export { photo, edit ->
-        finished(edit, core.exporter.saveMovie(photo, edit, motion, ::progress), movie = true)
+    fun saveMovie(motion: Motion) = export { id, photo, edit ->
+        finished(id, edit, core.exporter.saveMovie(photo, edit, motion) { progress(id, it) }, movie = true)
     }
 
-    fun share(options: ExportOptions, onReady: (Uri) -> Unit) = export { photo, edit ->
-        val uri = core.exporter.shareable(photo, edit, options, ::progress)
+    fun share(options: ExportOptions, onReady: (Uri) -> Unit) = export { id, photo, edit ->
+        val uri = core.exporter.shareable(photo, edit, options) { progress(id, it) }
+        if (!isOpen(id)) return@export
         export.update { it.copy(running = false) }
         onReady(uri)
     }
 
-    private fun progress(value: Float) = export.update { it.copy(progress = value) }
+    /** A exportação pertence ao negativo de onde saiu, que pode não estar mais na tela quando ela termina. */
+    private fun isOpen(id: String) = _ui.value.project == id
 
-    private suspend fun finished(edit: EditState, uri: Uri, movie: Boolean) {
-        autosave?.cancel()
-        _ui.value.project?.let { keep(it, edit, draft = false, uri) }
-        saved["clean"] = true
+    private fun progress(id: String, value: Float) { if (isOpen(id)) export.update { it.copy(progress = value) } }
+
+    private suspend fun finished(id: String, edit: EditState, uri: Uri, movie: Boolean) {
+        // A foto já está na galeria: cancelar agora não pode deixar o negativo sem saber disso.
+        withContext(NonCancellable) { core.deliver(id, edit, uri) }
+        if (!isOpen(id)) { core.say(if (movie) "O vídeo da foto anterior foi salvo" else "A foto anterior foi salva na galeria"); return }
+        val same = _ui.value.edit == edit
+        if (same) autosave?.cancel()
+        saved["clean"] = same
         opened = edit
-        _ui.update { it.copy(saved = it.edit == edit) }
+        _ui.update { it.copy(saved = same) }
         export.update { it.copy(running = false, progress = 1f, done = uri, movie = movie) }
     }
 
-    private fun export(block: suspend (File, EditState) -> Unit) {
+    private fun export(block: suspend (String, File, EditState) -> Unit) {
         val state = _ui.value
+        val id = state.project ?: return
         val photo = state.photo ?: return
         if (exporting?.isActive == true) return
         export.update { it.copy(running = true, progress = 0f, done = null, error = null) }
         exporting = viewModelScope.launch {
             try {
-                block(photo, state.edit)
+                block(id, photo, state.edit)
             } catch (e: CancellationException) {
-                export.update { it.copy(running = false) }
+                if (isOpen(id)) export.update { it.copy(running = false) }
                 throw e
             } catch (e: Exception) {
-                export.update { it.copy(running = false, error = core.explain(e, "Não foi possível salvar")) }
+                val why = core.explain(e, "Não foi possível salvar")
+                if (isOpen(id)) export.update { it.copy(running = false, error = why) } else core.say("A foto anterior não foi salva. $why")
             }
         }
     }
@@ -635,5 +648,6 @@ class EditorViewModel(app: Application, private val saved: SavedStateHandle) : A
     companion object {
         /** Lado maior enquanto um controle é arrastado. */
         private const val DRAFT = 900
+        private const val UNSAVED = "Não foi possível guardar esta edição"
     }
 }

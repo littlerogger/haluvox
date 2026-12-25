@@ -14,7 +14,6 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -44,7 +43,7 @@ class GalleryViewModel(app: Application) : AndroidViewModel(app) {
         watching?.cancel()
         if (access == GalleryAccess.NONE) return
         watching = viewModelScope.launch {
-            gallery.changes().onStart { emit(Unit) }.collect {
+            gallery.changes().collect {
                 val photos = gallery.photos()
                 _ui.update { it.copy(access = access, loading = false, photos = photos, albums = Gallery.albums(photos)) }
                 delay(500) // várias mudanças seguidas viram uma leitura só
@@ -61,9 +60,11 @@ class GalleryViewModel(app: Application) : AndroidViewModel(app) {
         proceed()
     }
 
+    /** A tela do sistema que falta mostrar. Sai daqui ao ser entregue: girar o celular não pode abri-la duas vezes. */
+    fun takeConsent(): IntentSender? = _ui.value.consent?.also { _ui.update { it.copy(consent = null) } }
+
     /** Resposta da tela do sistema. No Android 11 em diante ela mesma apaga; no 10, só dá licença. */
     fun answered(yes: Boolean) {
-        _ui.update { it.copy(consent = null) }
         if (!yes) { deleting = emptyList(); return }
         if (android.os.Build.VERSION.SDK_INT >= 30) done() else proceed()
     }
@@ -84,6 +85,7 @@ class GalleryViewModel(app: Application) : AndroidViewModel(app) {
 
     private fun done() {
         val n = deleting.size
+        if (n == 0) { refresh(); return } // o app foi fechado com a tela do sistema aberta
         favorite(deleting.map { it.toString() }, on = false)
         deleting = emptyList()
         core.say(if (n == 1) "Foto apagada" else "$n fotos apagadas")

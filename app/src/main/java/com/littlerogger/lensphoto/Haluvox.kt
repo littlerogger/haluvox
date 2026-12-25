@@ -22,6 +22,7 @@ import java.io.FileNotFoundException
 import java.io.IOException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
@@ -40,6 +41,7 @@ class Haluvox : Application() {
     val projects by lazy { Projects(this) }
     val settings by lazy { Settings(this) }
     val gallery by lazy { Gallery(this) }
+    /** O que precisa terminar mesmo que a pessoa feche a tela ou saia do app: guardar fotos, vídeos e edições. */
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val envelope by lazy { Envelope(this, projects, library) }
     private var moving: Job? = null
@@ -76,6 +78,17 @@ class Haluvox : Application() {
         }
     }
 
+    /** Trabalho que não para se a tela fechar. Começa já, então vários pedidos seguidos ficam na ordem. */
+    fun finish(failure: String, block: suspend () -> Unit): Job = scope.launch(start = CoroutineStart.UNDISPATCHED) {
+        try {
+            block()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            say(explain(e, failure))
+        }
+    }
+
     val guide by lazy { Guide.load(this, library.catalog) }
 
     /** Exemplos do guia, com a última foto editada ou, sem nenhuma, uma foto que vem no app. */
@@ -96,17 +109,32 @@ class Haluvox : Application() {
         guideLarge.show(photo)
     }
 
-    /** Guarda a edição de um negativo e refaz a miniatura dele. */
-    suspend fun keep(id: String, edit: EditState, draft: Boolean, output: Uri? = null) {
+    private fun nameOf(edit: EditState) = library.nameOf(edit.look, edit.style)
+
+    /** Só a edição, sem a miniatura: é rápido e pode ser feito a cada passo. */
+    suspend fun note(id: String, edit: EditState, draft: Boolean) = projects.save(id, edit, nameOf(edit), draft)
+
+    /** Guarda a edição de um negativo e depois refaz a miniatura dele, que é a parte demorada. */
+    suspend fun keep(id: String, edit: EditState, draft: Boolean) {
+        note(id, edit, draft)
+        picture(id, edit)
+    }
+
+    /** O mesmo, para uma foto que acabou de sair para a galeria em [output]. */
+    suspend fun deliver(id: String, edit: EditState, output: Uri) {
+        if (projects.deliver(id, edit, nameOf(edit), output)) picture(id, edit)
+    }
+
+    suspend fun picture(id: String, edit: EditState) {
         val thumb = try {
             withContext(Dispatchers.Default) { darkroom.develop(projects.photo(id), edit, 640) }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             Log.w("Haluvox", "miniatura", e)
-            null
+            return
         }
-        projects.save(id, edit, library.nameOf(edit.look, edit.style), draft, output, thumb)
+        projects.picture(id, edit, thumb)
     }
 
     private val notes = MutableSharedFlow<String>(extraBufferCapacity = 8)

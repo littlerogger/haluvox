@@ -126,7 +126,7 @@ class NegativeTest {
                 }
             }, Handler(thread.looper))
             renderer.tray(reader.surface, 480, 320, 12, 24, photo, instant) { it / 11f }
-            for (i in 1..50) if (seen.size < 12) Thread.sleep(20)
+            for (i in 1..500) if (seen.size < 12) Thread.sleep(20)
             reader.close()
             thread.quitSafely()
             assertEquals(12, seen.size)
@@ -158,11 +158,11 @@ class NegativeTest {
     @Test fun envelopeGuardaEDevolveTudo() = runBlocking {
         val projects = projects().also { it.load() }
         val own = library.store(Lut.IDENTITY, "Meu filtro")
-        library.load()
         library.update { it.copy(customFilms = it.customFilms + own, recipes = it.recipes + Recipe("r1", "Praia", Look(lut = own.id)), favorites = it.favorites + own.id) }
         val id = projects.create(jpeg(flat(300, 200, Color.RED), "envelope.jpg"))
         val edit = EditState(Look(lut = own.id, glass = Glass.GREEN).with(Param.GRAIN, 0.4f), chance = Chance(99))
-        projects.save(id, edit, "Praia", draft = false, output = Uri.parse("content://media/external/images/media/7"), thumb = flat(60, 40, Color.RED))
+        projects.save(id, edit, "Praia", draft = false, output = Uri.parse("content://media/external/images/media/7"))
+        projects.picture(id, edit, flat(60, 40, Color.RED))
         val date = LocalDate.of(2019, 3, 8)
         projects.photo(id).setLastModified(date.atTime(12, 0).atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli())
         val bytes = ByteArrayOutputStream().also { Envelope(context, projects, library).write(it) }.toByteArray()

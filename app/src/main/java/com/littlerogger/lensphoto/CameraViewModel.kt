@@ -14,6 +14,7 @@ import com.littlerogger.lensphoto.model.Geometry
 import com.littlerogger.lensphoto.model.Glass
 import com.littlerogger.lensphoto.model.Look
 import com.littlerogger.lensphoto.model.Scene
+import com.littlerogger.lensphoto.render.LiveRenderer
 import com.littlerogger.lensphoto.render.MovieWriter
 import com.littlerogger.lensphoto.render.Photos
 import com.littlerogger.lensphoto.render.ThumbLab
@@ -23,6 +24,7 @@ import com.littlerogger.lensphoto.smart.Recommender
 import com.littlerogger.lensphoto.smart.SceneDetector
 import com.littlerogger.lensphoto.smart.Suggestion
 import java.io.File
+import java.io.IOException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -97,41 +99,51 @@ class CameraViewModel(app: Application) : AndroidViewModel(app) {
 
     fun newFile(extension: String): File = File(folder.apply { mkdirs() }, "shot_${System.currentTimeMillis()}.$extension")
 
-    /** Revela, salva na galeria e guarda o negativo, sem travar a câmera: dá para continuar fotografando. */
+    /**
+     * Guarda o negativo, revela e salva na galeria, sem travar a câmera: dá para continuar fotografando. O negativo vem
+     * primeiro: se algo falhar depois, a foto está no início do app como rascunho.
+     */
     fun develop(raw: File, taken: CameraUi) = background("Não foi possível revelar a foto") {
         val style = if (taken.extras) taken.style else taken.style.copy(frame = FrameStyle.NONE, dateStamp = false)
         val crop = withContext(Dispatchers.IO) { taken.ratio.crop(Photos.ratio(raw)) }
         val edit = EditState(style, Geometry(crop = crop), library.recipeOf(style), chance = taken.chance)
-        val project = core.projects.create(raw)
-        raw.delete()
-        val uri = core.exporter.saveToGallery(core.projects.photo(project), edit, core.settings.state.value.export)
-        core.keep(project, edit, draft = false, output = uri)
+        val project = core.projects.take(raw)
+        core.note(project, edit, draft = true)
+        try {
+            core.deliver(project, edit, core.exporter.saveToGallery(core.projects.photo(project), edit, core.settings.state.value.export))
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            core.say(core.explain(e, "Não foi possível salvar na galeria") + ". A foto ficou no início do app, como rascunho.")
+            core.picture(project, edit)
+        }
         val thumb = core.projects.list.value.find { it.id == project }?.let { core.projects.thumb(it) }
         ui.update { it.copy(lastShot = Shot(project, null, thumb)) }
     }
 
-    /** Fecha o arquivo do vídeo e o entrega à galeria. */
-    fun finish(movie: MovieWriter, cover: Bitmap?) = background("O vídeo não pôde ser salvo") {
-        val file = withContext(Dispatchers.IO) { movie.finish() }
+    /** Para de gravar, fecha o arquivo do vídeo e o entrega à galeria. [live] é a câmera, se ela ainda desenha nele. */
+    fun finish(movie: MovieWriter, live: LiveRenderer? = null) = background("O vídeo não pôde ser salvo") {
+        val cover = live?.snapshot()
+        val file = withContext(Dispatchers.IO) { live?.unrecord(movie.surface); movie.finish() }
         val uri = core.exporter.saveMovie(file)
         file.delete()
         ui.update { it.copy(lastShot = Shot(null, uri, cover)) }
         core.say("Vídeo salvo em Movies/Haluvox")
     }
 
-    private fun background(failure: String, block: suspend () -> Unit) {
-        ui.update { it.copy(developing = it.developing + 1) }
-        viewModelScope.launch {
-            try {
-                block()
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                core.say(core.explain(e, failure))
-            } finally {
-                ui.update { it.copy(developing = it.developing - 1) }
+    /** A tela fechou antes de a gravação começar para valer: solta o microfone e joga fora o arquivo. */
+    fun discard(movie: MovieWriter, live: LiveRenderer) {
+        core.finish("Não foi possível fechar a gravação") {
+            withContext(Dispatchers.IO) {
+                live.unrecord(movie.surface)
+                try { movie.finish().delete() } catch (_: IOException) { } // sem nenhum quadro, não há o que guardar
             }
         }
+    }
+
+    private fun background(failure: String, block: suspend () -> Unit) {
+        ui.update { it.copy(developing = it.developing + 1) }
+        core.finish(failure) { try { block() } finally { ui.update { it.copy(developing = it.developing - 1) } } }
     }
 
     fun say(text: String) = core.say(text)

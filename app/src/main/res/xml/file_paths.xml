@@ -1,4 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <paths>
     <cache-path name="shared" path="shared/" />
+    <!-- Android 8 e 9: fotos e vídeos que o sistema demorou a catalogar. -->
+    <external-path name="pictures" path="Pictures/Haluvox/" />
+    <external-path name="movies" path="Movies/Haluvox/" />
 </paths>
