@@ -22,7 +22,6 @@ import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
 import java.security.MessageDigest
-import java.util.zip.Deflater
 import java.util.zip.ZipEntry
 import java.util.zip.ZipException
 import java.util.zip.ZipInputStream
@@ -102,15 +101,14 @@ class Envelope(private val context: Context, private val projects: Projects, pri
         val luts = library.state.value.customFilms.map { library.file(it.id) }.filter { it.exists() }
         val total = (negatives.sumOf { (_, files) -> files.sumOf { it.length() } } + luts.sumOf { it.length() }).coerceAtLeast(1)
         var done = 0L
+        // Sem setLevel: no Android 12, mudar o nível de uma parte para outra grava um arquivo danificado.
         ZipOutputStream(out.buffered(1 shl 16)).use { zip ->
             suspend fun add(name: String, file: File) {
-                zip.setLevel(if (name.endsWith(".json")) Deflater.DEFAULT_COMPRESSION else Deflater.NO_COMPRESSION) // foto já vem comprimida
                 zip.putNextEntry(ZipEntry(name).apply { time = file.lastModified() })
                 file.inputStream().use { input -> copy(input, zip) { done += it; onProgress((done / total.toFloat()).coerceAtMost(1f)) } }
                 zip.closeEntry()
             }
             fun add(name: String, text: JSONObject) {
-                zip.setLevel(Deflater.DEFAULT_COMPRESSION)
                 zip.putNextEntry(ZipEntry(name))
                 zip.write(text.toString().toByteArray())
                 zip.closeEntry()

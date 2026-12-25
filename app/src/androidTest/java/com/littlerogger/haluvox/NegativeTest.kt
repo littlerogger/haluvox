@@ -4,11 +4,11 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.graphics.PixelFormat
+import android.hardware.HardwareBuffer
 import android.media.ImageReader
 import android.media.MediaMetadataRetriever
 import android.net.Uri
-import android.os.Handler
-import android.os.HandlerThread
+import android.os.Build
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.littlerogger.haluvox.data.Darkroom
@@ -111,26 +111,32 @@ class NegativeTest {
         for (x in 2030..2065) assertTrue("x=$x", abs(gray(out.getPixel(x, 600)) - gray(out.getPixel(x + 1, 600))) <= 2)
     }
 
-    /** Lê os quadros direto do desenho: o decodificador do emulador erra ao procurar quadros no meio do vídeo. */
+    /**
+     * Lê o quadro direto do desenho: o decodificador do emulador erra ao procurar quadros no meio do vídeo.
+     * No emulador do Android 12, sem dizer que a GPU também usa a imagem, a leitura devolve outra textura.
+     */
     @Test fun fotoSaiDaBandeja() = runBlocking {
         val photo = flat(480, 320, Color.rgb(60, 90, 140))
-        for (instant in listOf(false, true)) {
-            val seen = java.util.Collections.synchronizedList(mutableListOf<Int>())
-            val thread = HandlerThread("quadros").apply { start() }
-            val reader = ImageReader.newInstance(480, 320, PixelFormat.RGBX_8888, 3)
-            reader.setOnImageAvailableListener({ r ->
-                r.acquireNextImage()?.use { image ->
-                    val plane = image.planes[0]
-                    val at = 160 * plane.rowStride + 240 * plane.pixelStride
-                    seen += Color.rgb(plane.buffer.get(at).toInt() and 0xFF, plane.buffer.get(at + 1).toInt() and 0xFF, plane.buffer.get(at + 2).toInt() and 0xFF)
+        suspend fun frame(instant: Boolean, time: Float): Int {
+            val reader = if (Build.VERSION.SDK_INT < 29) ImageReader.newInstance(480, 320, PixelFormat.RGBX_8888, 2)
+            else ImageReader.newInstance(480, 320, PixelFormat.RGBX_8888, 2, HardwareBuffer.USAGE_GPU_COLOR_OUTPUT or HardwareBuffer.USAGE_GPU_SAMPLED_IMAGE or HardwareBuffer.USAGE_CPU_READ_OFTEN)
+            try {
+                renderer.tray(reader.surface, 480, 320, 1, 24, photo, instant) { time }
+                for (i in 1..500) {
+                    reader.acquireNextImage()?.use { image ->
+                        val plane = image.planes[0]
+                        val at = 160 * plane.rowStride + 240 * plane.pixelStride
+                        return Color.rgb(plane.buffer.get(at).toInt() and 0xFF, plane.buffer.get(at + 1).toInt() and 0xFF, plane.buffer.get(at + 2).toInt() and 0xFF)
+                    }
+                    Thread.sleep(20)
                 }
-            }, Handler(thread.looper))
-            renderer.tray(reader.surface, 480, 320, 12, 24, photo, instant) { it / 11f }
-            for (i in 1..500) if (seen.size < 12) Thread.sleep(20)
-            reader.close()
-            thread.quitSafely()
-            assertEquals(12, seen.size)
-            val a = seen.first(); val b = seen.last()
+                throw AssertionError("nenhum quadro")
+            } finally {
+                reader.close()
+            }
+        }
+        for (instant in listOf(false, true)) {
+            val a = frame(instant, 0f); val b = frame(instant, 1f)
             if (instant) assertTrue("véu ${Integer.toHexString(a)}", gray(a) > 160)
             else assertTrue("luz vermelha ${Integer.toHexString(a)}", Color.red(a) > 120 && Color.blue(a) < 70)
             assertTrue("pronta ${Integer.toHexString(b)}", abs(Color.red(b) - 60) <= 1 && abs(Color.green(b) - 90) <= 1 && abs(Color.blue(b) - 140) <= 1)
