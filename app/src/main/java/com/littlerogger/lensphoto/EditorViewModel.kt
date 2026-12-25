@@ -133,7 +133,7 @@ class EditorViewModel(app: Application, private val saved: SavedStateHandle) : A
         original.value = null
         saved["photo"] = file.path
         _ui.update {
-            EditorUi(photo = file, edit = edit, library = it.library, busy = it.busy, thumbVersion = it.thumbVersion, analyzing = true)
+            EditorUi(photo = file, edit = edit, library = it.library, busy = it.busy, thumbVersion = it.thumbVersion, analyzing = true, saved = edit == EditState())
         }
         proxy.value = bitmap
         analyze(bitmap)
