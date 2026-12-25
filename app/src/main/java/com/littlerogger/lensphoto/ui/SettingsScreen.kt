@@ -1,6 +1,9 @@
 package com.littlerogger.lensphoto.ui
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -18,6 +21,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
@@ -27,9 +31,12 @@ import com.littlerogger.lensphoto.ui.kit.ActionRow
 import com.littlerogger.lensphoto.ui.kit.ConfirmSheet
 import com.littlerogger.lensphoto.ui.kit.Hairline
 import com.littlerogger.lensphoto.ui.kit.Icons
+import com.littlerogger.lensphoto.ui.kit.ProgressLine
+import com.littlerogger.lensphoto.ui.kit.SecondaryButton
 import com.littlerogger.lensphoto.ui.kit.Segmented
 import com.littlerogger.lensphoto.ui.kit.Sheet
 import com.littlerogger.lensphoto.ui.kit.TopBar
+import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 
 @Composable
@@ -43,6 +50,10 @@ fun SettingsScreen(onClose: () -> Unit, onGuide: () -> Unit) {
     var bytes by remember { mutableLongStateOf(0L) }
     var clearing by remember { mutableStateOf(false) }
     var credits by remember { mutableStateOf(false) }
+    val library by core.library.state.collectAsStateWithLifecycle()
+    val moving by core.envelopeProgress.collectAsStateWithLifecycle()
+    val save = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri -> uri?.let(core::packNegatives) }
+    val open = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> uri?.let(core::unpackNegatives) }
     LaunchedEffect(projects.size) { bytes = core.projects.bytes() }
     val finished = projects.filter { !it.draft }
     val version = remember { context.packageManager.getPackageInfo(context.packageName, 0).versionName }
@@ -61,6 +72,19 @@ fun SettingsScreen(onClose: () -> Unit, onGuide: () -> Unit) {
                 Modifier.padding(16.dp, 6.dp), style = Tokens.Type.small, color = c.secondary,
             )
             ActionRow(Icons.Trash, "Liberar espaço", if (finished.isEmpty()) "Nada para apagar" else "Apaga ${finished.size} negativos já salvos na galeria", enabled = finished.isNotEmpty()) { clearing = true }
+            val progress = moving
+            if (progress == null) {
+                ActionRow(Icons.Pack, "Guardar em um envelope", "Um arquivo com fotos originais, ajustes, receitas e filtros, para o Drive ou o computador", enabled = projects.isNotEmpty() || library.recipes.isNotEmpty() || library.customFilms.isNotEmpty()) {
+                    save.launch("Haluvox ${java.time.LocalDate.now()}.zip")
+                }
+                ActionRow(Icons.Unpack, "Abrir um envelope", "Traz tudo de volta sem mexer no que já está aqui") { open.launch(arrayOf("application/zip", "application/x-zip-compressed", "application/octet-stream")) }
+            } else Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f).padding(end = 12.dp)) {
+                    Text("ENVELOPE ${(progress * 100).roundToInt()}%", Modifier.padding(bottom = 10.dp), style = Tokens.Type.code, color = c.text)
+                    ProgressLine(progress)
+                }
+                SecondaryButton("Parar", height = 44.dp) { core.stopEnvelope() }
+            }
             Hairline(Modifier.padding(top = 8.dp))
             ActionRow(Icons.Book, "Guia dos filmes", "História e uso de cada filme", onClick = onGuide)
             ActionRow(Icons.Info, "Créditos e licenças", "Haluvox $version") { credits = true }

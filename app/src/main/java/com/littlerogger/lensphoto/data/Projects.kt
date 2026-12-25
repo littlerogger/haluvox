@@ -41,7 +41,7 @@ class Projects(private val context: Context) {
     /** Criados desde que o app abriu: a limpeza não mexe neles, mesmo ainda sem edição. */
     private val made = ConcurrentHashMap.newKeySet<String>()
 
-    private fun folder(id: String) = File(dir, id)
+    internal fun folder(id: String) = File(dir, id)
     fun photo(id: String) = File(folder(id), "original")
 
     suspend fun load() = withContext(Dispatchers.IO) {
@@ -71,7 +71,11 @@ class Projects(private val context: Context) {
     /** Copia a foto para dentro do app. Só entra na lista quando houver uma edição ([save]). */
     suspend fun create(uri: Uri): String = withContext(Dispatchers.IO) {
         val input = context.contentResolver.openInputStream(uri) ?: throw IOException("Arquivo indisponível")
-        create { target -> input.use { from -> target.outputStream().use { from.copyTo(it) } } }
+        create { target ->
+            input.use { from -> target.outputStream().use { from.copyTo(it) } }
+            // Fotos sem data gravada (de mensagens, por exemplo) guardam aqui a da galeria.
+            Exporter.taken(context, uri)?.let { target.setLastModified(it) }
+        }
     }
 
     suspend fun create(photo: File): String = withContext(Dispatchers.IO) { create { target -> photo.copyTo(target) } }
@@ -112,6 +116,20 @@ class Projects(private val context: Context) {
         }
         val project = read(id) ?: return@withContext
         current.update { all -> (listOf(project) + all.filter { it.id != id }).sortedByDescending { it.updated } }
+    }
+
+    /** Recebe de um envelope a pasta de um negativo. Falso se ele já está aqui ou veio incompleto. */
+    internal fun adopt(from: File, keepOutputs: Boolean): Boolean {
+        val id = from.name
+        val sheet = File(from, "edit.json")
+        if (meta(id) != null || !File(from, "original").exists() || !sheet.exists()) return false
+        val content = try { JSONObject(sheet.readText()) } catch (_: JSONException) { return false }
+        // Em outro celular, o mesmo endereço da galeria pode ser de outra foto.
+        if (!keepOutputs) sheet.writeText(content.put("outputs", JSONArray()).toString())
+        made += id
+        folder(id).deleteRecursively()
+        dir.mkdirs()
+        return from.renameTo(folder(id)) || from.copyRecursively(folder(id), overwrite = true)
     }
 
     fun cached(p: Project): Bitmap? = thumbs.get(p.id)

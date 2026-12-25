@@ -18,23 +18,27 @@ import com.littlerogger.lensphoto.lut.StyleTransfer
 import com.littlerogger.lensphoto.model.Backdrop
 import com.littlerogger.lensphoto.model.BackdropMode
 import com.littlerogger.lensphoto.model.CameraPreset
+import com.littlerogger.lensphoto.model.Chance
 import com.littlerogger.lensphoto.model.EditState
 import com.littlerogger.lensphoto.model.Film
 import com.littlerogger.lensphoto.model.FilmCatalog
 import com.littlerogger.lensphoto.model.Geometry
 import com.littlerogger.lensphoto.model.Grade
+import com.littlerogger.lensphoto.model.Light
 import com.littlerogger.lensphoto.model.Look
 import com.littlerogger.lensphoto.model.Mark
 import com.littlerogger.lensphoto.model.Mood
+import com.littlerogger.lensphoto.model.Param
 import com.littlerogger.lensphoto.model.ParamGroup
 import com.littlerogger.lensphoto.model.Scene
 import com.littlerogger.lensphoto.model.Stroke
 import com.littlerogger.lensphoto.model.Variant
-import com.littlerogger.lensphoto.render.Frames
 import com.littlerogger.lensphoto.render.Healer
+import com.littlerogger.lensphoto.render.LightMap
 import com.littlerogger.lensphoto.render.Photos
 import com.littlerogger.lensphoto.render.Source
 import com.littlerogger.lensphoto.render.ThumbLab
+import com.littlerogger.lensphoto.render.Tick
 import com.littlerogger.lensphoto.render.shrinkTo
 import com.littlerogger.lensphoto.smart.PhotoStats
 import com.littlerogger.lensphoto.smart.Recommender
@@ -150,7 +154,7 @@ class EditorViewModel(app: Application, private val saved: SavedStateHandle) : A
 
     fun open(uri: Uri) = task("Abrindo foto") {
         leave()
-        load(projects.create(uri), EditState(), clean = true)
+        load(projects.create(uri), EditState(chance = Chance.random()), clean = true)
     }
 
     /** Volta a um negativo guardado, com os ajustes de antes. */
@@ -197,7 +201,7 @@ class EditorViewModel(app: Application, private val saved: SavedStateHandle) : A
         _ui.update { EditorUi(library = it.library, busy = it.busy) }
         val known = projects.list.value.find { it.id == id }
         when {
-            state.edit == EditState() && known?.outputs.isNullOrEmpty() -> projects.delete(listOf(id)) // nada a guardar
+            state.edit.isBlank && known?.outputs.isNullOrEmpty() -> projects.delete(listOf(id)) // nada a guardar
             state.edit != opened -> keep(id, state.edit, !state.saved)
         }
     }
@@ -208,17 +212,15 @@ class EditorViewModel(app: Application, private val saved: SavedStateHandle) : A
 
     // region Render
 
-    private class Key(val look: Look, val geometry: Geometry, val erased: List<Stroke>, val stage: Stage, val draft: Boolean) {
-        override fun equals(other: Any?) = other is Key && look == other.look && geometry == other.geometry && erased == other.erased && stage == other.stage && draft == other.draft
-        override fun hashCode() = look.hashCode()
-    }
+    private data class Key(val look: Look, val geometry: Geometry, val erased: List<Stroke>, val lights: List<Light>, val chance: Chance, val stage: Stage, val draft: Boolean)
 
     private suspend fun renderLoop() {
         var healed: Triple<Bitmap, List<Stroke>, Bitmap>? = null
         var framed: Triple<Bitmap, Geometry, Bitmap?>? = null
+        var lit: Triple<List<Light>, Geometry, LightMap?>? = null
         var full: Source? = null
         var draft: Source? = null
-        combine(proxy, _ui.map { Key(it.edit.look, it.edit.geometry, it.edit.erased, it.stage, it.dragging) }.distinctUntilChanged()) { bitmap, key -> bitmap to key }
+        combine(proxy, _ui.map { Key(it.edit.look, it.edit.geometry, it.edit.erased, it.edit.lights, it.edit.chance, it.stage, it.dragging) }.distinctUntilChanged()) { bitmap, key -> bitmap to key }
             .conflate()
             .collect { (bitmap, key) ->
                 if (bitmap == null) { healed = null; framed = null; full?.let { renderer.release(it) }; draft?.let { renderer.release(it) }; full = null; draft = null; return@collect }
@@ -250,8 +252,10 @@ class EditorViewModel(app: Application, private val saved: SavedStateHandle) : A
                         if (key.stage != Stage.CROP) thumbs.show(shown)
                     }
                     val source = if (!key.draft) full!! else draft ?: Source(full!!.bitmap.shrinkTo(DRAFT), full!!.mask).also { draft = it }
-                    val rendered = renderer.render(source, key.look, library.stock(key.look))
-                    val result = if (key.stage == Stage.DEVELOP) Frames.apply(rendered, key.look, photoDate) else rendered
+                    val light = lit?.takeIf { it.first == key.lights && it.second == geometry }
+                        ?: Triple(key.lights, geometry, LightMap.of(key.lights, bitmap.width, bitmap.height, geometry)).also { lit = it }
+                    val rendered = renderer.render(source, key.look, library.stock(key.look), Tick(key.chance), light.third)
+                    val result = if (key.stage == Stage.DEVELOP) darkroom.frame(rendered, key.look, photoDate, key.chance) else rendered
                     if (proxy.value === bitmap) proof.value = Proof(result, key.stage)
                 } catch (e: CancellationException) {
                     throw e
@@ -273,7 +277,11 @@ class EditorViewModel(app: Application, private val saved: SavedStateHandle) : A
     /** Prepara a comparação lado a lado com o enquadramento atual. */
     fun startComparing() {
         val base = original.value ?: return
-        viewModelScope.launch { compare.show(base) }
+        viewModelScope.launch { 
+            val edit = _ui.value.edit
+            val light = proxy.value?.let { LightMap.of(edit.lights, it.width, it.height, edit.geometry) }
+            compare.show(base, edit.chance, light)
+        }
     }
 
     // endregion
@@ -326,15 +334,25 @@ class EditorViewModel(app: Application, private val saved: SavedStateHandle) : A
         apply(state)
     }
 
-    fun reset() = edit { EditState() }
+    fun reset() = edit { EditState(chance = it.chance) }
+
+    /** Outro desenho para a poeira, o vazamento, as manchas... sem mexer na quantidade. */
+    fun redraw(p: Param) = edit { it.copy(chance = it.chance.turned(p)) }
 
     /** Encerra um arraste sem mudar o valor atual. */
     fun settle() = edit { it }
 
     fun show(stage: Stage) = _ui.update { it.copy(stage = stage) }
 
-    fun chooseFilm(film: Film?, variant: Variant? = null) = look {
-        it.copy(lut = film?.let { f -> (variant ?: f.normal).lut }, strength = if (film != null && filmOf(it.lut) == film) it.strength else film?.defaultStrength ?: 1f, lut2 = null)
+    fun chooseFilm(film: Film?, variant: Variant? = null) = edit { withFilm(it, film, variant) }
+
+    /** A edição [e] com outro filme na câmera. */
+    fun withFilm(e: EditState, film: Film?, variant: Variant? = null): EditState {
+        val now = e.look
+        // Sem corpo do filme anterior para comparar: o visual veio de uma câmera, ou de uma edição de antes de o filme ter corpo.
+        val bare = e.style.lut == now.lut || e.chance.base == 0 && Film.BODY.all { now[it] == it.default }
+        val next = now.loaded(film, variant, if (bare) emptyMap() else catalog.body(now))
+        return e.copy(look = if (film != null && filmOf(now.lut) == film) next.copy(strength = now.strength) else next)
     }
 
     /** Segundo filme da mistura; null desfaz. */
@@ -347,17 +365,43 @@ class EditorViewModel(app: Application, private val saved: SavedStateHandle) : A
      * original, para continuarem no lugar se o corte mudar depois.
      */
     fun erase(points: List<Offset>, radius: Float) {
-        val photo = proxy.value ?: return
+        val (fixed, r) = onNegative(points, radius) ?: return
+        edit { it.copy(erased = it.erased + Stroke(fixed, r)) }
+    }
+
+    /** Da foto enquadrada para a original: pontos x, y em sequência e o raio. */
+    private fun onNegative(points: List<Offset>, radius: Float): Pair<List<Float>, Float>? {
+        val photo = proxy.value ?: return null
         val geometry = _ui.value.edit.geometry
         val (w, h) = Photos.outputSize(photo.width, photo.height, geometry)
         val forward = Photos.matrix(photo.width, photo.height, geometry)
         val back = Matrix().also { forward.invert(it) }
         val flat = FloatArray(points.size * 2) { i -> points[i / 2].let { if (i % 2 == 0) it.x * w else it.y * h } }
         back.mapPoints(flat)
-        val fixed = flat.mapIndexed { i, v -> v / if (i % 2 == 0) photo.width else photo.height }
-        val r = back.mapRadius(radius * maxOf(w, h)) / maxOf(photo.width, photo.height)
-        edit { it.copy(erased = it.erased + Stroke(fixed, r)) }
+        return flat.mapIndexed { i, v -> v / if (i % 2 == 0) photo.width else photo.height } to back.mapRadius(radius * maxOf(w, h)) / maxOf(photo.width, photo.height)
     }
+
+    /**
+     * Mais um instante de luz do ampliador em [at]: [stops] negativo queima, positivo segura. [first] abre uma passada
+     * nova; [settle] a encerra. Com o dedo parado a luz se acumula no mesmo ponto. Devolve quanto já há ali.
+     */
+    fun shine(at: Offset, stops: Float, radius: Float, first: Boolean): Float {
+        val photo = proxy.value ?: return 0f
+        val (p, r) = onNegative(listOf(at), radius) ?: return 0f
+        val now = LightMap.at(_ui.value.edit.lights, p[0], p[1], photo.width, photo.height)
+        if (kotlin.math.abs(now + stops) > Light.LIMIT) return now
+        edit(commit = false) { e ->
+            val open = if (first) null else e.lights.lastOrNull()
+            val dabs = open?.dabs.orEmpty()
+            val n = dabs.size
+            val near = n > 0 && kotlin.math.hypot(dabs[n - 3] - p[0], dabs[n - 2] - p[1]) < r * 0.15f
+            val more = if (near) dabs.dropLast(1) + (dabs.last() + stops) else dabs + listOf(p[0], p[1], stops)
+            e.copy(lights = (if (open == null) e.lights else e.lights.dropLast(1)) + Light(more, open?.radius ?: r))
+        }
+        return now + stops
+    }
+
+    fun clearLight() = edit { it.copy(lights = emptyList()) }
 
     /** Zera luz, curvas e cores; filme, textura e quadro ficam. */
     fun resetAdjustments() = look { l -> l.copy(values = l.values.filterKeys { it.group != ParamGroup.ADJUST }, grade = Grade()) }
@@ -377,20 +421,6 @@ class EditorViewModel(app: Application, private val saved: SavedStateHandle) : A
     }
 
     fun chooseCamera(camera: CameraPreset) = chooseStyle(camera.look(catalog))
-
-    /** Passa para a próxima sugestão ([step] = 1) ou volta (-1). Devolve o nome do estilo. */
-    fun turn(step: Int): String {
-        val list = _ui.value.suggestions
-        if (list.isEmpty()) return ""
-        val look = _ui.value.edit
-        val at = list.indexOfFirst { isActive(it, look) }
-        val next = if (at < 0) (if (step > 0) 0 else list.lastIndex) else (at + step + list.size) % list.size
-        chooseSuggestion(list[next])
-        return list[next].title
-    }
-
-    fun isActive(s: Suggestion, edit: EditState = _ui.value.edit) =
-        if (catalog.byId(s.id) == null) edit.style == s.look && edit.look.lut == s.look.lut else edit.look.lut != null && edit.look.lut == s.look.lut && edit.style.lut != edit.look.lut
 
     fun surprise() {
         val suggestions = _ui.value.suggestions
@@ -415,8 +445,9 @@ class EditorViewModel(app: Application, private val saved: SavedStateHandle) : A
             val style = if (film != null) Look() else best.look
             val adjusted = s.autoAdjust(Look())
             val look = adjusted.restyled(Look(), style)
-            it.copy(look = if (film != null) look.copy(lut = best.look.lut, strength = best.look.strength) else look, style = style)
+            it.copy(look = if (film != null) look.loaded(film, null, emptyMap()) else look, style = style)
         }
+        hint("surpresa", "Segure o Auto para sortear um filme")
     }
 
     fun filmOf(lut: String?): Film? = library.filmOf(lut)
@@ -575,6 +606,13 @@ class EditorViewModel(app: Application, private val saved: SavedStateHandle) : A
     // endregion
 
     fun message(text: String) = core.say(text)
+
+    /** Dica que aparece uma vez na vida do app. */
+    fun hint(key: String, text: String) { if (core.settings.once(key)) core.say(text) }
+
+    /** [base] com a moldura [style], como sairia desta edição. */
+    fun framed(base: Bitmap, style: com.littlerogger.lensphoto.model.FrameStyle): Bitmap =
+        _ui.value.edit.let { darkroom.frame(base, it.look.copy(frame = style, dateStamp = false), photoDate, it.chance) }
 
     private fun task(label: String, block: suspend () -> Unit) {
         if (_ui.value.busy != null) return

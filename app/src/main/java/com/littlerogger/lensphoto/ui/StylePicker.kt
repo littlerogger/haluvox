@@ -46,7 +46,6 @@ object Groups {
     fun all(catalog: FilmCatalog) = listOf(FOR_YOU, CAMERAS, FAVORITES, MINE) + catalog.brands.take(2) + MONO + catalog.brands.drop(2)
 }
 
-internal fun Film.look(variant: String = normal.lut) = Look(lut = variant, strength = defaultStrength)
 internal fun Film.option() = StyleOption(id, name, look(), this)
 
 internal fun optionsOf(group: String, catalog: FilmCatalog, library: LibraryState, suggestions: List<Suggestion>): List<StyleOption> = when (group) {
@@ -65,7 +64,7 @@ fun StylePicker(
     isSelected: (StyleOption) -> Boolean, onPick: (StyleOption) -> Unit, modifier: Modifier = Modifier,
     noneSelected: Boolean, onNone: (() -> Unit)?, start: String = Groups.FOR_YOU, groups: List<String> = remember { Groups.all(catalog) },
     beforeGroups: LazyListScope.() -> Unit = {}, leading: LazyListScope.(String) -> Unit = {},
-    onGroup: (String) -> Unit = {}, onLongPress: ((StyleOption) -> Unit)? = null,
+    onGroup: (String) -> Unit = {}, onLongPress: ((StyleOption) -> Unit)? = null, first: Any? = null,
 ) {
     var group by rememberSaveable { mutableStateOf(if (start in groups) start else groups.first()) }
     val options = remember(group, library, suggestions) { optionsOf(group, catalog, library, suggestions) }
@@ -75,8 +74,17 @@ fun StylePicker(
         val at = options.indexOfFirst(isSelected)
         strip.requestScrollToItem(if (group == Groups.FOR_YOU || at < 0) 0 else at)
     }
+    // Trocado por fora (tela cheia, busca): a tira vai até ele.
+    val active = options.indexOfFirst(isSelected)
+    LaunchedEffect(active) {
+        val shown = strip.layoutInfo.visibleItemsInfo
+        if (active >= 0 && shown.isNotEmpty() && shown.none { it.key == options[active].id }) strip.requestScrollToItem(active)
+    }
+    // Um item novo no começo da tira ([first]) entraria escondido à esquerda.
+    LaunchedEffect(first) { if (first != null) strip.requestScrollToItem(0) }
     Column(modifier) {
-        LazyRow(contentPadding = PaddingValues(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+        // Altura fixa: os ícones de busca são mais altos que as abas e saem da tela ao rolar.
+        LazyRow(Modifier.height(48.dp), contentPadding = PaddingValues(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             beforeGroups()
             items(groups, key = { it }) { g -> TextTab(g, g == group) { group = g; onGroup(g) } }
         }
@@ -100,5 +108,8 @@ fun StylePicker(
 }
 
 /** Ladrilho de ação na tira, com ícone em vez de foto. */
-internal fun LazyListScope.actionTile(label: String, description: String, icon: ImageVector, onClick: () -> Unit) =
-    item(key = label) { FrameTile(label, false, null, icon = icon, description = description, onClick = onClick) }
+internal fun LazyListScope.actionTile(label: String, description: String, icon: ImageVector, holdLabel: String? = null, onHold: (() -> Unit)? = null, onClick: () -> Unit) =
+    item(key = label) {
+        val haptics = rememberHaptics()
+        FrameTile(label, false, null, icon = icon, description = description, onLongClick = onHold?.let { { haptics.hold(); it() } }, longClickLabel = holdLabel, onClick = onClick)
+    }

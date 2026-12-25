@@ -14,7 +14,7 @@ ICONS = {
     "Compare": "columns-2", "Collage": "layout-grid", "Curve": "spline", "Drops": "droplets", "Mix": "blend", "Sun": "sun-medium",
     "Wand": "wand-sparkles", "Reset": "rotate-ccw", "Shuffle": "shuffle", "Copy": "copy", "Texture": "circle-dot", "Square": "square",
     "Play": "play", "Mic": "mic", "MicOff": "mic-off", "Save": "bookmark", "Grid4": "grid-2x2", "Brush": "brush", "Layers": "layers",
-    "Select": "square-check", "Move": "move",
+    "Select": "square-check", "Move": "move", "Pack": "archive", "Unpack": "archive-restore",
 }
 
 

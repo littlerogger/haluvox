@@ -72,7 +72,7 @@ internal fun rememberProjectThumb(projects: Projects, p: Project): Bitmap? {
 /** Mesa de luz: rascunho em andamento, últimas fotos do celular e os negativos guardados. */
 @Composable
 fun HomeScreen(
-    gallery: GalleryViewModel, onOpen: (Project) -> Unit, onDelete: (Project) -> Unit, onGallery: (String?) -> Unit,
+    gallery: GalleryViewModel, onOpen: (Project) -> Unit, onDelete: (Project) -> Unit, onLead: (Project) -> Unit, onGallery: (String?) -> Unit,
     onCamera: () -> Unit, onSettings: () -> Unit, onGuide: () -> Unit,
 ) {
     val c = Tokens.colors
@@ -147,6 +147,7 @@ fun HomeScreen(
     held?.let { p ->
         Sheet({ held = null }, p.film) {
             ActionRow(Icons.Film, "Abrir com os ajustes") { held = null; onOpen(p) }
+            ActionRow(Icons.Layers, "Usar como guia em outras fotos", "Elas recebem o mesmo filme, a mesma luz e a mesma cor") { held = null; onLead(p) }
             ActionRow(Icons.Trash, "Apagar negativo", "As cópias já salvas na galeria continuam lá", c.danger) { held = null; removing = p }
         }
     }

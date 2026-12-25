@@ -41,40 +41,71 @@ class GlRenderer {
 
     suspend fun render(source: Source, look: Look, lut: Lut?): Bitmap = render(source, look, Stock.plain(lut, look.strength))
 
-    suspend fun render(source: Source, look: Look, stock: Stock, tick: Tick = Tick.STILL, onProgress: (Float) -> Unit = {}): Bitmap = withContext(dispatcher) {
+    suspend fun render(source: Source, look: Look, stock: Stock, tick: Tick = Tick.STILL, light: LightMap? = null, onProgress: (Float) -> Unit = {}): Bitmap = withContext(dispatcher) {
         try {
-            draw(source, look, stock, tick, onProgress)
+            draw(source, look, stock, tick, light, onProgress)
         } catch (e: GlException) {
             // O sistema pode descartar o contexto (ex.: depois de suspender). Recria e tenta uma vez.
             destroy()
-            draw(source, look, stock, tick, onProgress)
+            draw(source, look, stock, tick, light, onProgress)
         }
     }
 
     /** Desenha [count] quadros feitos por [frame] na superfície de um codificador de vídeo. */
-    suspend fun film(surface: Surface, width: Int, height: Int, count: Int, fps: Int, frame: suspend (Int) -> Bitmap) {
+    suspend fun film(surface: Surface, width: Int, height: Int, count: Int, fps: Int, frame: suspend (Int) -> Bitmap) =
+        reel(surface, width, height, count, fps) { i ->
+            val bitmap = frame(i)
+            val draw: (GlState) -> Unit = { s ->
+                val texture = texture(bitmap)
+                s.copy.use()
+                s.copy.set("uFlipY", 1f)
+                s.copy.setInt("uImage", 0)
+                glDrawArrays(GL_TRIANGLE_STRIP, 0, 4)
+                glDeleteTextures(1, intArrayOf(texture), 0)
+                bitmap.recycle()
+            }
+            draw
+        }
+
+    /** A [picture] pronta surgindo no papel; [time] dá o ponto da revelação (0 a 1) de cada quadro. */
+    suspend fun tray(surface: Surface, width: Int, height: Int, count: Int, fps: Int, picture: Bitmap, instant: Boolean, time: (Int) -> Float) {
+        var texture = 0
+        try {
+            reel(surface, width, height, count, fps) { i ->
+                { s ->
+                    if (texture == 0) texture = texture(picture)
+                    glBindTexture(GL_TEXTURE_2D, texture)
+                    s.tray.use()
+                    s.tray.set("uFlipY", 1f)
+                    s.tray.setInt("uImage", 0)
+                    s.tray.set("uTime", time(i))
+                    s.tray.set("uInstant", if (instant) 1f else 0f)
+                    s.tray.set("uAspect", width / height.toFloat())
+                    glDrawArrays(GL_TRIANGLE_STRIP, 0, 4)
+                }
+            }
+        } finally {
+            withContext(NonCancellable + dispatcher) { if (texture != 0) glDeleteTextures(1, intArrayOf(texture), 0) }
+        }
+    }
+
+    private suspend fun reel(surface: Surface, width: Int, height: Int, count: Int, fps: Int, frame: suspend (Int) -> (GlState) -> Unit) {
         var window: EGLSurface? = null
         try {
             for (i in 0 until count) {
-                val bitmap = frame(i)
+                val draw = frame(i)
                 withContext(dispatcher) {
                     val s = state()
                     val target = window ?: s.egl.windowSurface(surface).also { window = it }
                     s.egl.makeCurrent(target)
                     glActiveTexture(GL_TEXTURE0)
-                    val texture = texture(bitmap)
                     glBindFramebuffer(GL_FRAMEBUFFER, 0)
                     glViewport(0, 0, width, height)
-                    s.copy.use()
-                    s.copy.set("uFlipY", 1f)
-                    s.copy.setInt("uImage", 0)
-                    glDrawArrays(GL_TRIANGLE_STRIP, 0, 4)
-                    glDeleteTextures(1, intArrayOf(texture), 0)
+                    draw(s)
                     s.egl.stamp(target, i * 1_000_000_000L / fps)
                     s.egl.swap(target)
                     s.egl.makeCurrent()
                 }
-                bitmap.recycle()
             }
         } finally {
             withContext(NonCancellable + dispatcher) { window?.let { gl?.egl?.destroy(it) } }
@@ -99,7 +130,7 @@ class GlRenderer {
         return GlState(Egl(window = true)).also { gl = it }
     }
 
-    private fun draw(source: Source, look: Look, stock: Stock, tick: Tick, onProgress: (Float) -> Unit): Bitmap {
+    private fun draw(source: Source, look: Look, stock: Stock, tick: Tick, light: LightMap?, onProgress: (Float) -> Unit): Bitmap {
         val s = state()
         s.egl.makeCurrent()
         val bmp = source.bitmap
@@ -108,7 +139,7 @@ class GlRenderer {
         prepare(source)
         val sw = source.smallWidth
         val sh = source.smallHeight
-        val p = s.develop(source.small, sw, sh, w, h, look, stock, source.maskTexture, tick)
+        val p = s.develop(source.small, sw, sh, w, h, look, stock, source.maskTexture, tick, light)
 
         if (source.texture != 0) {
             glBindTexture(GL_TEXTURE_2D, source.texture)

@@ -8,6 +8,7 @@ import android.media.MediaScannerConnection
 import android.net.Uri
 import android.os.Build
 import android.os.Environment
+import android.provider.DocumentsContract
 import android.provider.MediaStore
 import androidx.core.content.FileProvider
 import androidx.exifinterface.media.ExifInterface
@@ -15,18 +16,20 @@ import com.littlerogger.lensphoto.model.EditState
 import com.littlerogger.lensphoto.render.Frames
 import com.littlerogger.lensphoto.render.Photos
 import com.littlerogger.lensphoto.render.shrinkTo
+import java.io.File
+import java.io.IOException
+import java.time.Instant
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import kotlin.coroutines.resume
+import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import java.io.File
-import java.io.IOException
-import java.time.LocalDate
-import java.time.LocalDateTime
-import java.time.format.DateTimeFormatter
-import kotlin.coroutines.resume
-import kotlin.math.roundToInt
 
 /** Aplica a edição na foto original em alta resolução e entrega o arquivo na galeria ou para compartilhar. */
 class Exporter(private val context: Context, private val darkroom: Darkroom) {
@@ -181,6 +184,26 @@ class Exporter(private val context: Context, private val darkroom: Darkroom) {
                 ?.let { LocalDate.parse(it.take(10), DateTimeFormatter.ofPattern("yyyy:MM:dd")) }
         } catch (_: Exception) {
             null
-        } ?: LocalDate.now()
+        } ?: day(photo.lastModified())
+
+        /** A mesma data, para uma foto que ainda está na galeria. */
+        fun photoDate(context: Context, uri: Uri): LocalDate = try {
+            context.contentResolver.openInputStream(uri)?.use { ExifInterface(it).getAttribute(ExifInterface.TAG_DATETIME_ORIGINAL) }
+                ?.let { LocalDate.parse(it.take(10), DateTimeFormatter.ofPattern("yyyy:MM:dd")) }
+        } catch (_: Exception) {
+            null
+        } ?: day(taken(context, uri) ?: 0)
+
+        private fun day(millis: Long) = if (millis <= 0) LocalDate.now() else Instant.ofEpochMilli(millis).atZone(ZoneId.systemDefault()).toLocalDate()
+
+        /** Quando a foto foi feita ou recebida, segundo quem a entregou. */
+        internal fun taken(context: Context, uri: Uri): Long? = try {
+            context.contentResolver.query(uri, null, null, null, null)?.use { c ->
+                fun read(column: String, unit: Long) = c.getColumnIndex(column).takeIf { it >= 0 && !c.isNull(it) }?.let { c.getLong(it) * unit }?.takeIf { it > 0 }
+                if (c.moveToFirst()) read("datetaken", 1) ?: read(DocumentsContract.Document.COLUMN_LAST_MODIFIED, 1) ?: read(MediaStore.MediaColumns.DATE_MODIFIED, 1000) else null
+            }
+        } catch (_: Exception) {
+            null
+        }
     }
 }

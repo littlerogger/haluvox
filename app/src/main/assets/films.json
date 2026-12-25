@@ -17,6 +17,12 @@
 0.25
 ]
 }
+],
+"body": [
+0.15,
+0.2,
+0.05,
+0
 ]
 },
 {
@@ -37,6 +43,12 @@
 0.118
 ]
 }
+],
+"body": [
+0.05,
+0.1,
+0.05,
+0
 ]
 },
 {
@@ -57,6 +69,12 @@
 -0.02
 ]
 }
+],
+"body": [
+0.08,
+0.15,
+0.04,
+0
 ]
 },
 {
@@ -77,6 +95,12 @@
 -0.05
 ]
 }
+],
+"body": [
+0.12,
+0.18,
+0.07,
+0
 ]
 },
 {
@@ -97,6 +121,12 @@
 0.017
 ]
 }
+],
+"body": [
+0.18,
+0.25,
+0.08,
+0
 ]
 },
 {
@@ -139,6 +169,12 @@
 0.064
 ]
 }
+],
+"body": [
+0.14,
+0.22,
+0.1,
+0
 ]
 },
 {
@@ -181,6 +217,12 @@
 0.077
 ]
 }
+],
+"body": [
+0.13,
+0.22,
+0.1,
+0
 ]
 },
 {
@@ -223,6 +265,12 @@
 0.072
 ]
 }
+],
+"body": [
+0.14,
+0.22,
+0.1,
+0
 ]
 },
 {
@@ -265,666 +313,12 @@
 0.071
 ]
 }
-]
-},
-{
-"id": "criativos_anime",
-"brand": "Criativos",
-"name": "Anime",
-"bw": false,
-"source": "rawtherapee",
-"variants": [
-{
-"label": "Normal",
-"lut": "criativos_anime",
-"stats": [
-0.037,
-0.051,
-0.986,
-0.012,
-0.001
-]
-}
-]
-},
-{
-"id": "criativos_bleach_bypass_1",
-"brand": "Criativos",
-"name": "Bleach Bypass 1",
-"bw": false,
-"source": "rawtherapee",
-"variants": [
-{
-"label": "Normal",
-"lut": "criativos_bleachbypass1",
-"stats": [
-0.0,
-0.172,
-0.486,
-0.02,
-0.5
-]
-}
-]
-},
-{
-"id": "criativos_bleach_bypass_2",
-"brand": "Criativos",
-"name": "Bleach Bypass 2",
-"bw": false,
-"source": "rawtherapee",
-"variants": [
-{
-"label": "Normal",
-"lut": "criativos_bleachbypass2",
-"stats": [
-0.0,
-0.098,
-0.405,
-0.067,
--0.047
-]
-}
-]
-},
-{
-"id": "criativos_bleach_bypass_3",
-"brand": "Criativos",
-"name": "Bleach Bypass 3",
-"bw": false,
-"source": "rawtherapee",
-"variants": [
-{
-"label": "Normal",
-"lut": "criativos_bleachbypass3",
-"stats": [
-0.04,
-0.068,
-0.381,
-0.075,
--0.049
-]
-}
-]
-},
-{
-"id": "criativos_bleach_bypass_4",
-"brand": "Criativos",
-"name": "Bleach Bypass 4",
-"bw": false,
-"source": "rawtherapee",
-"variants": [
-{
-"label": "Normal",
-"lut": "criativos_bleachbypass4",
-"stats": [
-0.007,
-0.106,
-0.355,
-0.086,
--0.005
-]
-}
-]
-},
-{
-"id": "criativos_candle_light",
-"brand": "Criativos",
-"name": "Candle Light",
-"bw": false,
-"source": "rawtherapee",
-"variants": [
-{
-"label": "Normal",
-"lut": "criativos_candlelight",
-"stats": [
-0.131,
--0.06,
-0.511,
-0.02,
--0.167
-]
-}
-]
-},
-{
-"id": "criativos_color_negative",
-"brand": "Criativos",
-"name": "Color Negative",
-"bw": false,
-"source": "rawtherapee",
-"variants": [
-{
-"label": "Normal",
-"lut": "criativos_colornegative",
-"stats": [
-0.282,
--0.849,
-1.064,
-0.898,
--0.248
-]
-}
-]
-},
-{
-"id": "criativos_crisp_warm",
-"brand": "Criativos",
-"name": "Crisp Warm",
-"bw": false,
-"source": "rawtherapee",
-"variants": [
-{
-"label": "Normal",
-"lut": "criativos_crispwarm",
-"stats": [
-0.117,
-0.15,
-1.292,
-0.0,
--0.009
-]
-}
-]
-},
-{
-"id": "criativos_crisp_winter",
-"brand": "Criativos",
-"name": "Crisp Winter",
-"bw": false,
-"source": "rawtherapee",
-"variants": [
-{
-"label": "Normal",
-"lut": "criativos_crispwinter",
-"stats": [
--0.254,
-0.105,
-1.336,
-0.0,
-0.131
-]
-}
-]
-},
-{
-"id": "criativos_drop_blues",
-"brand": "Criativos",
-"name": "Drop Blues",
-"bw": false,
-"source": "rawtherapee",
-"variants": [
-{
-"label": "Normal",
-"lut": "criativos_dropblues",
-"stats": [
-0.0,
--0.031,
-0.617,
-0.059,
--0.017
-]
-}
-]
-},
-{
-"id": "criativos_edgy_ember",
-"brand": "Criativos",
-"name": "Edgy Ember",
-"bw": false,
-"source": "rawtherapee",
-"variants": [
-{
-"label": "Normal",
-"lut": "criativos_edgyember",
-"stats": [
-0.514,
--0.029,
-1.302,
-0.027,
--0.192
-]
-}
-]
-},
-{
-"id": "criativos_fall_colors",
-"brand": "Criativos",
-"name": "Fall Colors",
-"bw": false,
-"source": "rawtherapee",
-"variants": [
-{
-"label": "Normal",
-"lut": "criativos_fallcolors",
-"stats": [
-0.098,
--0.023,
-0.934,
-0.025,
-0.005
-]
-}
-]
-},
-{
-"id": "criativos_foggy_night",
-"brand": "Criativos",
-"name": "Foggy Night",
-"bw": false,
-"source": "rawtherapee",
-"variants": [
-{
-"label": "Normal",
-"lut": "criativos_foggynight",
-"stats": [
--0.064,
--0.11,
-0.348,
-0.138,
--0.223
-]
-}
-]
-},
-{
-"id": "criativos_futuristic_bleak_1",
-"brand": "Criativos",
-"name": "Futuristic Bleak 1",
-"bw": false,
-"source": "rawtherapee",
-"variants": [
-{
-"label": "Normal",
-"lut": "criativos_futuristicbleak1",
-"stats": [
-0.017,
--0.047,
-0.306,
-0.046,
--0.02
-]
-}
-]
-},
-{
-"id": "criativos_futuristic_bleak_2",
-"brand": "Criativos",
-"name": "Futuristic Bleak 2",
-"bw": false,
-"source": "rawtherapee",
-"variants": [
-{
-"label": "Normal",
-"lut": "criativos_futuristicbleak2",
-"stats": [
-0.017,
-0.037,
-0.375,
-0.055,
--0.024
-]
-}
-]
-},
-{
-"id": "criativos_futuristic_bleak_3",
-"brand": "Criativos",
-"name": "Futuristic Bleak 3",
-"bw": false,
-"source": "rawtherapee",
-"variants": [
-{
-"label": "Normal",
-"lut": "criativos_futuristicbleak3",
-"stats": [
-0.008,
--0.12,
-0.226,
-0.108,
--0.055
-]
-}
-]
-},
-{
-"id": "criativos_futuristic_bleak_4",
-"brand": "Criativos",
-"name": "Futuristic Bleak 4",
-"bw": false,
-"source": "rawtherapee",
-"variants": [
-{
-"label": "Normal",
-"lut": "criativos_futuristicbleak4",
-"stats": [
-0.009,
-0.013,
-0.126,
-0.086,
--0.086
-]
-}
-]
-},
-{
-"id": "criativos_horror_blue",
-"brand": "Criativos",
-"name": "Horror Blue",
-"bw": false,
-"source": "rawtherapee",
-"variants": [
-{
-"label": "Normal",
-"lut": "criativos_horrorblue",
-"stats": [
--0.31,
-0.126,
-0.872,
-0.056,
--0.009
-]
-}
-]
-},
-{
-"id": "criativos_late_sunset",
-"brand": "Criativos",
-"name": "Late Sunset",
-"bw": false,
-"source": "rawtherapee",
-"variants": [
-{
-"label": "Normal",
-"lut": "criativos_latesunset",
-"stats": [
-0.086,
-0.003,
-0.682,
-0.0,
--0.235
-]
-}
-]
-},
-{
-"id": "criativos_moonlight",
-"brand": "Criativos",
-"name": "Moonlight",
-"bw": false,
-"source": "rawtherapee",
-"variants": [
-{
-"label": "Normal",
-"lut": "criativos_moonlight",
-"stats": [
--0.186,
--0.302,
-0.546,
-0.0,
--0.328
-]
-}
-]
-},
-{
-"id": "criativos_night_from_day",
-"brand": "Criativos",
-"name": "Night From Day",
-"bw": false,
-"source": "rawtherapee",
-"variants": [
-{
-"label": "Normal",
-"lut": "criativos_nightfromday",
-"stats": [
--0.165,
--0.283,
-0.557,
-0.0,
--0.315
-]
-}
-]
-},
-{
-"id": "criativos_red_blue_yellow",
-"brand": "Criativos",
-"name": "Red Blue Yellow",
-"bw": false,
-"source": "rawtherapee",
-"variants": [
-{
-"label": "Normal",
-"lut": "criativos_redblueyellow",
-"stats": [
--0.053,
--0.05,
-1.069,
-0.021,
--0.026
-]
-}
-]
-},
-{
-"id": "criativos_smokey",
-"brand": "Criativos",
-"name": "Smokey",
-"bw": false,
-"source": "rawtherapee",
-"variants": [
-{
-"label": "Normal",
-"lut": "criativos_smokey",
-"stats": [
-0.157,
--0.022,
-0.771,
-0.0,
--0.052
-]
-}
-]
-},
-{
-"id": "criativos_soft_warming",
-"brand": "Criativos",
-"name": "Soft Warming",
-"bw": false,
-"source": "rawtherapee",
-"variants": [
-{
-"label": "Normal",
-"lut": "criativos_softwarming",
-"stats": [
-0.017,
--0.046,
-0.78,
-0.045,
--0.006
-]
-}
-]
-},
-{
-"id": "criativos_teal_magenta_gold",
-"brand": "Criativos",
-"name": "Teal Magenta Gold",
-"bw": false,
-"source": "rawtherapee",
-"variants": [
-{
-"label": "Normal",
-"lut": "criativos_tealmagentagold",
-"stats": [
-0.106,
--0.049,
-1.015,
-0.0,
-0.034
-]
-}
-]
-},
-{
-"id": "criativos_teal_orange",
-"brand": "Criativos",
-"name": "Teal Orange",
-"bw": false,
-"source": "rawtherapee",
-"variants": [
-{
-"label": "Normal",
-"lut": "criativos_tealorange",
-"stats": [
-0.008,
-0.172,
-0.97,
-0.012,
-0.004
-]
-}
-]
-},
-{
-"id": "criativos_teal_orange_1",
-"brand": "Criativos",
-"name": "Teal Orange 1",
-"bw": false,
-"source": "rawtherapee",
-"variants": [
-{
-"label": "Normal",
-"lut": "criativos_tealorange1",
-"stats": [
-0.008,
-0.172,
-0.97,
-0.012,
-0.004
-]
-}
-]
-},
-{
-"id": "criativos_teal_orange_2",
-"brand": "Criativos",
-"name": "Teal Orange 2",
-"bw": false,
-"source": "rawtherapee",
-"variants": [
-{
-"label": "Normal",
-"lut": "criativos_tealorange2",
-"stats": [
-0.147,
-0.058,
-0.677,
-0.025,
--0.062
-]
-}
-]
-},
-{
-"id": "criativos_teal_orange_3",
-"brand": "Criativos",
-"name": "Teal Orange 3",
-"bw": false,
-"source": "rawtherapee",
-"variants": [
-{
-"label": "Normal",
-"lut": "criativos_tealorange3",
-"stats": [
-0.043,
-0.12,
-0.769,
-0.026,
-0.004
-]
-}
-]
-},
-{
-"id": "criativos_tension_green_1",
-"brand": "Criativos",
-"name": "Tension Green 1",
-"bw": false,
-"source": "rawtherapee",
-"variants": [
-{
-"label": "Normal",
-"lut": "criativos_tensiongreen1",
-"stats": [
-0.008,
-0.005,
-0.568,
-0.002,
--0.048
-]
-}
-]
-},
-{
-"id": "criativos_tension_green_2",
-"brand": "Criativos",
-"name": "Tension Green 2",
-"bw": false,
-"source": "rawtherapee",
-"variants": [
-{
-"label": "Normal",
-"lut": "criativos_tensiongreen2",
-"stats": [
--0.052,
-0.093,
-0.567,
-0.029,
--0.054
-]
-}
-]
-},
-{
-"id": "criativos_tension_green_3",
-"brand": "Criativos",
-"name": "Tension Green 3",
-"bw": false,
-"source": "rawtherapee",
-"variants": [
-{
-"label": "Normal",
-"lut": "criativos_tensiongreen3",
-"stats": [
--0.061,
-0.108,
-0.553,
-0.002,
-0.089
-]
-}
-]
-},
-{
-"id": "criativos_tension_green_4",
-"brand": "Criativos",
-"name": "Tension Green 4",
-"bw": false,
-"source": "rawtherapee",
-"variants": [
-{
-"label": "Normal",
-"lut": "criativos_tensiongreen4",
-"stats": [
-0.005,
-0.096,
-0.239,
-0.063,
--0.12
-]
-}
+],
+"body": [
+0.14,
+0.22,
+0.1,
+0
 ]
 },
 {
@@ -978,6 +372,12 @@
 0.066
 ]
 }
+],
+"body": [
+0.09,
+0.16,
+0.05,
+0
 ]
 },
 {
@@ -1031,6 +431,12 @@
 0.09
 ]
 }
+],
+"body": [
+0.16,
+0.25,
+0.07,
+0
 ]
 },
 {
@@ -1084,6 +490,12 @@
 0.082
 ]
 }
+],
+"body": [
+0.26,
+0.35,
+0.1,
+0
 ]
 },
 {
@@ -1104,6 +516,12 @@
 0.01
 ]
 }
+],
+"body": [
+0.05,
+0.12,
+0.03,
+0
 ]
 },
 {
@@ -1124,6 +542,12 @@
 -0.006
 ]
 }
+],
+"body": [
+0.05,
+0.12,
+0.03,
+0
 ]
 },
 {
@@ -1221,6 +645,12 @@
 0.085
 ]
 }
+],
+"body": [
+0.03,
+0.3,
+0,
+0.06
 ]
 },
 {
@@ -1285,6 +715,12 @@
 0.101
 ]
 }
+],
+"body": [
+0.03,
+0.3,
+0,
+0.06
 ]
 },
 {
@@ -1371,6 +807,12 @@
 0.085
 ]
 }
+],
+"body": [
+0.06,
+0.3,
+0,
+0.06
 ]
 },
 {
@@ -1446,6 +888,12 @@
 0.079
 ]
 }
+],
+"body": [
+0.16,
+0.35,
+0,
+0.08
 ]
 },
 {
@@ -1466,6 +914,12 @@
 0.069
 ]
 }
+],
+"body": [
+0.18,
+0.35,
+0,
+0.08
 ]
 },
 {
@@ -1541,6 +995,12 @@
 0.042
 ]
 }
+],
+"body": [
+0.2,
+0.35,
+0,
+0.08
 ]
 },
 {
@@ -1561,6 +1021,12 @@
 0.08
 ]
 }
+],
+"body": [
+0.2,
+0.35,
+0,
+0.08
 ]
 },
 {
@@ -1614,6 +1080,12 @@
 0.057
 ]
 }
+],
+"body": [
+0.46,
+0.48,
+0.1,
+0
 ]
 },
 {
@@ -1634,6 +1106,12 @@
 -0.055
 ]
 }
+],
+"body": [
+0.08,
+0.14,
+0.04,
+0
 ]
 },
 {
@@ -1654,6 +1132,12 @@
 0.034
 ]
 }
+],
+"body": [
+0.06,
+0.13,
+0.03,
+0
 ]
 },
 {
@@ -1674,6 +1158,12 @@
 -0.026
 ]
 }
+],
+"body": [
+0.05,
+0.12,
+0.03,
+0
 ]
 },
 {
@@ -1694,6 +1184,12 @@
 0.011
 ]
 }
+],
+"body": [
+0.16,
+0.25,
+0.05,
+0
 ]
 },
 {
@@ -1714,6 +1210,12 @@
 -0.009
 ]
 }
+],
+"body": [
+0.14,
+0.23,
+0.05,
+0
 ]
 },
 {
@@ -1734,6 +1236,12 @@
 0.065
 ]
 }
+],
+"body": [
+0.07,
+0.14,
+0.04,
+0
 ]
 },
 {
@@ -1787,6 +1295,12 @@
 0.09
 ]
 }
+],
+"body": [
+0.11,
+0.18,
+0.06,
+0
 ]
 },
 {
@@ -1840,6 +1354,12 @@
 0.042
 ]
 }
+],
+"body": [
+0.46,
+0.5,
+0.14,
+0.05
 ]
 },
 {
@@ -1860,6 +1380,12 @@
 0.08
 ]
 }
+],
+"body": [
+0.17,
+0.24,
+0.07,
+0
 ]
 },
 {
@@ -1880,6 +1406,12 @@
 -0.063
 ]
 }
+],
+"body": [
+0.24,
+0.3,
+0.1,
+0
 ]
 },
 {
@@ -1933,6 +1465,12 @@
 0.124
 ]
 }
+],
+"body": [
+0.22,
+0.3,
+0.08,
+0
 ]
 },
 {
@@ -1986,6 +1524,12 @@
 0.073
 ]
 }
+],
+"body": [
+0.32,
+0.4,
+0.11,
+0
 ]
 },
 {
@@ -2006,6 +1550,12 @@
 0.006
 ]
 }
+],
+"body": [
+0.5,
+0.52,
+0.14,
+0.05
 ]
 },
 {
@@ -2026,6 +1576,12 @@
 0.034
 ]
 }
+],
+"body": [
+0.08,
+0.15,
+0.05,
+0
 ]
 },
 {
@@ -2046,6 +1602,12 @@
 -0.013
 ]
 }
+],
+"body": [
+0.33,
+0.4,
+0.11,
+0
 ]
 },
 {
@@ -2066,6 +1628,12 @@
 0.02
 ]
 }
+],
+"body": [
+0.06,
+0.13,
+0.03,
+0
 ]
 },
 {
@@ -2086,6 +1654,12 @@
 -0.044
 ]
 }
+],
+"body": [
+0.04,
+0.1,
+0.03,
+0
 ]
 },
 {
@@ -2106,6 +1680,12 @@
 0.074
 ]
 }
+],
+"body": [
+0.08,
+0.14,
+0.04,
+0
 ]
 },
 {
@@ -2159,6 +1739,12 @@
 0.005
 ]
 }
+],
+"body": [
+0.58,
+0.6,
+0.12,
+0.05
 ]
 },
 {
@@ -2179,6 +1765,12 @@
 -0.03
 ]
 }
+],
+"body": [
+0.2,
+0.28,
+0.06,
+0
 ]
 },
 {
@@ -2199,6 +1791,12 @@
 0.069
 ]
 }
+],
+"body": [
+0.14,
+0.2,
+0.05,
+0
 ]
 },
 {
@@ -2252,6 +1850,12 @@
 0.105
 ]
 }
+],
+"body": [
+0.3,
+0.35,
+0.08,
+0
 ]
 },
 {
@@ -2272,6 +1876,12 @@
 0.012
 ]
 }
+],
+"body": [
+0.3,
+0.35,
+0.08,
+0
 ]
 },
 {
@@ -2292,6 +1902,12 @@
 0.012
 ]
 }
+],
+"body": [
+0.42,
+0.45,
+0.1,
+0
 ]
 },
 {
@@ -2312,6 +1928,12 @@
 0.073
 ]
 }
+],
+"body": [
+0.06,
+0.1,
+0.05,
+0
 ]
 },
 {
@@ -2332,6 +1954,12 @@
 -0.041
 ]
 }
+],
+"body": [
+0.14,
+0.3,
+0.06,
+0
 ]
 },
 {
@@ -2352,6 +1980,12 @@
 -0.021
 ]
 }
+],
+"body": [
+0.13,
+0.28,
+0.06,
+0
 ]
 },
 {
@@ -2372,6 +2006,12 @@
 0.002
 ]
 }
+],
+"body": [
+0.06,
+0.13,
+0.03,
+0
 ]
 },
 {
@@ -2392,6 +2032,12 @@
 -0.039
 ]
 }
+],
+"body": [
+0.08,
+0.15,
+0.04,
+0
 ]
 },
 {
@@ -2412,6 +2058,12 @@
 -0.004
 ]
 }
+],
+"body": [
+0.08,
+0.15,
+0.04,
+0
 ]
 },
 {
@@ -2432,6 +2084,12 @@
 -0.004
 ]
 }
+],
+"body": [
+0.06,
+0.12,
+0.05,
+0
 ]
 },
 {
@@ -2452,6 +2110,12 @@
 0.011
 ]
 }
+],
+"body": [
+0.14,
+0.2,
+0.06,
+0
 ]
 },
 {
@@ -2472,6 +2136,12 @@
 -0.009
 ]
 }
+],
+"body": [
+0.13,
+0.2,
+0.05,
+0
 ]
 },
 {
@@ -2492,6 +2162,12 @@
 -0.002
 ]
 }
+],
+"body": [
+0.24,
+0.32,
+0.06,
+0
 ]
 },
 {
@@ -2512,6 +2188,12 @@
 -0.042
 ]
 }
+],
+"body": [
+0.18,
+0.25,
+0.08,
+0
 ]
 },
 {
@@ -2532,6 +2214,12 @@
 -0.054
 ]
 }
+],
+"body": [
+0.24,
+0.32,
+0.09,
+0
 ]
 },
 {
@@ -2552,6 +2240,12 @@
 -0.023
 ]
 }
+],
+"body": [
+0.12,
+0.18,
+0.07,
+0
 ]
 },
 {
@@ -2572,6 +2266,12 @@
 0.168
 ]
 }
+],
+"body": [
+0.5,
+0.5,
+0.55,
+0.35
 ]
 },
 {
@@ -2592,6 +2292,12 @@
 0.032
 ]
 }
+],
+"body": [
+0.2,
+0.26,
+0.05,
+0
 ]
 },
 {
@@ -2612,6 +2318,12 @@
 0.076
 ]
 }
+],
+"body": [
+0.04,
+0.1,
+0.03,
+0
 ]
 },
 {
@@ -2632,6 +2344,12 @@
 0.04
 ]
 }
+],
+"body": [
+0.07,
+0.13,
+0.04,
+0
 ]
 },
 {
@@ -2652,6 +2370,12 @@
 -0.002
 ]
 }
+],
+"body": [
+0.07,
+0.13,
+0.04,
+0
 ]
 },
 {
@@ -2705,6 +2429,12 @@
 0.108
 ]
 }
+],
+"body": [
+0.08,
+0.16,
+0.05,
+0
 ]
 },
 {
@@ -2758,6 +2488,12 @@
 0.081
 ]
 }
+],
+"body": [
+0.09,
+0.17,
+0.05,
+0
 ]
 },
 {
@@ -2811,6 +2547,12 @@
 0.082
 ]
 }
+],
+"body": [
+0.1,
+0.18,
+0.05,
+0
 ]
 },
 {
@@ -2864,6 +2606,12 @@
 0.123
 ]
 }
+],
+"body": [
+0.15,
+0.24,
+0.07,
+0
 ]
 },
 {
@@ -2917,6 +2665,12 @@
 0.127
 ]
 }
+],
+"body": [
+0.17,
+0.26,
+0.07,
+0
 ]
 },
 {
@@ -2970,6 +2724,12 @@
 0.126
 ]
 }
+],
+"body": [
+0.18,
+0.26,
+0.07,
+0
 ]
 },
 {
@@ -3023,6 +2783,12 @@
 0.115
 ]
 }
+],
+"body": [
+0.18,
+0.26,
+0.07,
+0
 ]
 },
 {
@@ -3076,6 +2842,12 @@
 0.083
 ]
 }
+],
+"body": [
+0.28,
+0.36,
+0.12,
+0
 ]
 },
 {
@@ -3096,6 +2868,12 @@
 0.106
 ]
 }
+],
+"body": [
+0.31,
+0.38,
+0.12,
+0
 ]
 },
 {
@@ -3116,6 +2894,12 @@
 -0.025
 ]
 }
+],
+"body": [
+0.07,
+0.12,
+0.04,
+0
 ]
 },
 {
@@ -3136,6 +2920,12 @@
 0.017
 ]
 }
+],
+"body": [
+0.18,
+0.26,
+0.06,
+0
 ]
 },
 {
@@ -3200,6 +2990,12 @@
 0.055
 ]
 }
+],
+"body": [
+0.62,
+0.6,
+0.12,
+0.05
 ]
 },
 {
@@ -3264,6 +3060,2092 @@
 0.012
 ]
 }
+],
+"body": [
+0.34,
+0.38,
+0.08,
+0
+]
+},
+{
+"id": "vintage_60s",
+"brand": "Laboratório",
+"name": "60's",
+"bw": false,
+"source": "clut",
+"variants": [
+{
+"label": "Normal",
+"lut": "vintage_60s",
+"stats": [
+-0.05,
+0.09,
+0.873,
+0.205,
+0.287
+]
+}
+]
+},
+{
+"id": "vintage_60s_faded",
+"brand": "Laboratório",
+"name": "60's faded",
+"bw": false,
+"source": "clut",
+"variants": [
+{
+"label": "Normal",
+"lut": "vintage_60s_faded",
+"stats": [
+0.141,
+-0.143,
+0.558,
+0.188,
+0.169
+]
+}
+]
+},
+{
+"id": "vintage_60s_faded_alt",
+"brand": "Laboratório",
+"name": "60's faded alt",
+"bw": false,
+"source": "clut",
+"variants": [
+{
+"label": "Normal",
+"lut": "vintage_60s_faded_alt",
+"stats": [
+0.212,
+-0.042,
+0.585,
+0.164,
+0.268
+]
+}
+]
+},
+{
+"id": "vintage_alien_green",
+"brand": "Laboratório",
+"name": "Alien green",
+"bw": false,
+"source": "clut",
+"variants": [
+{
+"label": "Normal",
+"lut": "vintage_alien_green",
+"stats": [
+-0.001,
+-0.007,
+0.864,
+0.018,
+-0.002
+]
+}
+]
+},
+{
+"id": "criativos_anime",
+"brand": "Laboratório",
+"name": "Anime",
+"bw": false,
+"source": "rawtherapee",
+"variants": [
+{
+"label": "Normal",
+"lut": "criativos_anime",
+"stats": [
+0.037,
+0.051,
+0.986,
+0.012,
+0.001
+]
+}
+]
+},
+{
+"id": "picturefx_anno_1870_color",
+"brand": "Laboratório",
+"name": "Anno 1870 Color",
+"bw": false,
+"source": "roovers",
+"variants": [
+{
+"label": "Normal",
+"lut": "picturefx_analogfx_anno_1870_color",
+"stats": [
+0.141,
+0.227,
+0.342,
+0.008,
+-0.1
+]
+}
+]
+},
+{
+"id": "vintage_black_and_white",
+"brand": "Laboratório",
+"name": "Black and white",
+"bw": true,
+"source": "clut",
+"variants": [
+{
+"label": "Normal",
+"lut": "vintage_black_and_white",
+"stats": [
+0.0,
+-0.013,
+0.0,
+0.031,
+-0.006
+]
+}
+]
+},
+{
+"id": "criativos_bleach_bypass_1",
+"brand": "Laboratório",
+"name": "Bleach Bypass 1",
+"bw": false,
+"source": "rawtherapee",
+"variants": [
+{
+"label": "Normal",
+"lut": "criativos_bleachbypass1",
+"stats": [
+0.0,
+0.172,
+0.486,
+0.02,
+0.5
+]
+}
+]
+},
+{
+"id": "criativos_bleach_bypass_2",
+"brand": "Laboratório",
+"name": "Bleach Bypass 2",
+"bw": false,
+"source": "rawtherapee",
+"variants": [
+{
+"label": "Normal",
+"lut": "criativos_bleachbypass2",
+"stats": [
+0.0,
+0.098,
+0.405,
+0.067,
+-0.047
+]
+}
+]
+},
+{
+"id": "criativos_bleach_bypass_3",
+"brand": "Laboratório",
+"name": "Bleach Bypass 3",
+"bw": false,
+"source": "rawtherapee",
+"variants": [
+{
+"label": "Normal",
+"lut": "criativos_bleachbypass3",
+"stats": [
+0.04,
+0.068,
+0.381,
+0.075,
+-0.049
+]
+}
+]
+},
+{
+"id": "criativos_bleach_bypass_4",
+"brand": "Laboratório",
+"name": "Bleach Bypass 4",
+"bw": false,
+"source": "rawtherapee",
+"variants": [
+{
+"label": "Normal",
+"lut": "criativos_bleachbypass4",
+"stats": [
+0.007,
+0.106,
+0.355,
+0.086,
+-0.005
+]
+}
+]
+},
+{
+"id": "vintage_bleach_bypass",
+"brand": "Laboratório",
+"name": "Bleach bypass",
+"bw": false,
+"source": "clut",
+"variants": [
+{
+"label": "Normal",
+"lut": "vintage_bleach_bypass",
+"stats": [
+-0.006,
+0.457,
+0.764,
+0.008,
+-0.214
+]
+}
+]
+},
+{
+"id": "vintage_blue_mono",
+"brand": "Laboratório",
+"name": "Blue mono",
+"bw": false,
+"source": "clut",
+"variants": [
+{
+"label": "Normal",
+"lut": "vintage_blue_mono",
+"stats": [
+-0.429,
+-0.096,
+0.952,
+0.038,
+-0.159
+]
+}
+]
+},
+{
+"id": "picturefx_bright_spring_breeze",
+"brand": "Laboratório",
+"name": "Bright Spring Breeze",
+"bw": false,
+"source": "roovers",
+"variants": [
+{
+"label": "Normal",
+"lut": "picturefx_goldfx_bright_spring_breeze",
+"stats": [
+-0.023,
+0.117,
+1.005,
+0.011,
+0.131
+]
+}
+]
+},
+{
+"id": "picturefx_bright_summer_heat",
+"brand": "Laboratório",
+"name": "Bright Summer Heat",
+"bw": false,
+"source": "roovers",
+"variants": [
+{
+"label": "Normal",
+"lut": "picturefx_goldfx_bright_summer_heat",
+"stats": [
+0.199,
+0.151,
+0.806,
+0.004,
+0.168
+]
+}
+]
+},
+{
+"id": "criativos_candle_light",
+"brand": "Laboratório",
+"name": "Candle Light",
+"bw": false,
+"source": "rawtherapee",
+"variants": [
+{
+"label": "Normal",
+"lut": "criativos_candlelight",
+"stats": [
+0.131,
+-0.06,
+0.511,
+0.02,
+-0.167
+]
+}
+]
+},
+{
+"id": "criativos_color_negative",
+"brand": "Laboratório",
+"name": "Color Negative",
+"bw": false,
+"source": "rawtherapee",
+"variants": [
+{
+"label": "Normal",
+"lut": "criativos_colornegative",
+"stats": [
+0.282,
+-0.849,
+1.064,
+0.898,
+-0.248
+]
+}
+]
+},
+{
+"id": "vintage_color_rich",
+"brand": "Laboratório",
+"name": "Color rich",
+"bw": false,
+"source": "clut",
+"variants": [
+{
+"label": "Normal",
+"lut": "vintage_color_rich",
+"stats": [
+-0.022,
+0.017,
+1.097,
+0.02,
+-0.009
+]
+}
+]
+},
+{
+"id": "criativos_crisp_warm",
+"brand": "Laboratório",
+"name": "Crisp Warm",
+"bw": false,
+"source": "rawtherapee",
+"variants": [
+{
+"label": "Normal",
+"lut": "criativos_crispwarm",
+"stats": [
+0.117,
+0.15,
+1.292,
+0.0,
+-0.009
+]
+}
+]
+},
+{
+"id": "criativos_crisp_winter",
+"brand": "Laboratório",
+"name": "Crisp Winter",
+"bw": false,
+"source": "rawtherapee",
+"variants": [
+{
+"label": "Normal",
+"lut": "criativos_crispwinter",
+"stats": [
+-0.254,
+0.105,
+1.336,
+0.0,
+0.131
+]
+}
+]
+},
+{
+"id": "criativos_drop_blues",
+"brand": "Laboratório",
+"name": "Drop Blues",
+"bw": false,
+"source": "rawtherapee",
+"variants": [
+{
+"label": "Normal",
+"lut": "criativos_dropblues",
+"stats": [
+0.0,
+-0.031,
+0.617,
+0.059,
+-0.017
+]
+}
+]
+},
+{
+"id": "criativos_edgy_ember",
+"brand": "Laboratório",
+"name": "Edgy Ember",
+"bw": false,
+"source": "rawtherapee",
+"variants": [
+{
+"label": "Normal",
+"lut": "criativos_edgyember",
+"stats": [
+0.514,
+-0.029,
+1.302,
+0.027,
+-0.192
+]
+}
+]
+},
+{
+"id": "vintage_expired_fade",
+"brand": "Laboratório",
+"name": "Expired fade",
+"bw": false,
+"source": "clut",
+"variants": [
+{
+"label": "Normal",
+"lut": "vintage_expired_fade",
+"stats": [
+0.286,
+-0.103,
+0.771,
+0.134,
+-0.05
+]
+}
+]
+},
+{
+"id": "vintage_expired_polaroid",
+"brand": "Laboratório",
+"name": "Expired polaroid",
+"bw": false,
+"source": "clut",
+"variants": [
+{
+"label": "Normal",
+"lut": "vintage_expired_polaroid",
+"stats": [
+0.324,
+-0.258,
+0.767,
+0.276,
+0.018
+]
+}
+]
+},
+{
+"id": "vintage_extreme",
+"brand": "Laboratório",
+"name": "Extreme",
+"bw": false,
+"source": "clut",
+"variants": [
+{
+"label": "Normal",
+"lut": "vintage_extreme",
+"stats": [
+-0.078,
+0.13,
+1.212,
+0.011,
+-0.038
+]
+}
+]
+},
+{
+"id": "vintage_fade",
+"brand": "Laboratório",
+"name": "Fade",
+"bw": false,
+"source": "clut",
+"variants": [
+{
+"label": "Normal",
+"lut": "vintage_fade",
+"stats": [
+-0.058,
+-0.069,
+0.644,
+0.297,
+0.215
+]
+}
+]
+},
+{
+"id": "vintage_faded",
+"brand": "Laboratório",
+"name": "Faded",
+"bw": false,
+"source": "clut",
+"variants": [
+{
+"label": "Normal",
+"lut": "vintage_faded",
+"stats": [
+-0.004,
+0.093,
+0.462,
+0.013,
+0.083
+]
+}
+]
+},
+{
+"id": "vintage_faded_alt",
+"brand": "Laboratório",
+"name": "Faded alt",
+"bw": false,
+"source": "clut",
+"variants": [
+{
+"label": "Normal",
+"lut": "vintage_faded_alt",
+"stats": [
+0.069,
+0.148,
+0.23,
+0.043,
+0.156
+]
+}
+]
+},
+{
+"id": "vintage_faded_analog",
+"brand": "Laboratório",
+"name": "Faded analog",
+"bw": false,
+"source": "clut",
+"variants": [
+{
+"label": "Normal",
+"lut": "vintage_faded_analog",
+"stats": [
+-0.056,
+-0.059,
+0.816,
+0.1,
+-0.026
+]
+}
+]
+},
+{
+"id": "vintage_faded_extreme",
+"brand": "Laboratório",
+"name": "Faded extreme",
+"bw": false,
+"source": "clut",
+"variants": [
+{
+"label": "Normal",
+"lut": "vintage_faded_extreme",
+"stats": [
+0.048,
+0.177,
+0.11,
+0.016,
+0.442
+]
+}
+]
+},
+{
+"id": "vintage_faded_vivid",
+"brand": "Laboratório",
+"name": "Faded vivid",
+"bw": false,
+"source": "clut",
+"variants": [
+{
+"label": "Normal",
+"lut": "vintage_faded_vivid",
+"stats": [
+-0.091,
+-0.051,
+0.892,
+0.06,
+0.032
+]
+}
+]
+},
+{
+"id": "criativos_fall_colors",
+"brand": "Laboratório",
+"name": "Fall Colors",
+"bw": false,
+"source": "rawtherapee",
+"variants": [
+{
+"label": "Normal",
+"lut": "criativos_fallcolors",
+"stats": [
+0.098,
+-0.023,
+0.934,
+0.025,
+0.005
+]
+}
+]
+},
+{
+"id": "vintage_faux_infrared",
+"brand": "Laboratório",
+"name": "Faux infrared",
+"bw": false,
+"source": "clut",
+"variants": [
+{
+"label": "Normal",
+"lut": "vintage_faux_infrared",
+"stats": [
+-0.009,
+-0.009,
+0.296,
+0.0,
+0.008
+]
+}
+]
+},
+{
+"id": "criativos_foggy_night",
+"brand": "Laboratório",
+"name": "Foggy Night",
+"bw": false,
+"source": "rawtherapee",
+"variants": [
+{
+"label": "Normal",
+"lut": "criativos_foggynight",
+"stats": [
+-0.064,
+-0.11,
+0.348,
+0.138,
+-0.223
+]
+}
+]
+},
+{
+"id": "criativos_futuristic_bleak_1",
+"brand": "Laboratório",
+"name": "Futuristic Bleak 1",
+"bw": false,
+"source": "rawtherapee",
+"variants": [
+{
+"label": "Normal",
+"lut": "criativos_futuristicbleak1",
+"stats": [
+0.017,
+-0.047,
+0.306,
+0.046,
+-0.02
+]
+}
+]
+},
+{
+"id": "criativos_futuristic_bleak_2",
+"brand": "Laboratório",
+"name": "Futuristic Bleak 2",
+"bw": false,
+"source": "rawtherapee",
+"variants": [
+{
+"label": "Normal",
+"lut": "criativos_futuristicbleak2",
+"stats": [
+0.017,
+0.037,
+0.375,
+0.055,
+-0.024
+]
+}
+]
+},
+{
+"id": "criativos_futuristic_bleak_3",
+"brand": "Laboratório",
+"name": "Futuristic Bleak 3",
+"bw": false,
+"source": "rawtherapee",
+"variants": [
+{
+"label": "Normal",
+"lut": "criativos_futuristicbleak3",
+"stats": [
+0.008,
+-0.12,
+0.226,
+0.108,
+-0.055
+]
+}
+]
+},
+{
+"id": "criativos_futuristic_bleak_4",
+"brand": "Laboratório",
+"name": "Futuristic Bleak 4",
+"bw": false,
+"source": "rawtherapee",
+"variants": [
+{
+"label": "Normal",
+"lut": "criativos_futuristicbleak4",
+"stats": [
+0.009,
+0.013,
+0.126,
+0.086,
+-0.086
+]
+}
+]
+},
+{
+"id": "vintage_golden",
+"brand": "Laboratório",
+"name": "Golden",
+"bw": false,
+"source": "clut",
+"variants": [
+{
+"label": "Normal",
+"lut": "vintage_golden",
+"stats": [
+0.167,
+0.304,
+1.115,
+0.032,
+0.034
+]
+}
+]
+},
+{
+"id": "vintage_golden_bright",
+"brand": "Laboratório",
+"name": "Golden bright",
+"bw": false,
+"source": "clut",
+"variants": [
+{
+"label": "Normal",
+"lut": "vintage_golden_bright",
+"stats": [
+0.194,
+0.058,
+1.185,
+0.113,
+0.204
+]
+}
+]
+},
+{
+"id": "vintage_golden_fade",
+"brand": "Laboratório",
+"name": "Golden fade",
+"bw": false,
+"source": "clut",
+"variants": [
+{
+"label": "Normal",
+"lut": "vintage_golden_fade",
+"stats": [
+0.214,
+-0.025,
+0.645,
+0.193,
+0.271
+]
+}
+]
+},
+{
+"id": "vintage_golden_mono",
+"brand": "Laboratório",
+"name": "Golden mono",
+"bw": false,
+"source": "clut",
+"variants": [
+{
+"label": "Normal",
+"lut": "vintage_golden_mono",
+"stats": [
+0.44,
+0.154,
+1.028,
+0.0,
+0.11
+]
+}
+]
+},
+{
+"id": "vintage_golden_vibrant",
+"brand": "Laboratório",
+"name": "Golden vibrant",
+"bw": false,
+"source": "clut",
+"variants": [
+{
+"label": "Normal",
+"lut": "vintage_golden_vibrant",
+"stats": [
+0.082,
+0.122,
+1.156,
+0.012,
+0.054
+]
+}
+]
+},
+{
+"id": "vintage_green_mono",
+"brand": "Laboratório",
+"name": "Green mono",
+"bw": false,
+"source": "clut",
+"variants": [
+{
+"label": "Normal",
+"lut": "vintage_green_mono",
+"stats": [
+-0.07,
+0.136,
+0.473,
+0.011,
+-0.101
+]
+}
+]
+},
+{
+"id": "vintage_hong_kong",
+"brand": "Laboratório",
+"name": "Hong kong",
+"bw": false,
+"source": "clut",
+"variants": [
+{
+"label": "Normal",
+"lut": "vintage_hong_kong",
+"stats": [
+0.109,
+0.188,
+1.293,
+0.001,
+0.003
+]
+}
+]
+},
+{
+"id": "criativos_horror_blue",
+"brand": "Laboratório",
+"name": "Horror Blue",
+"bw": false,
+"source": "rawtherapee",
+"variants": [
+{
+"label": "Normal",
+"lut": "criativos_horrorblue",
+"stats": [
+-0.31,
+0.126,
+0.872,
+0.056,
+-0.009
+]
+}
+]
+},
+{
+"id": "picturefx_hot_summer_heat",
+"brand": "Laboratório",
+"name": "Hot Summer Heat",
+"bw": false,
+"source": "roovers",
+"variants": [
+{
+"label": "Normal",
+"lut": "picturefx_goldfx_hot_summer_heat",
+"stats": [
+0.194,
+0.16,
+0.915,
+0.003,
+0.118
+]
+}
+]
+},
+{
+"id": "picturefx_infrared",
+"brand": "Laboratório",
+"name": "Infrared",
+"bw": true,
+"source": "roovers",
+"variants": [
+{
+"label": "Normal",
+"lut": "picturefx_zilverfx_infrared",
+"stats": [
+0.0,
+0.281,
+0.004,
+0.059,
+0.07
+]
+}
+]
+},
+{
+"id": "criativos_late_sunset",
+"brand": "Laboratório",
+"name": "Late Sunset",
+"bw": false,
+"source": "rawtherapee",
+"variants": [
+{
+"label": "Normal",
+"lut": "criativos_latesunset",
+"stats": [
+0.086,
+0.003,
+0.682,
+0.0,
+-0.235
+]
+}
+]
+},
+{
+"id": "vintage_light_blown",
+"brand": "Laboratório",
+"name": "Light blown",
+"bw": false,
+"source": "clut",
+"variants": [
+{
+"label": "Normal",
+"lut": "vintage_light_blown",
+"stats": [
+0.149,
+0.176,
+0.679,
+0.041,
+0.164
+]
+}
+]
+},
+{
+"id": "vintage_lomo",
+"brand": "Laboratório",
+"name": "Lomo",
+"bw": false,
+"source": "clut",
+"variants": [
+{
+"label": "Normal",
+"lut": "vintage_lomo",
+"stats": [
+0.073,
+0.208,
+1.255,
+0.008,
+-0.106
+]
+}
+]
+},
+{
+"id": "vintage_mono_tinted",
+"brand": "Laboratório",
+"name": "Mono tinted",
+"bw": false,
+"source": "clut",
+"variants": [
+{
+"label": "Normal",
+"lut": "vintage_mono_tinted",
+"stats": [
+0.076,
+0.171,
+0.237,
+0.116,
+0.1
+]
+}
+]
+},
+{
+"id": "criativos_moonlight",
+"brand": "Laboratório",
+"name": "Moonlight",
+"bw": false,
+"source": "rawtherapee",
+"variants": [
+{
+"label": "Normal",
+"lut": "criativos_moonlight",
+"stats": [
+-0.186,
+-0.302,
+0.546,
+0.0,
+-0.328
+]
+}
+]
+},
+{
+"id": "vintage_mute_shift",
+"brand": "Laboratório",
+"name": "Mute shift",
+"bw": false,
+"source": "clut",
+"variants": [
+{
+"label": "Normal",
+"lut": "vintage_mute_shift",
+"stats": [
+-0.013,
+-0.007,
+0.757,
+0.018,
+-0.005
+]
+}
+]
+},
+{
+"id": "vintage_muted_fade",
+"brand": "Laboratório",
+"name": "Muted fade",
+"bw": false,
+"source": "clut",
+"variants": [
+{
+"label": "Normal",
+"lut": "vintage_muted_fade",
+"stats": [
+0.006,
+-0.056,
+0.439,
+0.141,
+0.059
+]
+}
+]
+},
+{
+"id": "vintage_natural_vivid",
+"brand": "Laboratório",
+"name": "Natural vivid",
+"bw": false,
+"source": "clut",
+"variants": [
+{
+"label": "Normal",
+"lut": "vintage_natural_vivid",
+"stats": [
+-0.036,
+-0.032,
+0.862,
+0.104,
+-0.023
+]
+}
+]
+},
+{
+"id": "criativos_night_from_day",
+"brand": "Laboratório",
+"name": "Night From Day",
+"bw": false,
+"source": "rawtherapee",
+"variants": [
+{
+"label": "Normal",
+"lut": "criativos_nightfromday",
+"stats": [
+-0.165,
+-0.283,
+0.557,
+0.0,
+-0.315
+]
+}
+]
+},
+{
+"id": "vintage_nostalgic",
+"brand": "Laboratório",
+"name": "Nostalgic",
+"bw": false,
+"source": "clut",
+"variants": [
+{
+"label": "Normal",
+"lut": "vintage_nostalgic",
+"stats": [
+0.087,
+0.122,
+1.109,
+0.038,
+0.114
+]
+}
+]
+},
+{
+"id": "vintage_orange_tone",
+"brand": "Laboratório",
+"name": "Orange tone",
+"bw": false,
+"source": "clut",
+"variants": [
+{
+"label": "Normal",
+"lut": "vintage_orange_tone",
+"stats": [
+0.831,
+0.072,
+1.85,
+0.017,
+0.042
+]
+}
+]
+},
+{
+"id": "vintage_pink_fade",
+"brand": "Laboratório",
+"name": "Pink fade",
+"bw": false,
+"source": "clut",
+"variants": [
+{
+"label": "Normal",
+"lut": "vintage_pink_fade",
+"stats": [
+0.034,
+-0.0,
+0.856,
+0.153,
+0.004
+]
+}
+]
+},
+{
+"id": "vintage_purple",
+"brand": "Laboratório",
+"name": "Purple",
+"bw": false,
+"source": "clut",
+"variants": [
+{
+"label": "Normal",
+"lut": "vintage_purple",
+"stats": [
+0.161,
+-0.057,
+0.952,
+0.065,
+-0.051
+]
+}
+]
+},
+{
+"id": "criativos_red_blue_yellow",
+"brand": "Laboratório",
+"name": "Red Blue Yellow",
+"bw": false,
+"source": "rawtherapee",
+"variants": [
+{
+"label": "Normal",
+"lut": "criativos_redblueyellow",
+"stats": [
+-0.053,
+-0.05,
+1.069,
+0.021,
+-0.026
+]
+}
+]
+},
+{
+"id": "vintage_retro",
+"brand": "Laboratório",
+"name": "Retro",
+"bw": false,
+"source": "clut",
+"variants": [
+{
+"label": "Normal",
+"lut": "vintage_retro",
+"stats": [
+0.316,
+-0.256,
+0.763,
+0.279,
+0.02
+]
+}
+]
+},
+{
+"id": "vintage_rotate_muted",
+"brand": "Laboratório",
+"name": "Rotate muted",
+"bw": false,
+"source": "clut",
+"variants": [
+{
+"label": "Normal",
+"lut": "vintage_rotate_muted",
+"stats": [
+-0.001,
+0.011,
+0.281,
+0.005,
+-0.003
+]
+}
+]
+},
+{
+"id": "vintage_rotate_vibrant",
+"brand": "Laboratório",
+"name": "Rotate vibrant",
+"bw": false,
+"source": "clut",
+"variants": [
+{
+"label": "Normal",
+"lut": "vintage_rotate_vibrant",
+"stats": [
+-0.038,
+0.03,
+0.861,
+0.04,
+-0.014
+]
+}
+]
+},
+{
+"id": "picturefx_sepia_color",
+"brand": "Laboratório",
+"name": "Sepia Color",
+"bw": false,
+"source": "roovers",
+"variants": [
+{
+"label": "Normal",
+"lut": "picturefx_analogfx_sepia_color",
+"stats": [
+0.456,
+0.098,
+1.695,
+0.005,
+-0.125
+]
+}
+]
+},
+{
+"id": "criativos_smokey",
+"brand": "Laboratório",
+"name": "Smokey",
+"bw": false,
+"source": "rawtherapee",
+"variants": [
+{
+"label": "Normal",
+"lut": "criativos_smokey",
+"stats": [
+0.157,
+-0.022,
+0.771,
+0.0,
+-0.052
+]
+}
+]
+},
+{
+"id": "vintage_smooth_cromeish",
+"brand": "Laboratório",
+"name": "Smooth cromeish",
+"bw": false,
+"source": "clut",
+"variants": [
+{
+"label": "Normal",
+"lut": "vintage_smooth_cromeish",
+"stats": [
+-0.015,
+-0.001,
+1.041,
+0.049,
+0.14
+]
+}
+]
+},
+{
+"id": "vintage_smooth_fade",
+"brand": "Laboratório",
+"name": "Smooth fade",
+"bw": false,
+"source": "clut",
+"variants": [
+{
+"label": "Normal",
+"lut": "vintage_smooth_fade",
+"stats": [
+0.01,
+-0.107,
+0.973,
+0.222,
+0.083
+]
+}
+]
+},
+{
+"id": "criativos_soft_warming",
+"brand": "Laboratório",
+"name": "Soft Warming",
+"bw": false,
+"source": "rawtherapee",
+"variants": [
+{
+"label": "Normal",
+"lut": "criativos_softwarming",
+"stats": [
+0.017,
+-0.046,
+0.78,
+0.045,
+-0.006
+]
+}
+]
+},
+{
+"id": "vintage_soft_fade",
+"brand": "Laboratório",
+"name": "Soft fade",
+"bw": false,
+"source": "clut",
+"variants": [
+{
+"label": "Normal",
+"lut": "vintage_soft_fade",
+"stats": [
+-0.134,
+0.052,
+1.046,
+0.0,
+0.152
+]
+}
+]
+},
+{
+"id": "vintage_solarized_color",
+"brand": "Laboratório",
+"name": "Solarized color",
+"bw": false,
+"source": "clut",
+"variants": [
+{
+"label": "Normal",
+"lut": "vintage_solarized_color",
+"stats": [
+-0.009,
+-0.169,
+0.969,
+0.0,
+-0.021
+]
+}
+]
+},
+{
+"id": "vintage_solarized_color2",
+"brand": "Laboratório",
+"name": "Solarized color2",
+"bw": false,
+"source": "clut",
+"variants": [
+{
+"label": "Normal",
+"lut": "vintage_solarized_color2",
+"stats": [
+0.058,
+-0.037,
+1.001,
+0.005,
+0.049
+]
+}
+]
+},
+{
+"id": "picturefx_spring_breeze",
+"brand": "Laboratório",
+"name": "Spring Breeze",
+"bw": false,
+"source": "roovers",
+"variants": [
+{
+"label": "Normal",
+"lut": "picturefx_goldfx_spring_breeze",
+"stats": [
+-0.025,
+0.072,
+1.115,
+0.007,
+0.066
+]
+}
+]
+},
+{
+"id": "vintage_summer",
+"brand": "Laboratório",
+"name": "Summer",
+"bw": false,
+"source": "clut",
+"variants": [
+{
+"label": "Normal",
+"lut": "vintage_summer",
+"stats": [
+0.118,
+-0.056,
+0.828,
+0.073,
+0.02
+]
+}
+]
+},
+{
+"id": "picturefx_summer_heat",
+"brand": "Laboratório",
+"name": "Summer Heat",
+"bw": false,
+"source": "roovers",
+"variants": [
+{
+"label": "Normal",
+"lut": "picturefx_goldfx_summer_heat",
+"stats": [
+0.196,
+0.132,
+0.844,
+0.025,
+0.117
+]
+}
+]
+},
+{
+"id": "vintage_summer_alt",
+"brand": "Laboratório",
+"name": "Summer alt",
+"bw": false,
+"source": "clut",
+"variants": [
+{
+"label": "Normal",
+"lut": "vintage_summer_alt",
+"stats": [
+0.077,
+-0.033,
+0.9,
+0.054,
+-0.029
+]
+}
+]
+},
+{
+"id": "vintage_sunny",
+"brand": "Laboratório",
+"name": "Sunny",
+"bw": false,
+"source": "clut",
+"variants": [
+{
+"label": "Normal",
+"lut": "vintage_sunny",
+"stats": [
+0.052,
+-0.028,
+0.96,
+0.031,
+-0.013
+]
+}
+]
+},
+{
+"id": "vintage_sunny_alt",
+"brand": "Laboratório",
+"name": "Sunny alt",
+"bw": false,
+"source": "clut",
+"variants": [
+{
+"label": "Normal",
+"lut": "vintage_sunny_alt",
+"stats": [
+0.094,
+-0.055,
+0.827,
+0.049,
+-0.009
+]
+}
+]
+},
+{
+"id": "vintage_sunny_rich",
+"brand": "Laboratório",
+"name": "Sunny rich",
+"bw": false,
+"source": "clut",
+"variants": [
+{
+"label": "Normal",
+"lut": "vintage_sunny_rich",
+"stats": [
+0.146,
+0.039,
+1.021,
+0.0,
+-0.07
+]
+}
+]
+},
+{
+"id": "vintage_sunny_warm",
+"brand": "Laboratório",
+"name": "Sunny warm",
+"bw": false,
+"source": "clut",
+"variants": [
+{
+"label": "Normal",
+"lut": "vintage_sunny_warm",
+"stats": [
+0.224,
+-0.056,
+0.906,
+0.018,
+0.129
+]
+}
+]
+},
+{
+"id": "vintage_super_warm",
+"brand": "Laboratório",
+"name": "Super warm",
+"bw": false,
+"source": "clut",
+"variants": [
+{
+"label": "Normal",
+"lut": "vintage_super_warm",
+"stats": [
+0.287,
+0.092,
+1.132,
+0.003,
+-0.128
+]
+}
+]
+},
+{
+"id": "vintage_super_warm_rich",
+"brand": "Laboratório",
+"name": "Super warm rich",
+"bw": false,
+"source": "clut",
+"variants": [
+{
+"label": "Normal",
+"lut": "vintage_super_warm_rich",
+"stats": [
+0.474,
+-0.016,
+1.265,
+0.044,
+-0.034
+]
+}
+]
+},
+{
+"id": "vintage_sutro_fx",
+"brand": "Laboratório",
+"name": "Sutro FX",
+"bw": false,
+"source": "clut",
+"variants": [
+{
+"label": "Normal",
+"lut": "vintage_sutro_fx",
+"stats": [
+0.201,
+0.055,
+0.561,
+0.032,
+0.039
+]
+}
+]
+},
+{
+"id": "criativos_teal_magenta_gold",
+"brand": "Laboratório",
+"name": "Teal Magenta Gold",
+"bw": false,
+"source": "rawtherapee",
+"variants": [
+{
+"label": "Normal",
+"lut": "criativos_tealmagentagold",
+"stats": [
+0.106,
+-0.049,
+1.015,
+0.0,
+0.034
+]
+}
+]
+},
+{
+"id": "criativos_teal_orange",
+"brand": "Laboratório",
+"name": "Teal Orange",
+"bw": false,
+"source": "rawtherapee",
+"variants": [
+{
+"label": "Normal",
+"lut": "criativos_tealorange",
+"stats": [
+0.008,
+0.172,
+0.97,
+0.012,
+0.004
+]
+}
+]
+},
+{
+"id": "criativos_teal_orange_1",
+"brand": "Laboratório",
+"name": "Teal Orange 1",
+"bw": false,
+"source": "rawtherapee",
+"variants": [
+{
+"label": "Normal",
+"lut": "criativos_tealorange1",
+"stats": [
+0.008,
+0.172,
+0.97,
+0.012,
+0.004
+]
+}
+]
+},
+{
+"id": "criativos_teal_orange_2",
+"brand": "Laboratório",
+"name": "Teal Orange 2",
+"bw": false,
+"source": "rawtherapee",
+"variants": [
+{
+"label": "Normal",
+"lut": "criativos_tealorange2",
+"stats": [
+0.147,
+0.058,
+0.677,
+0.025,
+-0.062
+]
+}
+]
+},
+{
+"id": "criativos_teal_orange_3",
+"brand": "Laboratório",
+"name": "Teal Orange 3",
+"bw": false,
+"source": "rawtherapee",
+"variants": [
+{
+"label": "Normal",
+"lut": "criativos_tealorange3",
+"stats": [
+0.043,
+0.12,
+0.769,
+0.026,
+0.004
+]
+}
+]
+},
+{
+"id": "criativos_tension_green_1",
+"brand": "Laboratório",
+"name": "Tension Green 1",
+"bw": false,
+"source": "rawtherapee",
+"variants": [
+{
+"label": "Normal",
+"lut": "criativos_tensiongreen1",
+"stats": [
+0.008,
+0.005,
+0.568,
+0.002,
+-0.048
+]
+}
+]
+},
+{
+"id": "criativos_tension_green_2",
+"brand": "Laboratório",
+"name": "Tension Green 2",
+"bw": false,
+"source": "rawtherapee",
+"variants": [
+{
+"label": "Normal",
+"lut": "criativos_tensiongreen2",
+"stats": [
+-0.052,
+0.093,
+0.567,
+0.029,
+-0.054
+]
+}
+]
+},
+{
+"id": "criativos_tension_green_3",
+"brand": "Laboratório",
+"name": "Tension Green 3",
+"bw": false,
+"source": "rawtherapee",
+"variants": [
+{
+"label": "Normal",
+"lut": "criativos_tensiongreen3",
+"stats": [
+-0.061,
+0.108,
+0.553,
+0.002,
+0.089
+]
+}
+]
+},
+{
+"id": "criativos_tension_green_4",
+"brand": "Laboratório",
+"name": "Tension Green 4",
+"bw": false,
+"source": "rawtherapee",
+"variants": [
+{
+"label": "Normal",
+"lut": "criativos_tensiongreen4",
+"stats": [
+0.005,
+0.096,
+0.239,
+0.063,
+-0.12
+]
+}
+]
+},
+{
+"id": "vintage_vibrant",
+"brand": "Laboratório",
+"name": "Vibrant",
+"bw": false,
+"source": "clut",
+"variants": [
+{
+"label": "Normal",
+"lut": "vintage_vibrant",
+"stats": [
+0.189,
+0.293,
+1.416,
+0.003,
+0.08
+]
+}
+]
+},
+{
+"id": "vintage_vibrant_alien",
+"brand": "Laboratório",
+"name": "Vibrant alien",
+"bw": false,
+"source": "clut",
+"variants": [
+{
+"label": "Normal",
+"lut": "vintage_vibrant_alien",
+"stats": [
+-0.033,
+0.138,
+1.265,
+0.001,
+0.144
+]
+}
+]
+},
+{
+"id": "vintage_vibrant_contrast",
+"brand": "Laboratório",
+"name": "Vibrant contrast",
+"bw": false,
+"source": "clut",
+"variants": [
+{
+"label": "Normal",
+"lut": "vintage_vibrant_contrast",
+"stats": [
+-0.042,
+0.237,
+1.283,
+0.002,
+-0.081
+]
+}
+]
+},
+{
+"id": "vintage_vibrant_cromeish",
+"brand": "Laboratório",
+"name": "Vibrant cromeish",
+"bw": false,
+"source": "clut",
+"variants": [
+{
+"label": "Normal",
+"lut": "vintage_vibrant_cromeish",
+"stats": [
+-0.008,
+0.144,
+1.344,
+0.02,
+0.061
+]
+}
+]
+},
+{
+"id": "vintage_vintage",
+"brand": "Laboratório",
+"name": "Vintage",
+"bw": false,
+"source": "clut",
+"variants": [
+{
+"label": "Normal",
+"lut": "vintage_vintage",
+"stats": [
+-0.011,
+0.182,
+1.166,
+0.047,
+0.023
+]
+}
+]
+},
+{
+"id": "picturefx_vintage_b_w",
+"brand": "Laboratório",
+"name": "Vintage B&W",
+"bw": true,
+"source": "roovers",
+"variants": [
+{
+"label": "Normal",
+"lut": "picturefx_zilverfx_vintage_b_w",
+"stats": [
+0.045,
+0.237,
+0.115,
+0.012,
+0.062
+]
+}
+]
+},
+{
+"id": "vintage_vintage_alt",
+"brand": "Laboratório",
+"name": "Vintage alt",
+"bw": false,
+"source": "clut",
+"variants": [
+{
+"label": "Normal",
+"lut": "vintage_vintage_alt",
+"stats": [
+0.063,
+-0.017,
+0.888,
+0.035,
+0.002
+]
+}
+]
+},
+{
+"id": "vintage_vintage_brighter",
+"brand": "Laboratório",
+"name": "Vintage brighter",
+"bw": false,
+"source": "clut",
+"variants": [
+{
+"label": "Normal",
+"lut": "vintage_vintage_brighter",
+"stats": [
+-0.105,
+0.141,
+1.167,
+0.023,
+0.0
+]
+}
+]
+},
+{
+"id": "vintage_warm",
+"brand": "Laboratório",
+"name": "Warm",
+"bw": false,
+"source": "clut",
+"variants": [
+{
+"label": "Normal",
+"lut": "vintage_warm",
+"stats": [
+0.135,
+0.056,
+0.576,
+0.006,
+0.02
+]
+}
+]
+},
+{
+"id": "vintage_warm_highlight",
+"brand": "Laboratório",
+"name": "Warm highlight",
+"bw": false,
+"source": "clut",
+"variants": [
+{
+"label": "Normal",
+"lut": "vintage_warm_highlight",
+"stats": [
+0.189,
+0.148,
+1.228,
+0.037,
+0.206
+]
+}
+]
+},
+{
+"id": "vintage_warm_yellow",
+"brand": "Laboratório",
+"name": "Warm yellow",
+"bw": false,
+"source": "clut",
+"variants": [
+{
+"label": "Normal",
+"lut": "vintage_warm_yellow",
+"stats": [
+0.24,
+0.142,
+1.152,
+0.025,
+0.102
+]
+}
 ]
 },
 {
@@ -3284,6 +5166,12 @@
 -0.107
 ]
 }
+],
+"body": [
+0.3,
+0.35,
+0.22,
+0
 ]
 },
 {
@@ -3304,186 +5192,12 @@
 0.024
 ]
 }
-]
-},
-{
-"id": "picturefx_anno_1870_color",
-"brand": "PictureFX",
-"name": "Anno 1870 Color",
-"bw": false,
-"source": "roovers",
-"variants": [
-{
-"label": "Normal",
-"lut": "picturefx_analogfx_anno_1870_color",
-"stats": [
-0.141,
-0.227,
-0.342,
-0.008,
--0.1
-]
-}
-]
-},
-{
-"id": "picturefx_bright_spring_breeze",
-"brand": "PictureFX",
-"name": "Bright Spring Breeze",
-"bw": false,
-"source": "roovers",
-"variants": [
-{
-"label": "Normal",
-"lut": "picturefx_goldfx_bright_spring_breeze",
-"stats": [
--0.023,
-0.117,
-1.005,
-0.011,
-0.131
-]
-}
-]
-},
-{
-"id": "picturefx_bright_summer_heat",
-"brand": "PictureFX",
-"name": "Bright Summer Heat",
-"bw": false,
-"source": "roovers",
-"variants": [
-{
-"label": "Normal",
-"lut": "picturefx_goldfx_bright_summer_heat",
-"stats": [
-0.199,
-0.151,
-0.806,
-0.004,
-0.168
-]
-}
-]
-},
-{
-"id": "picturefx_hot_summer_heat",
-"brand": "PictureFX",
-"name": "Hot Summer Heat",
-"bw": false,
-"source": "roovers",
-"variants": [
-{
-"label": "Normal",
-"lut": "picturefx_goldfx_hot_summer_heat",
-"stats": [
-0.194,
-0.16,
-0.915,
-0.003,
-0.118
-]
-}
-]
-},
-{
-"id": "picturefx_infrared",
-"brand": "PictureFX",
-"name": "Infrared",
-"bw": true,
-"source": "roovers",
-"variants": [
-{
-"label": "Normal",
-"lut": "picturefx_zilverfx_infrared",
-"stats": [
-0.0,
-0.281,
-0.004,
-0.059,
-0.07
-]
-}
-]
-},
-{
-"id": "picturefx_sepia_color",
-"brand": "PictureFX",
-"name": "Sepia Color",
-"bw": false,
-"source": "roovers",
-"variants": [
-{
-"label": "Normal",
-"lut": "picturefx_analogfx_sepia_color",
-"stats": [
-0.456,
-0.098,
-1.695,
-0.005,
--0.125
-]
-}
-]
-},
-{
-"id": "picturefx_spring_breeze",
-"brand": "PictureFX",
-"name": "Spring Breeze",
-"bw": false,
-"source": "roovers",
-"variants": [
-{
-"label": "Normal",
-"lut": "picturefx_goldfx_spring_breeze",
-"stats": [
--0.025,
-0.072,
-1.115,
-0.007,
-0.066
-]
-}
-]
-},
-{
-"id": "picturefx_summer_heat",
-"brand": "PictureFX",
-"name": "Summer Heat",
-"bw": false,
-"source": "roovers",
-"variants": [
-{
-"label": "Normal",
-"lut": "picturefx_goldfx_summer_heat",
-"stats": [
-0.196,
-0.132,
-0.844,
-0.025,
-0.117
-]
-}
-]
-},
-{
-"id": "picturefx_vintage_b_w",
-"brand": "PictureFX",
-"name": "Vintage B&W",
-"bw": true,
-"source": "roovers",
-"variants": [
-{
-"label": "Normal",
-"lut": "picturefx_zilverfx_vintage_b_w",
-"stats": [
-0.045,
-0.237,
-0.115,
-0.012,
-0.062
-]
-}
+],
+"body": [
+0.25,
+0.3,
+0.1,
+0
 ]
 },
 {
@@ -3504,6 +5218,12 @@
 0.09
 ]
 }
+],
+"body": [
+0.05,
+0.3,
+0,
+0.08
 ]
 },
 {
@@ -3568,6 +5288,12 @@
 0.044
 ]
 }
+],
+"body": [
+0.05,
+0.3,
+0,
+0.08
 ]
 },
 {
@@ -3610,6 +5336,12 @@
 0.059
 ]
 }
+],
+"body": [
+0.08,
+0.3,
+0,
+0.08
 ]
 },
 {
@@ -3630,6 +5362,12 @@
 0.127
 ]
 }
+],
+"body": [
+0.08,
+0.3,
+0,
+0.08
 ]
 },
 {
@@ -3650,6 +5388,12 @@
 0.088
 ]
 }
+],
+"body": [
+0.2,
+0.36,
+0,
+0.1
 ]
 },
 {
@@ -3725,6 +5469,12 @@
 0.052
 ]
 }
+],
+"body": [
+0.05,
+0.35,
+0,
+0.12
 ]
 },
 {
@@ -3778,6 +5528,12 @@
 0.032
 ]
 }
+],
+"body": [
+0.05,
+0.35,
+0,
+0.12
 ]
 },
 {
@@ -3798,6 +5554,12 @@
 -0.065
 ]
 }
+],
+"body": [
+0.12,
+0.33,
+0,
+0.1
 ]
 },
 {
@@ -3862,6 +5624,12 @@
 0.106
 ]
 }
+],
+"body": [
+0.05,
+0.35,
+0,
+0.12
 ]
 },
 {
@@ -3926,6 +5694,12 @@
 0.083
 ]
 }
+],
+"body": [
+0.05,
+0.35,
+0,
+0.12
 ]
 },
 {
@@ -3990,6 +5764,12 @@
 0.087
 ]
 }
+],
+"body": [
+0.05,
+0.35,
+0,
+0.12
 ]
 },
 {
@@ -4065,6 +5845,12 @@
 0.066
 ]
 }
+],
+"body": [
+0.09,
+0.4,
+0,
+0.18
 ]
 },
 {
@@ -4140,6 +5926,12 @@
 0.07
 ]
 }
+],
+"body": [
+0.09,
+0.4,
+0,
+0.18
 ]
 },
 {
@@ -4204,6 +5996,12 @@
 0.122
 ]
 }
+],
+"body": [
+0.09,
+0.4,
+0,
+0.18
 ]
 },
 {
@@ -4279,6 +6077,12 @@
 -0.004
 ]
 }
+],
+"body": [
+0.09,
+0.4,
+0,
+0.18
 ]
 },
 {
@@ -4343,6 +6147,12 @@
 0.073
 ]
 }
+],
+"body": [
+0.09,
+0.4,
+0,
+0.18
 ]
 },
 {
@@ -4418,6 +6228,12 @@
 0.075
 ]
 }
+],
+"body": [
+0.09,
+0.4,
+0,
+0.18
 ]
 },
 {
@@ -4482,6 +6298,12 @@
 0.058
 ]
 }
+],
+"body": [
+0.09,
+0.4,
+0,
+0.18
 ]
 },
 {
@@ -4546,6 +6368,12 @@
 0.059
 ]
 }
+],
+"body": [
+0.09,
+0.4,
+0,
+0.18
 ]
 },
 {
@@ -4566,6 +6394,12 @@
 0.067
 ]
 }
+],
+"body": [
+0.3,
+0.32,
+0.05,
+0.05
 ]
 },
 {
@@ -4641,6 +6475,12 @@
 0.112
 ]
 }
+],
+"body": [
+0.12,
+0.42,
+0,
+0.22
 ]
 },
 {
@@ -4694,6 +6534,12 @@
 0.053
 ]
 }
+],
+"body": [
+0.12,
+0.42,
+0,
+0.22
 ]
 },
 {
@@ -4714,6 +6560,12 @@
 -0.079
 ]
 }
+],
+"body": [
+0.3,
+0.36,
+0.3,
+0.15
 ]
 },
 {
@@ -4734,6 +6586,12 @@
 0.124
 ]
 }
+],
+"body": [
+0.04,
+0.1,
+0.06,
+0
 ]
 },
 {
@@ -4754,6 +6612,12 @@
 0.057
 ]
 }
+],
+"body": [
+0.13,
+0.2,
+0.06,
+0
 ]
 },
 {
@@ -4774,1246 +6638,12 @@
 -0.053
 ]
 }
-]
-},
-{
-"id": "vintage_60s",
-"brand": "Vintage",
-"name": "60's",
-"bw": false,
-"source": "clut",
-"variants": [
-{
-"label": "Normal",
-"lut": "vintage_60s",
-"stats": [
--0.05,
-0.09,
-0.873,
-0.205,
-0.287
-]
-}
-]
-},
-{
-"id": "vintage_60s_faded",
-"brand": "Vintage",
-"name": "60's faded",
-"bw": false,
-"source": "clut",
-"variants": [
-{
-"label": "Normal",
-"lut": "vintage_60s_faded",
-"stats": [
-0.141,
--0.143,
-0.558,
-0.188,
-0.169
-]
-}
-]
-},
-{
-"id": "vintage_60s_faded_alt",
-"brand": "Vintage",
-"name": "60's faded alt",
-"bw": false,
-"source": "clut",
-"variants": [
-{
-"label": "Normal",
-"lut": "vintage_60s_faded_alt",
-"stats": [
-0.212,
--0.042,
-0.585,
-0.164,
-0.268
-]
-}
-]
-},
-{
-"id": "vintage_alien_green",
-"brand": "Vintage",
-"name": "Alien green",
-"bw": false,
-"source": "clut",
-"variants": [
-{
-"label": "Normal",
-"lut": "vintage_alien_green",
-"stats": [
--0.001,
--0.007,
-0.864,
-0.018,
--0.002
-]
-}
-]
-},
-{
-"id": "vintage_black_and_white",
-"brand": "Vintage",
-"name": "Black and white",
-"bw": true,
-"source": "clut",
-"variants": [
-{
-"label": "Normal",
-"lut": "vintage_black_and_white",
-"stats": [
-0.0,
--0.013,
-0.0,
-0.031,
--0.006
-]
-}
-]
-},
-{
-"id": "vintage_bleach_bypass",
-"brand": "Vintage",
-"name": "Bleach bypass",
-"bw": false,
-"source": "clut",
-"variants": [
-{
-"label": "Normal",
-"lut": "vintage_bleach_bypass",
-"stats": [
--0.006,
-0.457,
-0.764,
-0.008,
--0.214
-]
-}
-]
-},
-{
-"id": "vintage_blue_mono",
-"brand": "Vintage",
-"name": "Blue mono",
-"bw": false,
-"source": "clut",
-"variants": [
-{
-"label": "Normal",
-"lut": "vintage_blue_mono",
-"stats": [
--0.429,
--0.096,
-0.952,
-0.038,
--0.159
-]
-}
-]
-},
-{
-"id": "vintage_color_rich",
-"brand": "Vintage",
-"name": "Color rich",
-"bw": false,
-"source": "clut",
-"variants": [
-{
-"label": "Normal",
-"lut": "vintage_color_rich",
-"stats": [
--0.022,
-0.017,
-1.097,
-0.02,
--0.009
-]
-}
-]
-},
-{
-"id": "vintage_expired_fade",
-"brand": "Vintage",
-"name": "Expired fade",
-"bw": false,
-"source": "clut",
-"variants": [
-{
-"label": "Normal",
-"lut": "vintage_expired_fade",
-"stats": [
-0.286,
--0.103,
-0.771,
-0.134,
--0.05
-]
-}
-]
-},
-{
-"id": "vintage_expired_polaroid",
-"brand": "Vintage",
-"name": "Expired polaroid",
-"bw": false,
-"source": "clut",
-"variants": [
-{
-"label": "Normal",
-"lut": "vintage_expired_polaroid",
-"stats": [
-0.324,
--0.258,
-0.767,
-0.276,
-0.018
-]
-}
-]
-},
-{
-"id": "vintage_extreme",
-"brand": "Vintage",
-"name": "Extreme",
-"bw": false,
-"source": "clut",
-"variants": [
-{
-"label": "Normal",
-"lut": "vintage_extreme",
-"stats": [
--0.078,
-0.13,
-1.212,
-0.011,
--0.038
-]
-}
-]
-},
-{
-"id": "vintage_fade",
-"brand": "Vintage",
-"name": "Fade",
-"bw": false,
-"source": "clut",
-"variants": [
-{
-"label": "Normal",
-"lut": "vintage_fade",
-"stats": [
--0.058,
--0.069,
-0.644,
-0.297,
-0.215
-]
-}
-]
-},
-{
-"id": "vintage_faded",
-"brand": "Vintage",
-"name": "Faded",
-"bw": false,
-"source": "clut",
-"variants": [
-{
-"label": "Normal",
-"lut": "vintage_faded",
-"stats": [
--0.004,
-0.093,
-0.462,
-0.013,
-0.083
-]
-}
-]
-},
-{
-"id": "vintage_faded_alt",
-"brand": "Vintage",
-"name": "Faded alt",
-"bw": false,
-"source": "clut",
-"variants": [
-{
-"label": "Normal",
-"lut": "vintage_faded_alt",
-"stats": [
-0.069,
-0.148,
-0.23,
-0.043,
-0.156
-]
-}
-]
-},
-{
-"id": "vintage_faded_analog",
-"brand": "Vintage",
-"name": "Faded analog",
-"bw": false,
-"source": "clut",
-"variants": [
-{
-"label": "Normal",
-"lut": "vintage_faded_analog",
-"stats": [
--0.056,
--0.059,
-0.816,
+],
+"body": [
 0.1,
--0.026
-]
-}
-]
-},
-{
-"id": "vintage_faded_extreme",
-"brand": "Vintage",
-"name": "Faded extreme",
-"bw": false,
-"source": "clut",
-"variants": [
-{
-"label": "Normal",
-"lut": "vintage_faded_extreme",
-"stats": [
-0.048,
-0.177,
-0.11,
-0.016,
-0.442
-]
-}
-]
-},
-{
-"id": "vintage_faded_vivid",
-"brand": "Vintage",
-"name": "Faded vivid",
-"bw": false,
-"source": "clut",
-"variants": [
-{
-"label": "Normal",
-"lut": "vintage_faded_vivid",
-"stats": [
--0.091,
--0.051,
-0.892,
+0.18,
 0.06,
-0.032
-]
-}
-]
-},
-{
-"id": "vintage_faux_infrared",
-"brand": "Vintage",
-"name": "Faux infrared",
-"bw": false,
-"source": "clut",
-"variants": [
-{
-"label": "Normal",
-"lut": "vintage_faux_infrared",
-"stats": [
--0.009,
--0.009,
-0.296,
-0.0,
-0.008
-]
-}
-]
-},
-{
-"id": "vintage_golden",
-"brand": "Vintage",
-"name": "Golden",
-"bw": false,
-"source": "clut",
-"variants": [
-{
-"label": "Normal",
-"lut": "vintage_golden",
-"stats": [
-0.167,
-0.304,
-1.115,
-0.032,
-0.034
-]
-}
-]
-},
-{
-"id": "vintage_golden_bright",
-"brand": "Vintage",
-"name": "Golden bright",
-"bw": false,
-"source": "clut",
-"variants": [
-{
-"label": "Normal",
-"lut": "vintage_golden_bright",
-"stats": [
-0.194,
-0.058,
-1.185,
-0.113,
-0.204
-]
-}
-]
-},
-{
-"id": "vintage_golden_fade",
-"brand": "Vintage",
-"name": "Golden fade",
-"bw": false,
-"source": "clut",
-"variants": [
-{
-"label": "Normal",
-"lut": "vintage_golden_fade",
-"stats": [
-0.214,
--0.025,
-0.645,
-0.193,
-0.271
-]
-}
-]
-},
-{
-"id": "vintage_golden_mono",
-"brand": "Vintage",
-"name": "Golden mono",
-"bw": false,
-"source": "clut",
-"variants": [
-{
-"label": "Normal",
-"lut": "vintage_golden_mono",
-"stats": [
-0.44,
-0.154,
-1.028,
-0.0,
-0.11
-]
-}
-]
-},
-{
-"id": "vintage_golden_vibrant",
-"brand": "Vintage",
-"name": "Golden vibrant",
-"bw": false,
-"source": "clut",
-"variants": [
-{
-"label": "Normal",
-"lut": "vintage_golden_vibrant",
-"stats": [
-0.082,
-0.122,
-1.156,
-0.012,
-0.054
-]
-}
-]
-},
-{
-"id": "vintage_green_mono",
-"brand": "Vintage",
-"name": "Green mono",
-"bw": false,
-"source": "clut",
-"variants": [
-{
-"label": "Normal",
-"lut": "vintage_green_mono",
-"stats": [
--0.07,
-0.136,
-0.473,
-0.011,
--0.101
-]
-}
-]
-},
-{
-"id": "vintage_hong_kong",
-"brand": "Vintage",
-"name": "Hong kong",
-"bw": false,
-"source": "clut",
-"variants": [
-{
-"label": "Normal",
-"lut": "vintage_hong_kong",
-"stats": [
-0.109,
-0.188,
-1.293,
-0.001,
-0.003
-]
-}
-]
-},
-{
-"id": "vintage_light_blown",
-"brand": "Vintage",
-"name": "Light blown",
-"bw": false,
-"source": "clut",
-"variants": [
-{
-"label": "Normal",
-"lut": "vintage_light_blown",
-"stats": [
-0.149,
-0.176,
-0.679,
-0.041,
-0.164
-]
-}
-]
-},
-{
-"id": "vintage_lomo",
-"brand": "Vintage",
-"name": "Lomo",
-"bw": false,
-"source": "clut",
-"variants": [
-{
-"label": "Normal",
-"lut": "vintage_lomo",
-"stats": [
-0.073,
-0.208,
-1.255,
-0.008,
--0.106
-]
-}
-]
-},
-{
-"id": "vintage_mono_tinted",
-"brand": "Vintage",
-"name": "Mono tinted",
-"bw": false,
-"source": "clut",
-"variants": [
-{
-"label": "Normal",
-"lut": "vintage_mono_tinted",
-"stats": [
-0.076,
-0.171,
-0.237,
-0.116,
-0.1
-]
-}
-]
-},
-{
-"id": "vintage_mute_shift",
-"brand": "Vintage",
-"name": "Mute shift",
-"bw": false,
-"source": "clut",
-"variants": [
-{
-"label": "Normal",
-"lut": "vintage_mute_shift",
-"stats": [
--0.013,
--0.007,
-0.757,
-0.018,
--0.005
-]
-}
-]
-},
-{
-"id": "vintage_muted_fade",
-"brand": "Vintage",
-"name": "Muted fade",
-"bw": false,
-"source": "clut",
-"variants": [
-{
-"label": "Normal",
-"lut": "vintage_muted_fade",
-"stats": [
-0.006,
--0.056,
-0.439,
-0.141,
-0.059
-]
-}
-]
-},
-{
-"id": "vintage_natural_vivid",
-"brand": "Vintage",
-"name": "Natural vivid",
-"bw": false,
-"source": "clut",
-"variants": [
-{
-"label": "Normal",
-"lut": "vintage_natural_vivid",
-"stats": [
--0.036,
--0.032,
-0.862,
-0.104,
--0.023
-]
-}
-]
-},
-{
-"id": "vintage_nostalgic",
-"brand": "Vintage",
-"name": "Nostalgic",
-"bw": false,
-"source": "clut",
-"variants": [
-{
-"label": "Normal",
-"lut": "vintage_nostalgic",
-"stats": [
-0.087,
-0.122,
-1.109,
-0.038,
-0.114
-]
-}
-]
-},
-{
-"id": "vintage_orange_tone",
-"brand": "Vintage",
-"name": "Orange tone",
-"bw": false,
-"source": "clut",
-"variants": [
-{
-"label": "Normal",
-"lut": "vintage_orange_tone",
-"stats": [
-0.831,
-0.072,
-1.85,
-0.017,
-0.042
-]
-}
-]
-},
-{
-"id": "vintage_pink_fade",
-"brand": "Vintage",
-"name": "Pink fade",
-"bw": false,
-"source": "clut",
-"variants": [
-{
-"label": "Normal",
-"lut": "vintage_pink_fade",
-"stats": [
-0.034,
--0.0,
-0.856,
-0.153,
-0.004
-]
-}
-]
-},
-{
-"id": "vintage_purple",
-"brand": "Vintage",
-"name": "Purple",
-"bw": false,
-"source": "clut",
-"variants": [
-{
-"label": "Normal",
-"lut": "vintage_purple",
-"stats": [
-0.161,
--0.057,
-0.952,
-0.065,
--0.051
-]
-}
-]
-},
-{
-"id": "vintage_retro",
-"brand": "Vintage",
-"name": "Retro",
-"bw": false,
-"source": "clut",
-"variants": [
-{
-"label": "Normal",
-"lut": "vintage_retro",
-"stats": [
-0.316,
--0.256,
-0.763,
-0.279,
-0.02
-]
-}
-]
-},
-{
-"id": "vintage_rotate_muted",
-"brand": "Vintage",
-"name": "Rotate muted",
-"bw": false,
-"source": "clut",
-"variants": [
-{
-"label": "Normal",
-"lut": "vintage_rotate_muted",
-"stats": [
--0.001,
-0.011,
-0.281,
-0.005,
--0.003
-]
-}
-]
-},
-{
-"id": "vintage_rotate_vibrant",
-"brand": "Vintage",
-"name": "Rotate vibrant",
-"bw": false,
-"source": "clut",
-"variants": [
-{
-"label": "Normal",
-"lut": "vintage_rotate_vibrant",
-"stats": [
--0.038,
-0.03,
-0.861,
-0.04,
--0.014
-]
-}
-]
-},
-{
-"id": "vintage_smooth_cromeish",
-"brand": "Vintage",
-"name": "Smooth cromeish",
-"bw": false,
-"source": "clut",
-"variants": [
-{
-"label": "Normal",
-"lut": "vintage_smooth_cromeish",
-"stats": [
--0.015,
--0.001,
-1.041,
-0.049,
-0.14
-]
-}
-]
-},
-{
-"id": "vintage_smooth_fade",
-"brand": "Vintage",
-"name": "Smooth fade",
-"bw": false,
-"source": "clut",
-"variants": [
-{
-"label": "Normal",
-"lut": "vintage_smooth_fade",
-"stats": [
-0.01,
--0.107,
-0.973,
-0.222,
-0.083
-]
-}
-]
-},
-{
-"id": "vintage_soft_fade",
-"brand": "Vintage",
-"name": "Soft fade",
-"bw": false,
-"source": "clut",
-"variants": [
-{
-"label": "Normal",
-"lut": "vintage_soft_fade",
-"stats": [
--0.134,
-0.052,
-1.046,
-0.0,
-0.152
-]
-}
-]
-},
-{
-"id": "vintage_solarized_color",
-"brand": "Vintage",
-"name": "Solarized color",
-"bw": false,
-"source": "clut",
-"variants": [
-{
-"label": "Normal",
-"lut": "vintage_solarized_color",
-"stats": [
--0.009,
--0.169,
-0.969,
-0.0,
--0.021
-]
-}
-]
-},
-{
-"id": "vintage_solarized_color2",
-"brand": "Vintage",
-"name": "Solarized color2",
-"bw": false,
-"source": "clut",
-"variants": [
-{
-"label": "Normal",
-"lut": "vintage_solarized_color2",
-"stats": [
-0.058,
--0.037,
-1.001,
-0.005,
-0.049
-]
-}
-]
-},
-{
-"id": "vintage_summer",
-"brand": "Vintage",
-"name": "Summer",
-"bw": false,
-"source": "clut",
-"variants": [
-{
-"label": "Normal",
-"lut": "vintage_summer",
-"stats": [
-0.118,
--0.056,
-0.828,
-0.073,
-0.02
-]
-}
-]
-},
-{
-"id": "vintage_summer_alt",
-"brand": "Vintage",
-"name": "Summer alt",
-"bw": false,
-"source": "clut",
-"variants": [
-{
-"label": "Normal",
-"lut": "vintage_summer_alt",
-"stats": [
-0.077,
--0.033,
-0.9,
-0.054,
--0.029
-]
-}
-]
-},
-{
-"id": "vintage_sunny",
-"brand": "Vintage",
-"name": "Sunny",
-"bw": false,
-"source": "clut",
-"variants": [
-{
-"label": "Normal",
-"lut": "vintage_sunny",
-"stats": [
-0.052,
--0.028,
-0.96,
-0.031,
--0.013
-]
-}
-]
-},
-{
-"id": "vintage_sunny_alt",
-"brand": "Vintage",
-"name": "Sunny alt",
-"bw": false,
-"source": "clut",
-"variants": [
-{
-"label": "Normal",
-"lut": "vintage_sunny_alt",
-"stats": [
-0.094,
--0.055,
-0.827,
-0.049,
--0.009
-]
-}
-]
-},
-{
-"id": "vintage_sunny_rich",
-"brand": "Vintage",
-"name": "Sunny rich",
-"bw": false,
-"source": "clut",
-"variants": [
-{
-"label": "Normal",
-"lut": "vintage_sunny_rich",
-"stats": [
-0.146,
-0.039,
-1.021,
-0.0,
--0.07
-]
-}
-]
-},
-{
-"id": "vintage_sunny_warm",
-"brand": "Vintage",
-"name": "Sunny warm",
-"bw": false,
-"source": "clut",
-"variants": [
-{
-"label": "Normal",
-"lut": "vintage_sunny_warm",
-"stats": [
-0.224,
--0.056,
-0.906,
-0.018,
-0.129
-]
-}
-]
-},
-{
-"id": "vintage_super_warm",
-"brand": "Vintage",
-"name": "Super warm",
-"bw": false,
-"source": "clut",
-"variants": [
-{
-"label": "Normal",
-"lut": "vintage_super_warm",
-"stats": [
-0.287,
-0.092,
-1.132,
-0.003,
--0.128
-]
-}
-]
-},
-{
-"id": "vintage_super_warm_rich",
-"brand": "Vintage",
-"name": "Super warm rich",
-"bw": false,
-"source": "clut",
-"variants": [
-{
-"label": "Normal",
-"lut": "vintage_super_warm_rich",
-"stats": [
-0.474,
--0.016,
-1.265,
-0.044,
--0.034
-]
-}
-]
-},
-{
-"id": "vintage_sutro_fx",
-"brand": "Vintage",
-"name": "Sutro FX",
-"bw": false,
-"source": "clut",
-"variants": [
-{
-"label": "Normal",
-"lut": "vintage_sutro_fx",
-"stats": [
-0.201,
-0.055,
-0.561,
-0.032,
-0.039
-]
-}
-]
-},
-{
-"id": "vintage_vibrant",
-"brand": "Vintage",
-"name": "Vibrant",
-"bw": false,
-"source": "clut",
-"variants": [
-{
-"label": "Normal",
-"lut": "vintage_vibrant",
-"stats": [
-0.189,
-0.293,
-1.416,
-0.003,
-0.08
-]
-}
-]
-},
-{
-"id": "vintage_vibrant_alien",
-"brand": "Vintage",
-"name": "Vibrant alien",
-"bw": false,
-"source": "clut",
-"variants": [
-{
-"label": "Normal",
-"lut": "vintage_vibrant_alien",
-"stats": [
--0.033,
-0.138,
-1.265,
-0.001,
-0.144
-]
-}
-]
-},
-{
-"id": "vintage_vibrant_contrast",
-"brand": "Vintage",
-"name": "Vibrant contrast",
-"bw": false,
-"source": "clut",
-"variants": [
-{
-"label": "Normal",
-"lut": "vintage_vibrant_contrast",
-"stats": [
--0.042,
-0.237,
-1.283,
-0.002,
--0.081
-]
-}
-]
-},
-{
-"id": "vintage_vibrant_cromeish",
-"brand": "Vintage",
-"name": "Vibrant cromeish",
-"bw": false,
-"source": "clut",
-"variants": [
-{
-"label": "Normal",
-"lut": "vintage_vibrant_cromeish",
-"stats": [
--0.008,
-0.144,
-1.344,
-0.02,
-0.061
-]
-}
-]
-},
-{
-"id": "vintage_vintage",
-"brand": "Vintage",
-"name": "Vintage",
-"bw": false,
-"source": "clut",
-"variants": [
-{
-"label": "Normal",
-"lut": "vintage_vintage",
-"stats": [
--0.011,
-0.182,
-1.166,
-0.047,
-0.023
-]
-}
-]
-},
-{
-"id": "vintage_vintage_alt",
-"brand": "Vintage",
-"name": "Vintage alt",
-"bw": false,
-"source": "clut",
-"variants": [
-{
-"label": "Normal",
-"lut": "vintage_vintage_alt",
-"stats": [
-0.063,
--0.017,
-0.888,
-0.035,
-0.002
-]
-}
-]
-},
-{
-"id": "vintage_vintage_brighter",
-"brand": "Vintage",
-"name": "Vintage brighter",
-"bw": false,
-"source": "clut",
-"variants": [
-{
-"label": "Normal",
-"lut": "vintage_vintage_brighter",
-"stats": [
--0.105,
-0.141,
-1.167,
-0.023,
-0.0
-]
-}
-]
-},
-{
-"id": "vintage_warm",
-"brand": "Vintage",
-"name": "Warm",
-"bw": false,
-"source": "clut",
-"variants": [
-{
-"label": "Normal",
-"lut": "vintage_warm",
-"stats": [
-0.135,
-0.056,
-0.576,
-0.006,
-0.02
-]
-}
-]
-},
-{
-"id": "vintage_warm_highlight",
-"brand": "Vintage",
-"name": "Warm highlight",
-"bw": false,
-"source": "clut",
-"variants": [
-{
-"label": "Normal",
-"lut": "vintage_warm_highlight",
-"stats": [
-0.189,
-0.148,
-1.228,
-0.037,
-0.206
-]
-}
-]
-},
-{
-"id": "vintage_warm_yellow",
-"brand": "Vintage",
-"name": "Warm yellow",
-"bw": false,
-"source": "clut",
-"variants": [
-{
-"label": "Normal",
-"lut": "vintage_warm_yellow",
-"stats": [
-0.24,
-0.142,
-1.152,
-0.025,
-0.102
-]
-}
+0
 ]
 }
 ]

@@ -69,6 +69,8 @@ fun App(models: Models) {
     var exporting by rememberSaveable { mutableStateOf(false) }
     var startAt by rememberSaveable { mutableStateOf<String?>(null) }
     var picked by rememberSaveable { mutableStateOf(listOf<String>()) }
+    /** Negativo que as próximas fotos escolhidas vão acompanhar. */
+    var guide by rememberSaveable { mutableStateOf<String?>(null) }
     var note by remember { mutableStateOf<String?>(null) }
     val screens = rememberSaveableStateHolder()
     LaunchedEffect(Unit) { core.messages.collectLatest { note = it; delay(2800); note = null } }
@@ -81,10 +83,11 @@ fun App(models: Models) {
     val ui = if (editing) live else kept ?: live
 
     fun go(route: String) { stack = stack + route }
-    fun back() { if (stack.size > 1) { screens.removeState(stack.last()); stack = stack.dropLast(1) } }
+    fun back() { if (stack.size > 1) { if (stack.last() == Route.GALLERY) guide = null; screens.removeState(stack.last()); stack = stack.dropLast(1) } }
     /** Terminou o lote ou a colagem: a galeria volta sem a seleção antiga. */
-    fun finished() { startAt = null; screens.removeState(Route.GALLERY); back() }
-    fun home() { editor.close(); stack = listOf(Route.HOME) }
+    fun finished() { startAt = null; screens.removeState(Route.GALLERY); back(); if (guide != null) back() }
+    fun lead(id: String) { editor.close(); guide = id; startAt = null; screens.removeState(Route.GALLERY); stack = listOf(Route.HOME, Route.GALLERY) }
+    fun home() { editor.close(); guide = null; stack = listOf(Route.HOME) }
     BackHandler(stack.size > 1) { back() }
 
     val current = if (editing) (if (exporting) Route.EXPORT else Route.EDITOR) else stack.last()
@@ -93,22 +96,22 @@ fun App(models: Models) {
             Box(Modifier.fillMaxSize().background(Tokens.colors.canvas)) {
                 when (route) {
                     Route.EDITOR -> EditorScreen(editor, ui, { editor.resetExport(); exporting = true }, editor::close)
-                    Route.EXPORT -> ExportScreen(editor, ui, settings.export, { o -> core.settings.update { it.copy(export = o) } }, { exporting = false }, ::home)
+                    Route.EXPORT -> ExportScreen(editor, ui, settings.export, { o -> core.settings.update { it.copy(export = o) } }, { exporting = false }, ::home) { ui.project?.let(::lead) }
                     Route.CAMERA -> DarkRoom { CameraScreen(models.camera, onClose = ::back, onOpen = editor::reopen, onGallery = { startAt = null; go(Route.GALLERY) }) }
                     Route.SETTINGS -> SettingsScreen(::back) { go(Route.GUIDE) }
                     Route.GUIDE -> GuideScreen(::back)
-                    Route.BATCH -> BatchScreen(models.batch, picked, ::finished, ::back)
+                    Route.BATCH -> BatchScreen(models.batch, picked, guide, ::finished, ::back)
                     Route.COLLAGE -> CollageScreen(models.batch, models.gallery, picked, ::finished, ::back)
                     // Guarda a posição da galeria enquanto a pessoa edita ou fotografa.
                     Route.GALLERY -> screens.SaveableStateProvider(Route.GALLERY) {
                         GalleryScreen(
                             models.gallery, startAt, ::back, editor::open, { editor.reopen(it.id) },
-                            onBatch = { picked = it; go(Route.BATCH) }, onCollage = { picked = it; go(Route.COLLAGE) },
+                            onBatch = { picked = it; go(Route.BATCH) }, onCollage = { picked = it; go(Route.COLLAGE) }, guided = guide != null,
                         )
                     }
                     else -> screens.SaveableStateProvider(Route.HOME) {
                         HomeScreen(
-                            models.gallery, { editor.reopen(it.id) }, { p -> scope.launch { core.projects.delete(listOf(p.id)) } },
+                            models.gallery, { editor.reopen(it.id) }, { p -> scope.launch { core.projects.delete(listOf(p.id)) } }, { lead(it.id) },
                             { startAt = it; go(Route.GALLERY) }, { go(Route.CAMERA) }, { go(Route.SETTINGS) }, { go(Route.GUIDE) },
                         )
                     }

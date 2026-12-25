@@ -13,6 +13,7 @@ import android.util.Log
 import android.view.Surface
 import androidx.camera.core.SurfaceRequest
 import com.littlerogger.lensphoto.lut.Stock
+import com.littlerogger.lensphoto.model.Chance
 import com.littlerogger.lensphoto.model.Look
 import kotlinx.coroutines.suspendCancellableCoroutine
 import java.nio.ByteBuffer
@@ -58,6 +59,7 @@ class LiveRenderer {
     private var input: Input? = null
     private var look = Look()
     private var stock = Stock.NONE
+    private var chance = Chance()
     private var count = 0
     private var hasFrame = false
 
@@ -73,8 +75,8 @@ class LiveRenderer {
     /** Chamado na thread do OpenGL a cada quadro desenhado na tela. */
     @Volatile var onFrame: (() -> Unit)? = null
 
-    fun setStyle(look: Look, stock: Stock) {
-        handler.post { this.look = look; this.stock = stock; timed = 0; spent = 0 }
+    fun setStyle(look: Look, stock: Stock, chance: Chance = Chance()) {
+        handler.post { if (look != this.look || stock !== this.stock) { timed = 0; spent = 0 }; this.look = look; this.stock = stock; this.chance = chance }
     }
 
     /** Superfície da tela. Ao receber null, só retorna depois de soltá-la, como o sistema exige. */
@@ -218,9 +220,8 @@ class LiveRenderer {
         glBindFramebuffer(GL_DRAW_FRAMEBUFFER, g.small.fbo)
         glBlitFramebuffer(0, 0, w, h, 0, 0, sw, sh, GL_COLOR_BUFFER_BIT, GL_LINEAR)
 
-        val p = g.state.develop(g.small.texture, sw, sh, w, h, look, stock)
+        val p = g.state.develop(g.small.texture, sw, sh, w, h, look, stock, tick = Tick(chance, grain = 100 + (count++ / 2 % 500) * 2))  // o grão dança como em um filme projetado
         p.set("uFlipY", 1f)
-        p.setInt("uGrainSeed", 100 + (count++ / 2 % 500) * 2)  // o grão dança como em um filme projetado
         glBindTexture(GL_TEXTURE_2D, g.frame.texture)
         glBindFramebuffer(GL_FRAMEBUFFER, 0)
         glViewport(0, 0, w, h)

@@ -1,30 +1,38 @@
 package com.littlerogger.lensphoto
 
+import com.littlerogger.lensphoto.data.Envelope
 import com.littlerogger.lensphoto.lut.Grading
 import com.littlerogger.lensphoto.lut.Lut
 import com.littlerogger.lensphoto.model.Backdrop
 import com.littlerogger.lensphoto.model.BackdropMode
 import com.littlerogger.lensphoto.model.Band
+import com.littlerogger.lensphoto.model.Chance
 import com.littlerogger.lensphoto.model.Channel
 import com.littlerogger.lensphoto.model.Curve
 import com.littlerogger.lensphoto.model.EditState
 import com.littlerogger.lensphoto.model.Film
 import com.littlerogger.lensphoto.model.FilmCatalog
+import com.littlerogger.lensphoto.model.Glass
 import com.littlerogger.lensphoto.model.Grade
 import com.littlerogger.lensphoto.model.Hue
+import com.littlerogger.lensphoto.model.Light
 import com.littlerogger.lensphoto.model.Look
 import com.littlerogger.lensphoto.model.Mark
 import com.littlerogger.lensphoto.model.MarkKind
 import com.littlerogger.lensphoto.model.Param
+import com.littlerogger.lensphoto.model.ParamGroup
 import com.littlerogger.lensphoto.model.Stroke
+import com.littlerogger.lensphoto.render.LightMap
 import com.littlerogger.lensphoto.smart.PersonFinder
+import com.littlerogger.lensphoto.smart.PhotoStats
+import com.littlerogger.lensphoto.ui.TextureTab
 import com.littlerogger.lensphoto.ui.kit.RulerTravel
+import java.io.File
+import kotlin.math.abs
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.io.File
-import kotlin.math.abs
 
 /** Partes que nasceram na versão 3. */
 class HaluvoxTest {
@@ -144,4 +152,84 @@ class HaluvoxTest {
         assertTrue("${fine[row + 19]} e ${fine[row + 20]}", fine[row + 19] - fine[row + 20] > 0.35f)
         assertTrue(abs(fine[row + 2] - 1f) < 0.1f && fine[row + 37] < 0.1f)
     }
+
+    // region Versão 3.1
+
+    private fun film(id: String) = catalog.byId(id)!!
+
+    @Test fun `todo filme de marca tem corpo e receita de cor nao tem`() {
+        val (lab, real) = catalog.films.partition { it.brand == Film.LAB }
+        assertEquals(104, lab.size)
+        assertEquals(emptyList<String>(), real.filter { it.body.keys != Film.BODY.toSet() }.map { it.id })
+        assertTrue(lab.all { it.body.isEmpty() })
+        for (f in real) for (v in f.variants) assertTrue("${f.id} ${v.label}", f.body(v).values.all { it in 0f..1f })
+        assertEquals(Film.LAB, catalog.brands.last())
+    }
+
+    @Test fun `filme rapido tem mais grao e puxar engrossa`() {
+        fun grain(id: String) = film(id).body.getValue(Param.GRAIN)
+        assertTrue(grain("kodak_tmax_3200") > grain("kodak_tri_x_400") && grain("kodak_tri_x_400") > grain("fujifilm_neopan_acros_100"))
+        val f = film("kodak_tri_x_400")
+        fun pushed(label: String) = f.body(f.variants.first { it.label == label }).getValue(Param.GRAIN)
+        assertTrue(pushed("+2") > pushed("+1") && pushed("+1") > pushed("Normal") && pushed("Normal") > pushed("−1"))
+    }
+
+    @Test fun `trocar de filme troca o corpo mas respeita o que a pessoa mudou`() {
+        val a = film("kodak_tri_x_400"); val b = film("fujifilm_velvia_50")
+        val first = Look().loaded(a, null, emptyMap())
+        assertEquals(a.body.getValue(Param.GRAIN), first[Param.GRAIN])
+        val second = first.loaded(b, null, catalog.body(first))
+        assertEquals(b.body.getValue(Param.GRAIN), second[Param.GRAIN])
+        val mine = first.with(Param.GRAIN, 0.8f).loaded(b, null, catalog.body(first))
+        assertEquals(0.8f, mine[Param.GRAIN])
+        assertEquals(b.body.getValue(Param.HALATION), mine[Param.HALATION])
+        assertEquals(Look(), second.loaded(null, null, catalog.body(second)))
+    }
+
+    @Test fun `acaso vai e volta em texto e a edicao antiga fica no desenho fixo`() {
+        val edit = EditState(chance = Chance(812).turned(Param.DUST).turned(Param.DUST), lights = listOf(Light(listOf(0.5f, 0.25f, -0.75f), 0.12f)), look = Look(glass = Glass.RED))
+        assertEquals(edit, EditState.fromJson(JSONObject(edit.toJson().toString())))
+        val old = EditState().toJson().apply { remove("chance"); remove("lights") }
+        assertEquals(EditState(), EditState.fromJson(JSONObject(old.toString())))
+        assertEquals(812, edit.chance.seed(Param.BURN))
+        assertTrue(edit.chance.seed(Param.DUST) != edit.chance.seed(Param.BURN))
+        assertTrue(EditState(chance = Chance(5)).isBlank && !edit.isBlank)
+    }
+
+    @Test fun `vidro colorido nao muda um cinza`() {
+        for (g in Glass.entries.drop(1)) assertEquals(g.label, 1f, g.red + g.green + g.blue, 0.001f)
+    }
+
+    @Test fun `luz do ampliador soma no centro e nao passa do limite`() {
+        val soft = LightMap.build(listOf(Light(listOf(0.5f, 0.5f, -0.5f, 0.5f, 0.5f, -0.25f), 0.2f)), 101, 101, { it * 101 }) { p -> for (i in p.indices) p[i] *= 101f }
+        assertEquals(-0.75f, soft.stops[50 * 101 + 50], 0.01f)
+        assertEquals(0f, soft.stops[0])
+        assertTrue(soft.stops[50 * 101 + 60].let { it < 0f && it > -0.75f })
+        val strong = List(9) { Light(listOf(0.5f, 0.5f, 1f), 0.3f) }
+        assertEquals(Light.LIMIT, LightMap.at(strong, 0.5f, 0.5f, 400, 300), 0f)
+        assertEquals(0f, LightMap.at(strong, 0.95f, 0.5f, 400, 300), 0f)
+    }
+
+    @Test fun `copia acompanha a guia sem exagerar`() {
+        fun stats(v: Int) = PhotoStats.of(IntArray(500) { (0xFF shl 24) or (v shl 16) or (v shl 8) or v })
+        val look = Look(lut = "kodak_portra_400").with(Param.EXPOSURE, 0.1f)
+        assertEquals(look, stats(120).matching(stats(120), look))
+        val darker = stats(70).matching(stats(120), look)[Param.EXPOSURE]
+        assertTrue("$darker", darker > 0.2f && darker <= 0.5f)
+        assertTrue(stats(200).matching(stats(120), look)[Param.EXPOSURE] < 0.1f)
+    }
+
+    @Test fun `envelope so aceita os nomes do app`() {
+        val good = listOf("negatives/1766600000000/original", "negatives/1/edit.json", "negatives/1/thumb.jpg", "luts/custom_0a1b2c3d.png")
+        val bad = listOf("../shared_prefs/x.xml", "negatives/../../x/original", "negatives/1/../original", "/negatives/1/original", "luts/custom_../a.png", "negatives/1/outro", "negatives/a/original")
+        assertEquals(good, (good + bad).filter { Envelope.ALLOWED.matches(it) })
+    }
+
+    @Test fun `as tres abas da textura mostram todos os controles`() {
+        val shown = TextureTab.entries.flatMap { it.params }
+        assertEquals(Param.entries.filter { it.group == ParamGroup.EFFECT }.toSet(), shown.toSet())
+        assertEquals(shown.size, shown.toSet().size)
+    }
+
+    // endregion
 }

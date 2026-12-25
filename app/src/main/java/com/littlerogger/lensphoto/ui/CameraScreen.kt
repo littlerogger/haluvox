@@ -67,6 +67,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -83,7 +84,9 @@ import com.littlerogger.lensphoto.CameraUi
 import com.littlerogger.lensphoto.CameraViewModel
 import com.littlerogger.lensphoto.ShotRatio
 import com.littlerogger.lensphoto.camera.LiveCamera
+import com.littlerogger.lensphoto.model.Chance
 import com.littlerogger.lensphoto.model.FrameStyle
+import com.littlerogger.lensphoto.model.Glass
 import com.littlerogger.lensphoto.model.Look
 import com.littlerogger.lensphoto.render.LiveRenderer
 import com.littlerogger.lensphoto.render.MovieWriter
@@ -97,14 +100,14 @@ import com.littlerogger.lensphoto.ui.kit.SecondaryButton
 import com.littlerogger.lensphoto.ui.kit.TextTab
 import com.littlerogger.lensphoto.ui.kit.ViewfinderCorners
 import com.littlerogger.lensphoto.ui.kit.rememberHaptics
+import kotlin.math.max
+import kotlin.math.roundToInt
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import kotlin.math.max
-import kotlin.math.roundToInt
 
 private val NEEDED = buildList {
     add(Manifest.permission.CAMERA)
@@ -234,7 +237,7 @@ private fun Viewfinder(model: CameraViewModel, onClose: () -> Unit, onOpen: (Str
             model.say("Não foi possível abrir a câmera")
         }
     }
-    LaunchedEffect(state.style) { renderer.setStyle(state.style, model.stock(state.style)) }
+    LaunchedEffect(state.style, state.chance) { renderer.setStyle(state.style, model.stock(state.style), state.chance) }
     // As miniaturas acompanham a cena, sem gastar bateria a cada quadro nem disputar a placa de vídeo com a gravação.
     LaunchedEffect(running, movie == null) {
         while (running && movie == null) {
@@ -286,6 +289,7 @@ private fun Viewfinder(model: CameraViewModel, onClose: () -> Unit, onOpen: (Str
                 launch { blink.snapTo(1f); blink.animateTo(0f, tween(Tokens.Motion.NORMAL)) }
                 val taken = state
                 model.develop(camera.shoot(model.newFile("jpg"), if (hasFlash) flash.mode else ImageCapture.FLASH_MODE_OFF), taken)
+                model.change { it.copy(chance = Chance.random()) }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -436,6 +440,17 @@ private fun StyleArea(model: CameraViewModel, state: CameraUi, filming: Boolean,
     val name = remember(state.style, saved) { library.nameOf(state.style) }
     Row(Modifier.fillMaxWidth().height(34.dp).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(name.uppercase(), Modifier.weight(1f), style = Tokens.Type.code, color = c.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        if (library.filmOf(state.style.lut)?.mono == true) Glass.entries.drop(1).forEach { g ->
+            val on = state.style.glass == g
+            Box(
+                Modifier.size(38.dp, 34.dp).clip(CircleShape).clickable(role = Role.Checkbox) { model.style(state.style.copy(glass = if (on) Glass.NONE else g)) }
+                    .semantics { contentDescription = "Vidro ${g.label.lowercase()}"; selected = on },
+                Alignment.Center,
+            ) {
+                Box(Modifier.size(16.dp).background(Color(g.color), CircleShape))
+                if (on) Box(Modifier.size(24.dp).border(1.5.dp, c.accent, CircleShape))
+            }
+        }
         val extras = listOfNotNull("moldura".takeIf { state.style.frame != FrameStyle.NONE }, "data".takeIf { state.style.dateStamp })
         // Moldura e data são desenhadas na foto pronta; o vídeo leva só o filme.
         if (extras.isNotEmpty() && !filming) Text(
@@ -445,9 +460,9 @@ private fun StyleArea(model: CameraViewModel, state: CameraUi, filming: Boolean,
         )
     }
     StylePicker(
-        library.catalog, saved, state.suggestions, model.thumbs, { it.look == state.style }, { model.style(it.look) }, start = Groups.CAMERAS,
-        noneSelected = state.style == Look(), onNone = { model.style(Look()) },
-        leading = { group -> if (group == Groups.FOR_YOU) actionTile("Ler cena", "Sugerir filmes para esta cena", Icons.Sparkles, onSuggest) },
+        library.catalog, saved, state.suggestions, model.thumbs, { it.look.copy(glass = state.style.glass) == state.style }, { model.pick(it.look) }, start = Groups.CAMERAS,
+        noneSelected = state.style.copy(glass = Glass.NONE) == Look(), onNone = { model.style(Look()) },
+        leading = { group -> if (group == Groups.FOR_YOU) actionTile("Ler cena", "Sugerir filmes para esta cena", Icons.Sparkles, onClick = onSuggest) },
         onGroup = { if (it == Groups.FOR_YOU) onSuggest() },
     )
 }

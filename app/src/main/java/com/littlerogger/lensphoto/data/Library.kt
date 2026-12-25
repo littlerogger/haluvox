@@ -13,18 +13,19 @@ import com.littlerogger.lensphoto.model.BackdropMode
 import com.littlerogger.lensphoto.model.Cameras
 import com.littlerogger.lensphoto.model.Film
 import com.littlerogger.lensphoto.model.FilmCatalog
+import com.littlerogger.lensphoto.model.Glass
 import com.littlerogger.lensphoto.model.Look
 import com.littlerogger.lensphoto.model.LutStats
 import com.littlerogger.lensphoto.model.Variant
 import com.littlerogger.lensphoto.render.Photos
+import java.io.File
+import java.io.IOException
+import java.util.UUID
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import org.json.JSONArray
 import org.json.JSONObject
-import java.io.File
-import java.io.IOException
-import java.util.UUID
 
 data class Recipe(val id: String, val name: String, val look: Look)
 
@@ -74,7 +75,42 @@ class Library(private val context: Context) {
         }
     }
 
+    /** Um filme puro não conta como receita: trocar por outro leva o corpo dele junto. */
+    fun recipeOf(style: Look): Look {
+        val film = filmOf(style.lut) ?: return style
+        val bare = style.copy(glass = Glass.NONE)
+        return if (film.variants.any { film.look(it) == bare }) Look() else style
+    }
+
     fun load() { current.value = read() }
+
+    internal fun file(id: String) = File(customDir, "$id.png")
+
+    /** Favoritos, receitas, filtros e o filme da câmera, para o envelope. */
+    internal fun pack(): JSONObject = JSONObject().put("favorites", JSONArray(current.value.favorites.toList())).put("recipes", JSONArray(prefs.getString("recipes", "[]")))
+        .put("luts", JSONArray(prefs.getString("luts", "[]"))).put("camera", cameraStyle.toJson())
+
+    /** Soma o que veio de um envelope ao que já existe; [luts] é a pasta com os filtros dele. */
+    internal fun unpack(o: JSONObject, luts: File) {
+        fun list(key: String) = o.optJSONArray(key).let { a -> if (a == null) emptyList() else List(a.length()) { a.getJSONObject(it) } }
+        val films = list("luts").mapNotNull { f ->
+            val id = f.getString("id")
+            val source = File(luts, "$id.png")
+            if (!CUSTOM_ID.matches(id) || !source.exists() && !file(id).exists()) return@mapNotNull null
+            customDir.mkdirs()
+            if (!file(id).exists()) source.copyTo(file(id))
+            customFilm(id, f.getString("name"), f.getBoolean("mono"))
+        }
+        val recipes = list("recipes").map { Recipe(it.getString("id"), it.getString("name"), Look.fromJson(it.getJSONObject("look"))) }
+        val favorites = o.optJSONArray("favorites").let { a -> if (a == null) emptyList() else List(a.length()) { a.getString(it) } }
+        update { s ->
+            s.copy(
+                favorites = s.favorites + favorites, recipes = s.recipes + recipes.filter { r -> s.recipes.none { it.id == r.id } },
+                customFilms = s.customFilms + films.filter { f -> s.customFilms.none { it.id == f.id } },
+            )
+        }
+        if (cameraStyle == Look()) o.optJSONObject("camera")?.let { cameraStyle = Look.fromJson(it) }
+    }
 
     private fun read(): LibraryState {
         val recipes = array("recipes") { Recipe(it.getString("id"), it.getString("name"), Look.fromJson(it.getJSONObject("look"))) }
@@ -171,6 +207,7 @@ class Library(private val context: Context) {
 
     companion object {
         const val CUSTOM_PREFIX = "custom_"
+        private val CUSTOM_ID = Regex("custom_[0-9a-f]{1,32}")
         private val NEUTRAL = LutStats(0f, 0f, 1f, 0f, 0f)
 
         private fun customFilm(id: String, name: String, mono: Boolean) =

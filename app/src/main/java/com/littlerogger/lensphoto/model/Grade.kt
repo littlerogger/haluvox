@@ -119,6 +119,24 @@ data class Stroke(val points: List<Float>, val radius: Float) {
     }
 }
 
+/**
+ * Uma passada de luz do ampliador: trios x, y (0..1 da foto original) e pontos de luz somados ali, negativos para
+ * queimar (escurecer) e positivos para segurar (clarear). [radius] é fração do lado maior.
+ */
+data class Light(val dabs: List<Float>, val radius: Float) {
+    fun toJson(): JSONObject = JSONObject().put("d", JSONArray(dabs.map { Math.round(it * 10000) / 10000.0 })).put("r", radius.toDouble())
+
+    companion object {
+        /** Até quanto a luz pode somar em um ponto, para cima ou para baixo. */
+        const val LIMIT = 2f
+
+        fun fromJson(o: JSONObject): Light {
+            val d = o.getJSONArray("d")
+            return Light(List(d.length()) { d.getDouble(it).toFloat() }, o.getDouble("r").toFloat())
+        }
+    }
+}
+
 enum class MarkKind(val label: String, val isText: Boolean) {
     TYPEWRITER("Máquina", true), HAND("À mão", true), LABEL("Etiqueta", true), MONO("Técnica", true), SANS("Limpa", true),
     TAPE("Fita", false), POSTMARK("Carimbo postal", false), CIRCLE("Lápis: círculo", false), CROSS("Lápis: xis", false),

@@ -46,6 +46,13 @@ class Settings(context: Context) {
         prefs.getInt("columns", 3).coerceIn(3, 4), prefs.getStringSet("favorites", emptySet()).orEmpty().toSet(),
     )
 
+    /** Verdadeiro só na primeira vez: para dicas que não devem se repetir. */
+    fun once(key: String): Boolean {
+        if (prefs.getBoolean("hint_$key", false)) return false
+        prefs.edit { putBoolean("hint_$key", true) }
+        return true
+    }
+
     fun update(change: (SettingsState) -> SettingsState) {
         current.update(change)
         val s = current.value
