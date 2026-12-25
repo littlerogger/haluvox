@@ -1,0 +1,50 @@
+# Para quem programa
+
+Como compilar, lançar versões e achar cada coisa no código do [Haluvox](../README.md).
+
+## Compilar
+
+Precisa do JDK 17+ e do Android SDK 36.
+
+```
+./gradlew :app:assembleGithubRelease        # APKs em app/build/outputs/apk/github/release
+./gradlew :app:bundlePlayRelease            # pacote da Play Store em app/build/outputs/bundle/playRelease
+./gradlew :app:testGithubDebugUnitTest      # testes no computador
+./gradlew :app:connectedGithubDebugAndroidTest   # testes de GPU e do que é guardado, com aparelho ou emulador
+```
+
+Há duas edições com o mesmo código: `github`, que procura e instala as próprias atualizações, e `play`, sem atualizador e sem acesso à internet, porque na Play Store quem atualiza é a loja.
+
+Sem `keystore.properties` na raiz (`storeFile`, `storePassword`, `keyAlias`, `keyPassword`), o APK é assinado com a chave de depuração e não serve para atualizar o app publicado.
+
+## Lançar uma versão
+
+1. Em `app/build.gradle.kts`, aumente `versionCode` e `versionName`.
+2. Escreva as novidades em `novidades.md`; a primeira linha aparece no convite dentro do app.
+3. Envie para a `main`. O GitHub testa, assina e publica em *Releases*, e os celulares recebem a atualização de lá.
+
+A assinatura usa os segredos `HALUVOX_CHAVE` e `HALUVOX_SENHA` do repositório. Se a chave se perder, os celulares não aceitam mais atualizações.
+
+## Organização
+
+| Pasta | Conteúdo |
+|---|---|
+| `model/` | Edição (`EditState`, `Look`, `Grade`), catálogo de filmes, receitas de câmera |
+| `render/` | Shader e renderizadores OpenGL ES 3.0, vídeo, molduras, carimbos, colagens, apagador |
+| `camera/` | Sessão do CameraX: foco, zoom, disparo |
+| `lut/` | Cubos de cor, curvas e cores separadas, importação, cópia de estilo |
+| `smart/` | Análise da foto, detecção de cena, recorte de pessoas, recomendações |
+| `data/` | Negativos, envelope, biblioteca pessoal, galeria, preferências, guia e exportação |
+| `ui/` | Telas em Jetpack Compose |
+| `ui/DesignTokens.kt`, `ui/kit/` | Cores, letras e medidas; régua de precisão, botões, folhas e ícones |
+| `tools/` | Geradores dos LUTs, do corpo dos filmes e dos ícones |
+
+Câmera ao vivo, prévia, miniaturas, vídeo e foto final usam o mesmo shader. Mistura, curvas e cores viram um único cubo, então não pesam na câmera. Enquanto a régua se move, a prévia é feita em 900 px, só com o valor mais recente; ao soltar, em 1600 px. A exportação usa a resolução original, em blocos de até 2048 px.
+
+O acaso de cada negativo (`Chance`) só muda sementes no shader: a mesma edição sempre dá a mesma foto. As passadas de queimar e segurar viram um mapa pequeno, somado à exposição antes do filme.
+
+Para criar uma câmera nova, acrescente uma entrada em `model/Cameras.kt`. As páginas do guia ficam em `app/src/main/assets/guide.json`.
+
+## Site
+
+O site fica em `_site-propostas/movimento`. Os arquivos de trabalho estão em `fonte/`; `python3 fonte/montar.py` junta tudo em `index.html` e transforma o [PRIVACIDADE.md](../PRIVACIDADE.md) em `privacidade.html`. Ao enviar para a `main`, o GitHub põe os dois no ar.

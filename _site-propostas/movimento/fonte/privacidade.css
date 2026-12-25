@@ -1,0 +1,17 @@
+:root { color-scheme: light; --preto: #0a0a0a; --laranja: #ff8a2b; --curva: cubic-bezier(.22, 1, .36, 1); --lado: clamp(18px, 5vw, 72px); }
+* { box-sizing: border-box; margin: 0; } html { -webkit-text-size-adjust: 100%; }
+body { font: 500 17px/1.6 'Instrument Sans', system-ui, sans-serif; color: var(--preto); background: #fff; overflow-x: clip; }
+a { color: inherit; text-underline-offset: 3px; } :focus-visible { outline: 3px solid var(--preto); outline-offset: 4px; border-radius: 8px; }
+header { position: relative; overflow: hidden; min-height: min(86vh, 760px); padding: calc(16px + env(safe-area-inset-top)) var(--lado) clamp(28px, 5vh, 56px); display: flex; flex-direction: column; justify-content: space-between; background: var(--laranja); transition: background .7s var(--curva), color .4s; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+header a { position: relative; z-index: 1; align-self: flex-start; font: 900 19px/44px Anybody, sans-serif; font-stretch: 130%; text-decoration: none; }
+header img { position: absolute; right: clamp(-120px, -2vw, 0px); top: 4%; height: 92%; max-width: none; filter: invert(1) saturate(1.5); transition: filter .7s var(--curva); animation: nada 9s ease-in-out infinite alternate; } @keyframes nada { from { translate: 0 2%; rotate: -3deg; } to { translate: -3% -3%; rotate: 3deg; } }
+h1 { position: relative; z-index: 1; max-width: 8.2em; font: 900 clamp(52px, 10.4vw, 150px)/.92 Anybody, sans-serif; font-stretch: 72%; letter-spacing: -.01em; text-wrap: balance; }
+header.revelada { background: #0b3fb4; color: #fff; } header.revelada img { filter: none; }
+main { padding: clamp(36px, 7vw, 88px) var(--lado) clamp(48px, 8vw, 104px); display: grid; gap: clamp(36px, 5vw, 64px); max-width: 1320px; margin: 0 auto; }
+.abre { font-size: clamp(20px, 2.2vw, 28px); line-height: 1.42; max-width: 34em; display: grid; gap: 14px; } .abre p:first-child { font-size: 16px; }
+section { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 12px clamp(24px, 5vw, 72px); } section > div { display: grid; gap: 14px; max-width: 66ch; min-width: 0; }
+h2 { font: 800 clamp(25px, 2.5vw, 34px)/1.08 Anybody, sans-serif; font-stretch: 92%; text-wrap: balance; } ul { padding: 0; list-style: none; display: grid; gap: 14px; }
+table { border-collapse: collapse; width: 100%; } th, td { text-align: left; vertical-align: top; padding: 12px 18px 12px 0; } th { font-weight: 600; font-size: 15px; } td:first-child { font-weight: 700; } tbody tr { border-top: 2px solid var(--preto); }
+footer { background: var(--preto); color: #fff; padding: 32px var(--lado) calc(32px + env(safe-area-inset-bottom)); } footer a { display: inline-block; padding: 10px 0; margin-right: 26px; }
+@media (max-width: 760px) { section { grid-template-columns: minmax(0, 1fr); } header { min-height: 82vh; min-height: 82svh; } header img { height: 62%; right: -34%; top: 6%; } table, tbody, tr, td { display: block; } thead { display: none; } td { padding: 2px 0; } td:first-child { padding-top: 12px; } td:last-child { padding-bottom: 12px; } td:nth-child(3)::before { content: 'Se você negar: '; font-weight: 600; } }
+@media (prefers-reduced-motion: reduce) { header img { animation: none; } header, header img { transition: none; } }

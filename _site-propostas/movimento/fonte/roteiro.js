@@ -50,12 +50,9 @@ function laco(agora) {
 }
 
 /* Troca de filme no site inteiro. */
-const aviso = $('#aviso');
 function poeFilme(i, x = .5, z = .06) { if (i === filme) return; const u = final.u; u.uFA.value = filme; u.uFB.value = i; u.uFC.value.set(x, z); filme = i; trocaT = 0; cenas[3]?.marca(i); $('#filme span').textContent = nomeDe(FILMES[i]); }
 $('#filme').addEventListener('click', (e) => { const k = LISTA.indexOf(filme), b = e.currentTarget.getBoundingClientRect(); poeFilme(LISTA[(k + 1) % LISTA.length], (b.left + b.width / 2) / innerWidth, 1 - (b.top + b.height / 2) / tela.h); if (atual === 3) cenas[3].escolhe(filme); });
-let some; const diz = (s) => { aviso.textContent = s; aviso.classList.add('v'); clearTimeout(some); some = setTimeout(() => aviso.classList.remove('v'), 2600); };
-$$('[data-falta]').forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); diz(`Aqui entra ${a.dataset.falta}.`); }));
-$$('a[href^="#"]:not([data-falta])').forEach((a) => a.addEventListener('click', (e) => { const s = $(a.getAttribute('href')); if (!s) return; e.preventDefault(); scrollTo({ top: s.offsetTop + (+a.dataset.mais || 0) * alt, behavior: tela.parado ? 'auto' : 'smooth' }); }));
+$$('a[href^="#"]').forEach((a) => a.addEventListener('click', (e) => { const s = $(a.getAttribute('href')); if (!s) return; e.preventDefault(); scrollTo({ top: s.offsetTop + (+a.dataset.mais || 0) * alt, behavior: tela.parado ? 'auto' : 'smooth' }); }));
 $('#luz').addEventListener('click', (e) => { const l = (cenas[5] ? (cenas[5].luz = 1 - cenas[5].luz) : document.body.classList.toggle('acesa')); e.currentTarget.textContent = l ? 'Apagar a luz' : 'Acender a luz'; e.currentTarget.setAttribute('aria-pressed', !!l); document.body.classList.toggle('acesa', !!l); });
 
 /* Dedo e mouse. */

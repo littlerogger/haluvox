@@ -61,4 +61,6 @@ jobs:
           for abi in arm64-v8a armeabi-v7a x86_64; do
             cp "app/build/outputs/apk/github/release/app-github-$abi-release.apk" "saida/Haluvox-$V-$abi.apk"
           done
+          # Nome fixo para o botão de baixar do site. O app procura o arquivo pelo processador e ignora este.
+          cp "saida/Haluvox-$V-arm64-v8a.apk" saida/Haluvox.apk
           gh release create "v$V" saida/*.apk --title "Haluvox $V" --notes-file novidades.md --target "$GITHUB_SHA"
