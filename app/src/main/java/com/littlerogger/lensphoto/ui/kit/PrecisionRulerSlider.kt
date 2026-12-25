@@ -37,8 +37,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -158,18 +158,27 @@ fun PrecisionRulerSlider(
                     val down = awaitFirstDown()
                     val wasMoving = ruler.hold()
                     val tracker = VelocityTracker().apply { addPosition(down.uptimeMillis, down.position) }
-                    val start = awaitHorizontalTouchSlopOrCancellation(down.id) { change, _ -> change.consume() }
+                    var over = 0f
+                    val start = awaitHorizontalTouchSlopOrCancellation(down.id) { change, extra -> change.consume(); over = extra }
                     if (start == null) {
                         val now = SystemClock.uptimeMillis()
                         if (now - lastTap < 320 && !wasMoving) { lastTap = 0; ruler.reset() } else { lastTap = now; ruler.settle(0f) }
                         return@awaitEachGesture
                     }
                     ruler.grab()
+                    // Pela posição do dedo, e não pela soma dos passos: em aparelho lento o último trecho só chega junto com o "soltar".
+                    var last = start.position.x - over
+                    fun follow(change: PointerInputChange) {
+                        ruler.drag((last - change.position.x) / unit)
+                        last = change.position.x
+                    }
+                    follow(start)
                     horizontalDrag(start.id) { change ->
                         tracker.addPosition(change.uptimeMillis, change.position)
-                        ruler.drag(-change.positionChange().x / unit)
+                        follow(change)
                         change.consume()
                     }
+                    currentEvent.changes.firstOrNull { it.id == start.id }?.let(::follow)
                     ruler.settle(-tracker.calculateVelocity().x / unit)
                 }
             },
@@ -255,7 +264,7 @@ private class Ruler(
 
     fun grab() {
         busy = true
-        finger = travel.toFinger(if (position == position.roundToInt().toFloat()) position else position)
+        finger = travel.toFinger(position)
     }
 
     fun drag(delta: Float) {

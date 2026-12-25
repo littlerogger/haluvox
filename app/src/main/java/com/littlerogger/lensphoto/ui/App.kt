@@ -82,6 +82,8 @@ fun App(models: Models) {
 
     fun go(route: String) { stack = stack + route }
     fun back() { if (stack.size > 1) { screens.removeState(stack.last()); stack = stack.dropLast(1) } }
+    /** Terminou o lote ou a colagem: a galeria volta sem a seleção antiga. */
+    fun finished() { startAt = null; screens.removeState(Route.GALLERY); back() }
     fun home() { editor.close(); stack = listOf(Route.HOME) }
     BackHandler(stack.size > 1) { back() }
 
@@ -95,8 +97,8 @@ fun App(models: Models) {
                     Route.CAMERA -> DarkRoom { CameraScreen(models.camera, onClose = ::back, onOpen = editor::reopen, onGallery = { startAt = null; go(Route.GALLERY) }) }
                     Route.SETTINGS -> SettingsScreen(::back) { go(Route.GUIDE) }
                     Route.GUIDE -> GuideScreen(::back)
-                    Route.BATCH -> BatchScreen(models.batch, picked, ::back)
-                    Route.COLLAGE -> CollageScreen(models.batch, models.gallery, picked, ::back)
+                    Route.BATCH -> BatchScreen(models.batch, picked, ::finished, ::back)
+                    Route.COLLAGE -> CollageScreen(models.batch, models.gallery, picked, ::finished, ::back)
                     // Guarda a posição da galeria enquanto a pessoa edita ou fotografa.
                     Route.GALLERY -> screens.SaveableStateProvider(Route.GALLERY) {
                         GalleryScreen(

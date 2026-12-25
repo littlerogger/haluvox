@@ -188,6 +188,31 @@ class HaluvoxRenderTest {
         }
     }
 
+    /** A caixa tracejada e a área de toque precisam cobrir o desenho inteiro, inclusive as ondas do carimbo postal. */
+    @Test fun aCaixaCobreOCarimbo() {
+        val side = 400
+        val marks = Marks(context)
+        for (kind in MarkKind.entries) {
+            val m = Mark("caixa", kind, text = if (kind.isText) "Teste" else "", color = Color.RED, size = 0.08f)
+            val out = Bitmap.createBitmap(side, side, Bitmap.Config.ARGB_8888)
+            marks.draw(Canvas(out), listOf(m), side.toFloat(), side.toFloat(), LocalDate.of(2026, 12, 25))
+            val solid = Photos.pixels(out).withIndex().filter { Color.alpha(it.value) > 120 }
+            assertTrue("$kind desenhou", solid.isNotEmpty())
+            val (rx, ry) = marks.reach(m)
+            val x = solid.maxOf { abs(it.index % side + 0.5f - side / 2f) } / side
+            val y = solid.maxOf { abs(it.index / side + 0.5f - side / 2f) } / side
+            assertTrue("$kind largura $x em $rx", x <= rx + 0.006f && x > rx * 0.6f)
+            assertTrue("$kind altura $y em $ry", y <= ry + 0.006f)
+        }
+    }
+
+    @Test fun textoNovoContrastaComOFundo() {
+        val paper = Bitmap.createBitmap(80, 60, Bitmap.Config.ARGB_8888).apply { eraseColor(0xFFF5F1E8.toInt()) }
+        val night = Bitmap.createBitmap(80, 60, Bitmap.Config.ARGB_8888).apply { eraseColor(0xFF1B2440.toInt()) }
+        assertTrue(Color.luminance(Marks.contrast(paper, 0.5f, 0.85f)) < 0.1f)
+        assertTrue(Color.luminance(Marks.contrast(night, 0.5f, 0.85f)) > 0.8f)
+    }
+
     @Test fun guiaTemPaginaParaTodoFilme() {
         val guide = Guide.load(context, library.catalog)
         library.catalog.films.forEach { assertTrue(it.id, guide.page(it).story.isNotBlank()) }

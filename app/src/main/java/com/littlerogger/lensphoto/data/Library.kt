@@ -69,7 +69,7 @@ class Library(private val context: Context) {
         return when {
             camera != null && look.lut == style.lut -> camera.name
             recipe != null && look.lut == style.lut -> recipe.name
-            film != null -> film.fullName + (filmOf(look.lut2)?.let { " + ${it.name}" } ?: "")
+            film != null -> film.shortName + (filmOf(look.lut2)?.let { " + ${it.shortName}" } ?: "")
             else -> "Sem filme"
         }
     }

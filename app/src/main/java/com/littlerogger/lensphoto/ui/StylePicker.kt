@@ -80,7 +80,7 @@ fun StylePicker(
             beforeGroups()
             items(groups, key = { it }) { g -> TextTab(g, g == group) { group = g; onGroup(g) } }
         }
-        LazyRow(Modifier.padding(top = 4.dp).height(92.dp), strip, contentPadding = RowEdge, horizontalArrangement = RowGap) {
+        LazyRow(Modifier.padding(top = 4.dp).height(102.dp), strip, contentPadding = RowEdge, horizontalArrangement = RowGap) {
             leading(group)
             if (onNone != null && group != Groups.MINE) item(key = "none") { FrameTile("Sem filme", noneSelected, rememberThumb(lab, Look()), onClick = onNone) }
             items(options, key = { it.id }) { o ->
@@ -100,4 +100,5 @@ fun StylePicker(
 }
 
 /** Ladrilho de ação na tira, com ícone em vez de foto. */
-internal fun LazyListScope.actionTile(label: String, icon: ImageVector, onClick: () -> Unit) = item(key = label) { FrameTile(label, false, null, icon = icon, onClick = onClick) }
+internal fun LazyListScope.actionTile(label: String, description: String, icon: ImageVector, onClick: () -> Unit) =
+    item(key = label) { FrameTile(label, false, null, icon = icon, description = description, onClick = onClick) }

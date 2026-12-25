@@ -58,7 +58,7 @@ import com.littlerogger.lensphoto.ui.kit.rememberHaptics
 
 /** Várias fotos com o mesmo filme, salvas de uma vez. */
 @Composable
-fun BatchScreen(model: BatchViewModel, keys: List<String>, onClose: () -> Unit) {
+fun BatchScreen(model: BatchViewModel, keys: List<String>, onDone: () -> Unit, onClose: () -> Unit) {
     val ui by model.batch.collectAsStateWithLifecycle()
     val library by model.library.collectAsStateWithLifecycle()
     val c = Tokens.colors
@@ -66,7 +66,7 @@ fun BatchScreen(model: BatchViewModel, keys: List<String>, onClose: () -> Unit) 
     val gate = rememberStorageGate { model.message("Sem permissão para gravar na galeria") }
     LaunchedEffect(keys) { model.startBatch(keys) }
     LaunchedEffect(ui.finished) { if (ui.finished) haptics.success() }
-    fun leave() { if (ui.running) model.cancelBatch() else { model.leave(); onClose() } }
+    fun leave() { if (ui.running) model.cancelBatch() else { model.leave(); if (ui.finished) onDone() else onClose() } }
     BackHandler { leave() }
     Column(Modifier.fillMaxSize().safeDrawingPadding()) {
         TopBar("Revelar juntas", ::leave)
@@ -98,7 +98,7 @@ fun BatchScreen(model: BatchViewModel, keys: List<String>, onClose: () -> Unit) 
                     ui.finished -> {
                         Icon(Icons.Check, null, Modifier.size(18.dp), tint = c.accent)
                         Text("SALVAS NA GALERIA", Modifier.weight(1f), style = Tokens.Type.micro, color = c.text)
-                        PrimaryButton("Concluir") { model.leave(); onClose() }
+                        PrimaryButton("Concluir") { model.leave(); onDone() }
                     }
                     else -> PrimaryButton("Salvar ${keys.size} fotos", Modifier.fillMaxWidth()) { gate(model::saveBatch) }
                 }
@@ -109,7 +109,7 @@ fun BatchScreen(model: BatchViewModel, keys: List<String>, onClose: () -> Unit) 
 
 /** Folha de contato, cabine, díptico, álbum ou grade com as fotos escolhidas. */
 @Composable
-fun CollageScreen(model: BatchViewModel, gallery: GalleryViewModel, keys: List<String>, onClose: () -> Unit) {
+fun CollageScreen(model: BatchViewModel, gallery: GalleryViewModel, keys: List<String>, onDone: () -> Unit, onClose: () -> Unit) {
     val context = LocalContext.current
     val ui by model.collage.collectAsStateWithLifecycle()
     val library by model.library.collectAsStateWithLifecycle()
@@ -117,7 +117,7 @@ fun CollageScreen(model: BatchViewModel, gallery: GalleryViewModel, keys: List<S
     var lifted by remember { mutableStateOf<Int?>(null) }
     val gate = rememberStorageGate { model.message("Sem permissão para gravar na galeria") }
     LaunchedEffect(Unit) { model.startCollage(keys) }
-    fun leave() { model.leave(); onClose() }
+    fun leave() { model.leave(); if (ui.saved != null) onDone() else onClose() }
     BackHandler { leave() }
     Column(Modifier.fillMaxSize().safeDrawingPadding()) {
         TopBar("Colagem", ::leave) {

@@ -8,6 +8,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -39,6 +40,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.littlerogger.lensphoto.EditorUi
 import com.littlerogger.lensphoto.EditorViewModel
@@ -151,7 +153,10 @@ private fun EditorBar(model: EditorViewModel, ui: EditorUi, onBack: () -> Unit, 
             Modifier.weight(1f).clip(Tokens.Radius.frame).clickable(onClickLabel = "Opções desta edição", onClick = onTitle).padding(vertical = 6.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Text(styleName(model, ui).uppercase(), style = Tokens.Type.micro, color = c.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(
+                styleName(model, ui).uppercase(), style = Tokens.Type.micro, color = c.text, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                autoSize = TextAutoSize.StepBased(8.sp, Tokens.Type.micro.fontSize, 0.5.sp),
+            )
             Text(
                 if (ui.edit == EditState()) "ORIGINAL" else if (ui.saved) "SALVO" else "EDITANDO", Modifier.padding(top = 1.dp),
                 style = Tokens.Type.code.copy(fontSize = Tokens.Type.code.fontSize * 0.86f), color = c.secondary, maxLines = 1,
@@ -168,8 +173,13 @@ private fun Photo(
     model: EditorViewModel, ui: EditorUi, proof: Proof?, original: android.graphics.Bitmap?, marking: Boolean, ratio: Float?, brush: Float,
     mark: String?, onMark: (String?) -> Unit, onFull: () -> Unit,
 ) {
-    val image = proof?.image ?: return
     val space = Modifier.fillMaxSize()
+    // Enquanto a primeira revelação não fica pronta, a foto original já aparece.
+    if (proof == null) {
+        if (original != null) FittedStage(original, space, 16.dp) { }
+        return
+    }
+    val image = proof.image
     when {
         proof.stage == Stage.CROP -> FittedStage(image, space, 24.dp) {
             CropOverlay(
@@ -250,7 +260,7 @@ private fun RecipeSheet(onClose: () -> Unit, onSave: (String) -> Unit) {
     var name by remember { mutableStateOf("") }
     Sheet(onClose, "Salvar receita") {
         Column(Modifier.padding(horizontal = 16.dp)) {
-            com.littlerogger.lensphoto.ui.kit.Input(name, { name = it.take(30) }, "Nome da receita", onAction = { onSave(name); onClose() })
+            com.littlerogger.lensphoto.ui.kit.Input(name, { name = it.take(30) }, "Nome da receita", focus = true, onAction = { onSave(name); onClose() })
             PrimaryButton("Salvar", Modifier.padding(top = 14.dp).fillMaxWidth()) { onSave(name); onClose() }
         }
     }

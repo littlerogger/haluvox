@@ -1,6 +1,7 @@
 package com.littlerogger.lensphoto.render
 
 import android.content.Context
+import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
@@ -36,7 +37,12 @@ class Marks(context: Context) {
 
     /** Metade da largura e da altura ocupadas pela marca, em fração do lado maior: serve para acertar o toque. */
     fun reach(m: Mark): Pair<Float, Float> {
-        if (!m.kind.isText) return m.size * (if (m.kind == MarkKind.TAPE) 2.2f else 1.1f) to m.size * (if (m.kind == MarkKind.TAPE) 0.6f else 1.1f)
+        if (!m.kind.isText) return when (m.kind) {
+            MarkKind.TAPE -> 2.2f to 0.6f
+            MarkKind.POSTMARK -> 1.85f to 1.1f
+            MarkKind.REC -> 1.5f to 0.6f
+            else -> 1.1f to 1.1f
+        }.let { (x, y) -> m.size * x to m.size * y }
         val p = textPaint(m, 100f)
         val lines = m.text.lines()
         return m.size * (lines.maxOf { p.measureText(it) } / 200f + 0.4f) to m.size * (lines.size * 0.65f + 0.3f)
@@ -142,6 +148,7 @@ class Marks(context: Context) {
 
     private fun postmark(canvas: Canvas, m: Mark, s: Float, date: LocalDate) {
         val ink = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = m.color; alpha = 215; style = Paint.Style.STROKE; strokeWidth = s * 0.05f }
+        canvas.translate(-s * 0.775f, 0f) // as ondas ficam à direita: centraliza o conjunto
         canvas.drawCircle(0f, 0f, s, ink)
         canvas.drawCircle(0f, 0f, s * 0.62f, Paint(ink).apply { strokeWidth = s * 0.03f })
         val letters = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = m.color; alpha = 215; typeface = mono; textAlign = Paint.Align.CENTER; textSize = s * 0.25f; letterSpacing = 0.12f }
@@ -187,6 +194,17 @@ class Marks(context: Context) {
     companion object {
         /** Tintas oferecidas: papel, tinta preta, lápis de cera vermelho, âmbar, azul de carimbo e verde. */
         val INKS = listOf(0xFFF7F4EC, 0xFF1A1917, 0xFFC2362B, 0xFFE07A3A, 0xFF2F4E8C, 0xFF3F6B4F).map { it.toInt() }
+        /** Papel sobre fundo escuro, tinta preta sobre fundo claro (moldura branca, céu). */
+        fun contrast(photo: Bitmap, x: Float, y: Float): Int {
+            var sum = 0f
+            val spots = 9
+            for (i in 0 until spots) {
+                val px = ((x - 0.12f + 0.24f * i / (spots - 1)) * photo.width).toInt().coerceIn(0, photo.width - 1)
+                sum += Color.luminance(photo.getPixel(px, (y * photo.height).toInt().coerceIn(0, photo.height - 1)))
+            }
+            return if (sum / spots > 0.35f) INKS[1] else INKS[0]
+        }
+
         fun ink(kind: MarkKind) = when (kind) {
             MarkKind.CIRCLE, MarkKind.CROSS, MarkKind.ARROW, MarkKind.HEART, MarkKind.REC -> INKS[2]
             MarkKind.STAR -> INKS[3]
