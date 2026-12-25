@@ -1,0 +1,3 @@
+- O Haluvox agora se atualiza sozinho: avisa quando há versão nova e instala com um toque
+- No Android 12 em diante, pode fazer isso de madrugada, no Wi-Fi
+- Nome do pacote novo: instale esta versão do zero e apague a antiga
