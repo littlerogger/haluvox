@@ -35,6 +35,7 @@ class LiveCamera(private val context: Context, private val renderer: LiveRendere
     private val capture = ImageCapture.Builder().setResolutionSelector(sensor).build()
     private var provider: ProcessCameraProvider? = null
     private var camera: Camera? = null
+    private var mirrored = false
 
     val hasFlash get() = camera?.cameraInfo?.hasFlashUnit() == true
 
@@ -47,7 +48,8 @@ class LiveCamera(private val context: Context, private val renderer: LiveRendere
         preview.setSurfaceProvider(renderer::provide)
         provider.unbind(preview, capture)
         camera = provider.bindToLifecycle(owner, selector, preview, capture)
-        return selector == CameraSelector.DEFAULT_FRONT_CAMERA
+        mirrored = selector == CameraSelector.DEFAULT_FRONT_CAMERA
+        return mirrored
     }
 
     fun stop() {
@@ -89,8 +91,9 @@ class LiveCamera(private val context: Context, private val renderer: LiveRendere
     /** Fotografa em alta resolução, sem filme. A foto da câmera frontal sai espelhada, como na tela. */
     suspend fun shoot(file: File, flash: Int): File = suspendCancellableCoroutine { cont ->
         capture.flashMode = flash
+        val asSeen = ImageCapture.Metadata().apply { isReversedHorizontal = mirrored }
         capture.takePicture(
-            ImageCapture.OutputFileOptions.Builder(file).build(), ContextCompat.getMainExecutor(context),
+            ImageCapture.OutputFileOptions.Builder(file).setMetadata(asSeen).build(), ContextCompat.getMainExecutor(context),
             object : ImageCapture.OnImageSavedCallback {
                 override fun onImageSaved(output: ImageCapture.OutputFileResults) { cont.resume(file) }
                 override fun onError(e: ImageCaptureException) { cont.resumeWithException(e) }
