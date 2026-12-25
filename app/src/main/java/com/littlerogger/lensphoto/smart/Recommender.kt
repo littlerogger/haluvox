@@ -8,6 +8,7 @@ import com.littlerogger.lensphoto.model.LutStats
 import com.littlerogger.lensphoto.model.Mood
 import com.littlerogger.lensphoto.model.Scene
 import java.text.Normalizer
+import kotlin.math.abs
 import kotlin.math.sqrt
 
 data class Suggestion(val id: String, val title: String, val reason: String, val look: Look)
@@ -66,6 +67,10 @@ class Recommender(private val catalog: FilmCatalog) {
             score += value
             if (value > bestValue) { bestValue = value; bestScene = scene }
         }
+        val versatile = VERSATILE.indexOf(film.id)
+        if (versatile >= 0) score += 0.55f - 0.04f * versatile
+        // Estilos muito fortes só devem subir quando a cena ou a pessoa pedirem.
+        score -= 0.06f * (abs(s.warmth) + abs(s.contrast) + abs(s.saturation) + abs(s.fade))
         // Equilíbrio com a foto: não saturar o que já grita, não escurecer o que já é escuro.
         if (photo.saturation > 0.5f) score -= 0.12f * s.saturation
         if (photo.saturation < 0.2f && !film.mono) score += 0.10f * s.saturation
@@ -82,7 +87,7 @@ class Recommender(private val catalog: FilmCatalog) {
             score -= 0.15f
         }
         if (wish.film != null) score += if (matches(film, wish.film)) 4f else 0f
-        val why = reason(bestScene, mood) ?: photoReason(photo, s)
+        val why = reason(bestScene, mood) ?: if (versatile >= 0) "Clássico versátil" else photoReason(photo, s)
         return Scored(score, film.mono, film.brand, why, Suggestion(film.id, film.fullName, why, Look(lut = film.normal.lut, strength = film.defaultStrength)))
     }
 
@@ -106,7 +111,7 @@ class Recommender(private val catalog: FilmCatalog) {
         val value = when (mood) {
             Mood.NOSTALGIC -> 0.35f * s.warmth + 0.35f * s.fade - 0.15f * s.saturation
             Mood.CINEMATIC -> 0.25f * s.contrast - 0.2f * s.saturation - 0.15f * s.brightness
-            Mood.MODERN -> -0.35f * s.fade - 0.15f * kotlin.math.abs(s.warmth) - 0.1f * s.saturation + 0.2f
+            Mood.MODERN -> -0.35f * s.fade - 0.15f * abs(s.warmth) - 0.1f * s.saturation + 0.2f
             Mood.VIBRANT -> 0.5f * s.saturation + 0.2f * s.contrast - 0.2f * s.fade
             Mood.SOFT -> -0.4f * s.contrast - 0.15f * s.saturation + 0.3f * s.brightness
             Mood.WARM -> 0.6f * s.warmth
@@ -164,6 +169,12 @@ class Recommender(private val catalog: FilmCatalog) {
             Scene.FOOD to listOf("kodak_portra_400_vc", "fujifilm_160c", "kodak_ektar_100", "fujifilm_sensia_100", "kodak_portra_160_vc", "vintage_smooth_cromeish"),
             Scene.PET to listOf("kodak_portra_400", "fujifilm_superia_400", "kodak_elite_color_200", "fujifilm_400h", "ilford_hp5"),
             Scene.INDOOR to listOf("fujifilm_800z", "kodak_portra_800", "fujifilm_400h", "ilford_hp5", "criativos_candle_light"),
+        )
+
+        /** Funcionam bem em quase tudo; garantem boas sugestões quando nenhuma cena é reconhecida. */
+        val VERSATILE = listOf(
+            "kodak_portra_400", "fujifilm_superia_400", "kodak_kodachrome_64_generic", "fujifilm_provia_100f", "fujifilm_400h", "kodak_ektar_100",
+            "cinema_kodak_2383_print", "ilford_hp5",
         )
 
         private val REASONS = mapOf(

@@ -48,7 +48,7 @@ class CoreTest {
 
     @Test fun `cameras e indicacoes apontam para filmes que existem`() {
         val used = Cameras.all.mapNotNull { it.film } + Recommender.CURATED.values.flatten() +
-            Recommender.MOOD_FILMS.values.flatten() + Recommender.EXPERIMENTAL
+            Recommender.MOOD_FILMS.values.flatten() + Recommender.EXPERIMENTAL + Recommender.VERSATILE
         assertEquals(emptyList<String>(), used.filter { catalog.byId(it) == null })
         Cameras.all.forEach { c ->
             if (c.film != null) assertTrue("${c.id}: revelação ${c.variant}", catalog.byId(c.film!!)!!.variants.any { it.label == c.variant })
@@ -140,6 +140,11 @@ class CoreTest {
     @Test fun `retrato sugere filmes de pele`() {
         val top = recommender.suggest(grayPhoto, mapOf(Scene.PORTRAIT to 1.2f)).take(4).map { it.id }
         assertTrue(top.toString(), "kodak_portra_400" in top)
+    }
+
+    @Test fun `sem cena reconhecida sugere classicos versateis`() {
+        val top = recommender.suggest(grayPhoto, emptyMap()).take(5).map { it.id }
+        assertTrue(top.toString(), top.all { it in Recommender.VERSATILE })
     }
 
     @Test fun `sempre traz variedade`() {

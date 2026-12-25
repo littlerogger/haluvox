@@ -234,6 +234,12 @@ fun ForYouPanel(model: EditorViewModel, ui: EditorUi) {
             keyboardActions = KeyboardActions(onSearch = { model.wish(text = text); keyboard?.hide() }),
         )
         LazyRow(contentPadding = Edge, horizontalArrangement = Gap) {
+            item {
+                ActionChip(Icons.Outlined.Palette, "Copiar de outra foto") {
+                    copy.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                }
+            }
+            item { ActionChip(Icons.Outlined.Casino, "Surpreenda-me", model::surprise) }
             items(Mood.entries) { m ->
                 Chip(m.label, m in ui.moods) { model.wish(moods = if (m in ui.moods) ui.moods - m else ui.moods + m) }
             }
@@ -242,12 +248,6 @@ fun ForYouPanel(model: EditorViewModel, ui: EditorUi) {
             items(ui.suggestions, key = { it.id }) { s ->
                 val selected = if (s.id.startsWith("camera_")) ui.edit.style == s.look else look.lut != null && look.lut == s.look.lut && ui.edit.style.lut != look.lut
                 LookCard(model, ui, s.look, s.title, selected, subtitle = s.reason) { model.chooseSuggestion(s) }
-            }
-            item { ActionCard(Icons.Outlined.Casino, "Surpreenda-me", model::surprise) }
-            item {
-                ActionCard(Icons.Outlined.Palette, "Copiar estilo de outra foto") {
-                    copy.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
-                }
             }
         }
     }
