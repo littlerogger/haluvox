@@ -83,8 +83,10 @@ class Exporter(private val context: Context, private val darkroom: Darkroom) {
     private fun temp(extension: String): File {
         val dir = File(context.cacheDir, "shared").apply { mkdirs() }
         dir.listFiles()?.filter { it.name.startsWith(PREFIX) }?.forEach { it.delete() }
-        return File(dir, PREFIX + LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss_SSS")) + "." + extension)
+        return File(dir, stamp(extension))
     }
+
+    private fun stamp(extension: String) = PREFIX + LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss_SSS")) + "." + extension
 
     private fun write(bitmap: Bitmap, options: ExportOptions): File {
         val out = temp(options.format.extension)
@@ -109,15 +111,15 @@ class Exporter(private val context: Context, private val darkroom: Darkroom) {
     }
 
     /** Vídeo gravado pela câmera. */
-    suspend fun saveMovie(file: File): Uri = store(file, "video/mp4")
+    suspend fun saveMovie(file: File): Uri = store(file, "video/mp4", stamp("mp4"))
 
-    private suspend fun store(file: File, mime: String): Uri = withContext(Dispatchers.IO) {
+    private suspend fun store(file: File, mime: String, name: String = file.name): Uri = withContext(Dispatchers.IO) {
         val movie = mime.startsWith("video")
         val folder = if (movie) Environment.DIRECTORY_MOVIES else Environment.DIRECTORY_PICTURES
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             val resolver = context.contentResolver
             val values = ContentValues().apply {
-                put(MediaStore.MediaColumns.DISPLAY_NAME, file.name)
+                put(MediaStore.MediaColumns.DISPLAY_NAME, name)
                 put(MediaStore.MediaColumns.MIME_TYPE, mime)
                 put(MediaStore.MediaColumns.RELATIVE_PATH, "$folder/$ALBUM")
                 put(MediaStore.MediaColumns.IS_PENDING, 1)
@@ -135,7 +137,7 @@ class Exporter(private val context: Context, private val darkroom: Darkroom) {
         } else {
             @Suppress("DEPRECATION")
             val dir = File(Environment.getExternalStoragePublicDirectory(folder), ALBUM).apply { mkdirs() }
-            val target = file.copyTo(File(dir, file.name), overwrite = true)
+            val target = file.copyTo(File(dir, name), overwrite = true)
             suspendCancellableCoroutine { cont ->
                 MediaScannerConnection.scanFile(context, arrayOf(target.path), arrayOf(mime)) { _, uri -> cont.resume(uri ?: Uri.fromFile(target)) }
             }

@@ -300,9 +300,11 @@ private fun Viewfinder(model: CameraViewModel, onClose: () -> Unit, onOpen: (Str
     Column(Modifier.fillMaxSize().safeDrawingPadding()) {
         Row(Modifier.fillMaxWidth().height(52.dp).padding(horizontal = 4.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
             IconTap(Icons.Close, "Fechar câmera", enabled = movie == null, onClick = onClose)
-            if (movie != null) Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.padding(end = 8.dp).size(8.dp).background(c.danger, CircleShape))
-                Text("%02d:%02d".format(seconds / 60, seconds % 60), style = Tokens.Type.value, color = c.text)
+            if (movie != null) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.padding(end = 8.dp).size(8.dp).background(c.danger, CircleShape))
+                    Text("%02d:%02d".format(seconds / 60, seconds % 60), style = Tokens.Type.value, color = c.text)
+                }
                 Box(Modifier.size(48.dp))
             } else {
                 IconTap(if (hasFlash) flash.icon else Icons.FlashOff, flash.label, enabled = hasFlash && !filming, tint = if (flash != Flash.OFF) c.accent else c.text, size = 20.dp) { flash = Flash.entries[(flash.ordinal + 1) % 3] }
@@ -375,7 +377,7 @@ private fun Viewfinder(model: CameraViewModel, onClose: () -> Unit, onOpen: (Str
             }
         }
 
-        StyleArea(model, state) { scope.launch { renderer.snapshot()?.let(model::suggest) } }
+        StyleArea(model, state, filming) { scope.launch { renderer.snapshot()?.let(model::suggest) } }
 
         Row(Modifier.fillMaxWidth().padding(top = 2.dp), Arrangement.Center) {
             TextTab("Foto", !filming) { if (movie == null) filming = false }
@@ -426,7 +428,7 @@ private fun Shutter(ready: Boolean, waiting: Boolean, filming: Boolean, recordin
 }
 
 @Composable
-private fun StyleArea(model: CameraViewModel, state: CameraUi, onSuggest: () -> Unit) {
+private fun StyleArea(model: CameraViewModel, state: CameraUi, filming: Boolean, onSuggest: () -> Unit) {
     val context = LocalContext.current
     val c = Tokens.colors
     val library = context.core.library
@@ -435,7 +437,8 @@ private fun StyleArea(model: CameraViewModel, state: CameraUi, onSuggest: () -> 
     Row(Modifier.fillMaxWidth().height(34.dp).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(name.uppercase(), Modifier.weight(1f), style = Tokens.Type.code, color = c.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
         val extras = listOfNotNull("moldura".takeIf { state.style.frame != FrameStyle.NONE }, "data".takeIf { state.style.dateStamp })
-        if (extras.isNotEmpty()) Text(
+        // Moldura e data são desenhadas na foto pronta; o vídeo leva só o filme.
+        if (extras.isNotEmpty() && !filming) Text(
             ((if (state.extras) "Com " else "Sem ") + extras.joinToString(" e ")).uppercase(),
             Modifier.clip(Tokens.Radius.frame).clickable(role = Role.Switch) { model.change { it.copy(extras = !it.extras) } }.padding(horizontal = 8.dp, vertical = 8.dp),
             style = Tokens.Type.micro, color = if (state.extras) c.accent else c.secondary,
@@ -444,7 +447,7 @@ private fun StyleArea(model: CameraViewModel, state: CameraUi, onSuggest: () -> 
     StylePicker(
         library.catalog, saved, state.suggestions, model.thumbs, { it.look == state.style }, { model.style(it.look) }, start = Groups.CAMERAS,
         noneSelected = state.style == Look(), onNone = { model.style(Look()) },
-        leading = { group -> if (group == Groups.FOR_YOU) actionTile("Ler a cena", Icons.Sparkles, onSuggest) },
+        leading = { group -> if (group == Groups.FOR_YOU) actionTile("Ler cena", "Sugerir filmes para esta cena", Icons.Sparkles, onSuggest) },
         onGroup = { if (it == Groups.FOR_YOU) onSuggest() },
     )
 }

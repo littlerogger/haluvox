@@ -9,7 +9,7 @@ ICONS = {
     "Camera": "camera", "Sliders": "sliders-horizontal", "Film": "film", "Sparkles": "sparkles", "Crop": "crop", "Frame": "frame",
     "Text": "type", "Stamp": "stamp", "Eraser": "eraser", "Person": "user-round", "Trash": "trash-2", "Heart": "heart",
     "Check": "check", "Down": "chevron-down", "Right": "chevron-right", "Settings": "settings", "Info": "info", "Plus": "plus",
-    "Search": "search", "Dice": "dices", "Palette": "palette", "Rotate": "rotate-cw", "Flip": "flip-horizontal-2", "Flash": "zap",
+    "Search": "search", "Dice": "dices", "Palette": "palette", "Rotate": "rotate-cw", "Flip": "flip-vertical-2", "Flash": "zap",
     "FlashOff": "zap-off", "Timer": "timer", "Grid": "grid-3x3", "SwitchCamera": "switch-camera", "Video": "video", "Book": "book-open",
     "Compare": "columns-2", "Collage": "layout-grid", "Curve": "spline", "Drops": "droplets", "Mix": "blend", "Sun": "sun-medium",
     "Wand": "wand-sparkles", "Reset": "rotate-ccw", "Shuffle": "shuffle", "Copy": "copy", "Texture": "circle-dot", "Square": "square",
@@ -30,10 +30,19 @@ def oval(cx, cy, rx, ry):
     return f"M{n(cx - rx)} {n(cy)}a{n(rx)} {n(ry)} 0 1 0 {n(2 * rx)} 0a{n(rx)} {n(ry)} 0 1 0 {n(-2 * rx)} 0z"
 
 
+def absolute(d):
+    """Os traços são unidos num só: o "m" que abre cada um precisa virar "M" para não partir do fim do anterior."""
+    m = re.match(r"m\s*(-?(?:\d+\.?\d*|\.\d+))[\s,]*(-?(?:\d+\.?\d*|\.\d+))\s*(.*)", d, re.S)
+    if not m:
+        return d
+    x, y, rest = m.groups()
+    return f"M{x} {y}" + ("" if not rest or rest[0].isalpha() else "l") + rest
+
+
 def path(e):
     tag = e.tag.split("}")[-1]
     if tag == "path":
-        return e.get("d")
+        return absolute(e.get("d"))
     if tag == "line":
         return f"M{e.get('x1')} {e.get('y1')}L{e.get('x2')} {e.get('y2')}"
     if tag == "circle":

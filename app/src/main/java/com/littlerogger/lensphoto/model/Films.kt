@@ -20,6 +20,9 @@ data class Film(
 
     val fullName: String get() = if (brand in MAKERS) "$brand $name" else name
 
+    /** Sem a marca quando o nome já basta: "Portra 400", mas "Polaroid 669". */
+    val shortName: String get() = if (name.first().isLetter() && name.takeWhile { it.isLetter() }.length >= 3) name else fullName
+
     /** Os LUTs de cópia de cinema esperam negativo plano; a 100% ficam duros demais numa foto comum. */
     val defaultStrength: Float get() = if (brand == CINEMA) 0.6f else 1f
 

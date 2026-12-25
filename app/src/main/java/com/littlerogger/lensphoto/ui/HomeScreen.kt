@@ -35,6 +35,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -84,6 +85,13 @@ fun HomeScreen(
     LifecycleResumeEffect(Unit) { gallery.refresh(); onPauseOrDispose { } }
 
     val draft = projects.firstOrNull { it.draft }
+    // As fotos do celular e os negativos novos entram por cima: quem está no alto da tela continua no alto.
+    val top = listOf(ui.photos.isNotEmpty(), draft?.id, projects.firstOrNull()?.id)
+    val seen = remember { mutableStateOf(top) }
+    if (seen.value != top) {
+        seen.value = top
+        Snapshot.withoutReadObservation { if (state.firstVisibleItemIndex == 0 && state.firstVisibleItemScrollOffset == 0) state.requestScrollToItem(0) }
+    }
     val columns = if (projects.size > 12) 3 else 2
     val full: LazyGridItemSpanScope.() -> GridItemSpan = { GridItemSpan(maxLineSpan) }
     Column(Modifier.fillMaxSize().safeDrawingPadding()) {

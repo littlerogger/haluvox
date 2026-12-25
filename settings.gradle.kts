@@ -12,5 +12,5 @@ dependencyResolutionManagement {
         mavenCentral()
     }
 }
-rootProject.name = "LensPhoto"
+rootProject.name = "Haluvox"
 include(":app")

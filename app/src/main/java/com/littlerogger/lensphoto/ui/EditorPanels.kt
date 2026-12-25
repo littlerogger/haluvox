@@ -147,19 +147,19 @@ fun FilmsPanel(model: EditorViewModel, ui: EditorUi, onBrowse: () -> Unit, onCom
                 if (!mixing) {
                     item(key = "browse") { IconTap(Icons.Search, "Buscar em todos os filmes", tint = Tokens.colors.secondary, size = 19.dp, onClick = onBrowse) }
                     item(key = "compare") { IconTap(Icons.Compare, "Comparar filmes lado a lado", tint = Tokens.colors.secondary, size = 19.dp, onClick = onCompare) }
-                } else item(key = "mixing") { Text("MISTURAR COM", Modifier.padding(horizontal = 10.dp), style = Tokens.Type.micro, color = Tokens.colors.accent) }
+                } else item(key = "mixing") { Text("MISTURAR COM", Modifier.padding(horizontal = 10.dp).padding(bottom = 8.dp), style = Tokens.Type.micro, color = Tokens.colors.accent) }
             },
             leading = { group ->
                 if (group == Groups.FOR_YOU && !mixing) {
-                    actionTile("Escolher por mim", Icons.Wand, model::chooseForMe)
-                    actionTile("Pedir um clima", Icons.Sparkles) { wishing = true }
-                    actionTile("Surpresa", Icons.Dice, model::surprise)
+                    actionTile("Auto", "Escolher o filme por mim", Icons.Wand, model::chooseForMe)
+                    actionTile("Clima", "Pedir um clima", Icons.Sparkles) { wishing = true }
+                    actionTile("Surpresa", "Sortear um filme", Icons.Dice, model::surprise)
                 }
                 if (group == Groups.MINE && !mixing) {
-                    actionTile("Salvar receita", Icons.Save, onSaveRecipe)
-                    actionTile("Copiar de foto", Icons.Palette) { copyStyle.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
+                    actionTile("Receita", "Salvar esta combinação como receita", Icons.Save, onSaveRecipe)
+                    actionTile("Copiar", "Copiar as cores de outra foto", Icons.Palette) { copyStyle.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
                     // Arquivos .cube não têm um tipo MIME padrão, por isso aceita qualquer um e o conteúdo é validado depois.
-                    actionTile("Importar .cube", Icons.Plus) { importLut.launch(arrayOf("*/*")) }
+                    actionTile("Importar", "Importar filtro .cube ou HaldCLUT", Icons.Plus) { importLut.launch(arrayOf("*/*")) }
                 }
             },
             onLongPress = { o ->
@@ -475,7 +475,7 @@ private fun CropPanel(model: EditorViewModel, ui: EditorUi, image: Bitmap?, rati
 @Composable
 private fun BorderPanel(model: EditorViewModel, look: Look) {
     val thumb = rememberThumb(model.thumbs, look.copy(frame = FrameStyle.NONE))
-    LazyRow(Modifier.height(92.dp), contentPadding = RowEdge, horizontalArrangement = RowGap) {
+    LazyRow(Modifier.height(102.dp), contentPadding = RowEdge, horizontalArrangement = RowGap) {
         item(key = "date") { FrameTile("Data", look.dateStamp, null, icon = Icons.Timer, code = null) { model.look { it.copy(dateStamp = !it.dateStamp) } } }
         items(FrameStyle.entries, key = { it.name }) { f ->
             val framed by produceState<Bitmap?>(null, thumb) {
@@ -493,9 +493,13 @@ private fun MarksPanel(model: EditorViewModel, edit: EditState, texts: Boolean, 
     var turning by rememberSaveable { mutableStateOf(false) }
     val mark = edit.marks.find { it.id == selected && it.kind.isText == texts }
     LaunchedEffect(texts) { if (edit.marks.none { it.id == selected && it.kind.isText == texts }) onSelect(null) }
-    if (mark == null) LazyRow(Modifier.height(if (texts) 40.dp else 92.dp), contentPadding = RowEdge, horizontalArrangement = RowGap) {
+    if (mark == null) LazyRow(Modifier.height(if (texts) 40.dp else 102.dp), contentPadding = RowEdge, horizontalArrangement = RowGap) {
         items(MarkKind.entries.filter { it.isText == texts }, key = { it.name }) { kind ->
-            val fresh = { Mark(UUID.randomUUID().toString(), kind, color = Marks.ink(kind), y = if (texts) 0.85f else 0.5f, size = if (texts) 0.045f else 0.08f) }
+            val fresh = {
+                val y = if (texts) 0.85f else 0.5f
+                val ink = if (texts && kind != MarkKind.LABEL) model.proof.value?.let { Marks.contrast(it.image, 0.5f, y) } else null
+                Mark(UUID.randomUUID().toString(), kind, color = ink ?: Marks.ink(kind), y = y, size = if (texts) 0.045f else 0.08f)
+            }
             if (texts) Pill(kind.label, false, icon = Icons.Plus) { writing = fresh() }
             else StampTile(model, kind) { fresh().let { model.mark(it); onSelect(it.id) } }
         }
@@ -518,7 +522,7 @@ private fun MarksPanel(model: EditorViewModel, edit: EditState, texts: Boolean, 
             }
             IconTap(Icons.Trash, "Apagar", size = 19.dp, tint = c.danger) { model.unmark(mark.id); onSelect(null) }
         }
-        SubTabs(listOf(false, true), turning, { if (it) "Giro" else "Tamanho" }, onSelect = { turning = it })
+        SubTabs(listOf(false, true), turning, { if (it) "Giro" else "Tamanho" }, onSelect = { turning = it }) { TextTab("Pronto", false) { onSelect(null) } }
         key(mark.id, turning) {
             if (turning) PrecisionRulerSlider(
                 "Giro", mark.angle.let { a -> ((a + 180) % 360 + 360) % 360 - 180 }, { v -> model.mark(mark.copy(angle = v), commit = false) }, model::settle, min = -180f, max = 180f, step = 1f,
@@ -546,8 +550,7 @@ private fun StampTile(model: EditorViewModel, kind: MarkKind, onClick: () -> Uni
     FrameTile(kind.label, false, null, onClick = onClick)
     Canvas(Modifier.size(68.dp)) {
         val size = if (kind == MarkKind.TAPE) 0.17f else if (kind == MarkKind.POSTMARK) 0.21f else if (kind == MarkKind.REC) 0.2f else 0.26f
-        val x = if (kind == MarkKind.POSTMARK) 0.34f else 0.5f
-        drawIntoCanvas { model.marks.draw(it.nativeCanvas, listOf(Mark("amostra", kind, color = Marks.ink(kind), x = x, size = size)), this.size.width, this.size.height, model.photoDate) }
+        drawIntoCanvas { model.marks.draw(it.nativeCanvas, listOf(Mark("amostra", kind, color = Marks.ink(kind), size = size)), this.size.width, this.size.height, model.photoDate) }
     }
 }
 
@@ -555,7 +558,7 @@ private fun StampTile(model: EditorViewModel, kind: MarkKind, onClick: () -> Uni
 private fun TextSheet(mark: Mark, onClose: () -> Unit, onDone: (String) -> Unit) = Sheet(onClose, mark.kind.label) {
     var text by remember { mutableStateOf(mark.text) }
     Column(Modifier.imePadding().padding(horizontal = 16.dp)) {
-        Input(text, { text = it.take(160) }, if (mark.kind == MarkKind.POSTMARK) "Lugar do carimbo" else "Escreva aqui", singleLine = false)
+        Input(text, { text = it.take(160) }, if (mark.kind == MarkKind.POSTMARK) "Lugar do carimbo" else "Escreva aqui", singleLine = false, focus = true)
         PrimaryButton("Colocar na foto", Modifier.padding(top = 14.dp).fillMaxWidth(), enabled = text.isNotBlank() || mark.text.isNotEmpty() || !mark.kind.isText) { onDone(text.trimEnd()); onClose() }
     }
 }

@@ -162,7 +162,7 @@ private fun MotionOptions(motion: Motion, enabled: Boolean, onSelect: (Motion) -
 private fun summary(model: EditorViewModel, ui: EditorUi, export: ExportUi, options: ExportOptions, moving: Boolean): String {
     val film = styleName(model, ui).uppercase()
     if (moving) return "$film · 4 S · 24 QPS · MP4"
-    val size = export.size?.let { (w, h) -> " · $w × $h" }.orEmpty()
+    val size = export.size?.let { (w, h) -> " · $w\u00A0×\u00A0$h" }.orEmpty()
     return film + size + " · ${options.format.name}" + export.bytes?.let { " · ~${weight(it)}" }.orEmpty()
 }
 

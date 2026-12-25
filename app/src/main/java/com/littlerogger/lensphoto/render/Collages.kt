@@ -24,6 +24,8 @@ class CollagePage(val width: Float, val height: Float, val cells: List<Cell>) {
 }
 
 object Collages {
+    private const val FINE = 32f
+
     /** [ratios] são largura/altura das fotos, na ordem. */
     fun plan(layout: CollageLayout, ratios: List<Float>): CollagePage {
         val n = ratios.size
@@ -98,9 +100,9 @@ object Collages {
             place(canvas, photo, cell.box)
             if (layout == CollageLayout.ALBUM) corners(canvas, cell.box)
             canvas.restore()
-            if (layout == CollageLayout.CONTACT) canvas.drawText("${i + 1}", cell.box.left + 1, cell.box.bottom + 5.4f, edge())
+            if (layout == CollageLayout.CONTACT) label(canvas, "${i + 1}", cell.box.left + 1, cell.box.bottom + 5.4f, edge())
         }
-        if (layout == CollageLayout.BOOTH) canvas.drawText("HALUVOX", page.width / 2, page.height - 4.4f, edge(0xFF8D877C.toInt()).apply { textAlign = Paint.Align.CENTER; letterSpacing = 0.3f })
+        if (layout == CollageLayout.BOOTH) label(canvas, "HALUVOX", page.width / 2, page.height - 4.4f, edge(0xFF8D877C.toInt()).apply { textAlign = Paint.Align.CENTER; letterSpacing = 0.3f })
         out.setHasAlpha(false)
         return out
     }
@@ -118,8 +120,17 @@ object Collages {
         canvas.restore()
     }
 
+    /** O Android arredonda a largura das letras muito pequenas: desenha grande e reduz. */
+    private fun label(canvas: Canvas, text: String, x: Float, y: Float, paint: Paint) {
+        canvas.save()
+        canvas.translate(x, y)
+        canvas.scale(1 / FINE, 1 / FINE)
+        canvas.drawText(text, 0f, 0f, paint)
+        canvas.restore()
+    }
+
     private fun edge(ink: Int = 0xFFE8963A.toInt()) = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = ink; textSize = 2.4f; typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD); letterSpacing = 0.08f; isSubpixelText = true
+        color = ink; textSize = 2.4f * FINE; typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD); letterSpacing = 0.08f; isSubpixelText = true
     }
 
     private fun strips(canvas: Canvas, page: CollagePage) {
@@ -129,7 +140,7 @@ object Collages {
                 var x = 1.5f
                 while (x < page.width - 1.5f) { canvas.drawRoundRect(x, y, x + 1.9f, y + 2.1f, 0.45f, 0.45f, hole); x += 4.74f }
             }
-            canvas.drawText("HALUVOX 400", page.width - 21f, row + 29.4f, edge())
+            label(canvas, "HALUVOX 400", page.width - 21f, row + 29.4f, edge())
         }
     }
 

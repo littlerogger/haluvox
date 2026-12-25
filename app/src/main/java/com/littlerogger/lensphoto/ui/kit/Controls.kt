@@ -53,6 +53,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
@@ -188,7 +191,7 @@ fun Hairline(modifier: Modifier = Modifier) = Box(modifier.fillMaxWidth().height
 @Composable
 fun FrameTile(
     title: String, selected: Boolean, thumb: AndroidBitmap?, modifier: Modifier = Modifier, icon: ImageVector? = null, code: String? = null,
-    favorite: Boolean = false, onLongClick: (() -> Unit)? = null, onClick: () -> Unit,
+    favorite: Boolean = false, description: String = title, onLongClick: (() -> Unit)? = null, onClick: () -> Unit,
 ) {
     val c = Tokens.colors
     val source = remember { MutableInteractionSource() }
@@ -197,7 +200,7 @@ fun FrameTile(
     Column(
         modifier.width(68.dp).graphicsLayer { scaleX = scale; scaleY = scale }
             .combinedClickable(source, null, role = Role.Button, onLongClick = onLongClick, onClick = onClick)
-            .semantics { this.selected = selected; contentDescription = title },
+            .semantics { this.selected = selected; contentDescription = description },
     ) {
         Box(
             Modifier.fillMaxWidth().height(68.dp).clip(Tokens.Radius.frame).background(c.elevated)
@@ -213,8 +216,8 @@ fun FrameTile(
             )
         }
         Text(
-            title.uppercase(), Modifier.fillMaxWidth().padding(top = 5.dp), style = Tokens.Type.micro.copy(fontSize = Tokens.Type.micro.fontSize * 0.86f, letterSpacing = Tokens.Type.micro.letterSpacing * 0.5f),
-            color = if (selected) c.text else c.secondary, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
+            title.uppercase(), Modifier.fillMaxWidth().padding(top = 5.dp), style = Tokens.Type.micro.copy(fontSize = Tokens.Type.micro.fontSize * 0.86f, lineHeight = Tokens.Type.micro.fontSize * 1.08f, letterSpacing = Tokens.Type.micro.letterSpacing * 0.2f),
+            color = if (selected) c.text else c.secondary, maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
         )
     }
 }
@@ -300,11 +303,13 @@ fun ViewfinderCorners(modifier: Modifier = Modifier, content: @Composable BoxSco
 @Composable
 fun Input(
     value: String, onChange: (String) -> Unit, placeholder: String, modifier: Modifier = Modifier,
-    icon: ImageVector? = null, singleLine: Boolean = true, action: ImeAction = ImeAction.Done, onAction: () -> Unit = {},
+    icon: ImageVector? = null, singleLine: Boolean = true, action: ImeAction = ImeAction.Done, focus: Boolean = false, onAction: () -> Unit = {},
 ) {
     val c = Tokens.colors
+    val focuser = remember { FocusRequester() }
+    if (focus) LaunchedEffect(Unit) { focuser.requestFocus() }
     BasicTextField(
-        value, onChange, modifier.fillMaxWidth(), textStyle = Tokens.Type.body.copy(color = c.text), singleLine = singleLine, maxLines = 4,
+        value, onChange, modifier.fillMaxWidth().focusRequester(focuser), textStyle = Tokens.Type.body.copy(color = c.text), singleLine = singleLine, maxLines = 4,
         cursorBrush = SolidColor(c.accent), keyboardOptions = KeyboardOptions(imeAction = if (singleLine) action else ImeAction.Default),
         keyboardActions = KeyboardActions { onAction(); defaultKeyboardAction(action) },
         decorationBox = { field ->

@@ -88,7 +88,7 @@ class Recommender(private val catalog: FilmCatalog) {
         }
         if (wish.film != null) score += if (matches(film, wish.film)) 4f else 0f
         val why = reason(bestScene, mood) ?: if (versatile >= 0) "Clássico versátil" else photoReason(photo, s)
-        return Scored(score, film.mono, film.brand, why, Suggestion(film.id, film.fullName, why, Look(lut = film.normal.lut, strength = film.defaultStrength)))
+        return Scored(score, film.mono, film.brand, why, Suggestion(film.id, film.shortName, why, Look(lut = film.normal.lut, strength = film.defaultStrength)))
     }
 
     private fun matches(film: Film, text: String): Boolean {
