@@ -1,0 +1,96 @@
+<header class="barra">
+  <p class="marca"><b>Haluvox</b> <span>/ 3 propostas de site</span></p>
+  <div class="segmento abas" role="tablist" aria-label="Propostas">
+    <button role="tab" id="aba1" aria-controls="p1" data-p="1">01<span class="nome">&nbsp;Folha de contato</span></button>
+    <button role="tab" id="aba2" aria-controls="p2" data-p="2">02<span class="nome">&nbsp;Bancada</span></button>
+    <button role="tab" id="aba3" aria-controls="p3" data-p="3">03<span class="nome">&nbsp;Manual técnico</span></button>
+  </div>
+  <div class="direita">
+    <div class="segmento largura" role="group" aria-label="Largura da prévia">
+      <button aria-pressed="true" data-largura="desktop">Desktop</button><button aria-pressed="false" data-largura="mobile">Mobile</button>
+    </div>
+    <button class="sobre" aria-expanded="false" aria-controls="gaveta">Sobre este conceito</button>
+  </div>
+</header>
+<div class="mesa"><main id="palco" tabindex="-1">
+
+<!-- ================= 01 · FOLHA DE CONTATO ================= -->
+<article class="proposta" id="p1" role="tabpanel" aria-labelledby="aba1" hidden>
+  <div class="pousada"><section class="ampliacao" role="dialog" aria-modal="true" aria-label="Quadro ampliado" hidden>
+    <div class="cima"><span class="mono conta"></span><button class="redondo fechar" aria-label="Voltar à folha"><svg class="icone"><use href="#i-Close"/></svg></button></div>
+    <div class="palete"><div class="foto" data-teste="Teste 3D · trocar por foto real"><canvas role="img"></canvas></div></div>
+    <div class="baixo"><button class="redondo antes" aria-label="Quadro anterior"><svg class="icone"><use href="#i-Back"/></svg></button><p class="mono dados" aria-live="polite" style="text-align:center"></p><button class="redondo depois" aria-label="Próximo quadro"><svg class="icone" style="rotate:180deg"><use href="#i-Back"/></svg></button></div>
+  </section></div>
+  <header class="topo"><b>Haluvox</b><a href="#p1-fim" data-ir>Baixar para Android</a></header>
+  <section class="abre"><h1>Toda foto guarda um negativo.</h1><p>Um laboratório de filme no celular. Escolha um quadro da folha e amplie.</p></section>
+  <section class="folha" aria-label="Folha de contato">
+    <p class="legenda mono"><output class="leitura1"></output><span class="so-mouse">Passe a lupa, clique para ampliar</span><span class="so-toque">Toque para ampliar</span></p>
+    <div class="tiras"></div>
+    <div class="lupa" aria-hidden="true"><canvas width="428" height="428"></canvas></div>
+  </section>
+  <section class="copias"><h2>Cinco cópias desta folha.</h2><div class="grade"></div></section>
+  <section class="bandeja" aria-label="A foto surgindo na bandeja">
+    <div class="fixo"><div class="bacia"><div class="cuba foto" data-teste="Teste 3D · trocar por foto real"><canvas role="img" aria-label="Uma foto aparecendo aos poucos no papel, sob luz vermelha"></canvas></div></div>
+      <div class="texto"><h2>As sombras<br>chegam primeiro.</h2><p><span class="relogio mono" aria-hidden="true"></span>No vídeo Bandeja, a sua foto aparece no revelador sob luz vermelha: 7 segundos em MP4, sem som.</p><label class="so-parado" hidden><span class="so-leitor">Tempo de revelação</span><input type="range" min="0" max="100" value="55"></label></div></div>
+  </section>
+  <section class="verso"><div class="carimbos"><div><h2>No verso da cópia.</h2><p class="corpo">Cada edição fica guardada como negativo. Dá para reabrir, trocar o filme e copiar de novo. As fotos não saem do celular.</p></div>
+    <div><p class="mao"></p><dl class="ficha"></dl></div></div></section>
+  <section class="fim" id="p1-fim"><h2>Revele a sua.</h2><div class="acoes"><a class="botao cheio" href="#" data-falta="o endereço da loja">Baixar para Android</a><span class="mono">Versão 3.2, Android 8.0 ou superior</span></div></section>
+  <footer class="rodape"></footer>
+</article>
+
+<!-- ================= 02 · BANCADA ================= -->
+<article class="proposta" id="p2" role="tabpanel" aria-labelledby="aba2" hidden>
+  <header class="topo"><b>Haluvox</b><a href="#p2-nove" data-ir>Comparar filmes</a><a href="#p2-vidro" data-ir>Vidro na lente</a><a href="#p2-mais" data-ir>Ferramentas</a><a class="botao curto" href="#p2-fim" data-ir>Baixar</a></header>
+  <section class="oficina" id="p2-topo">
+    <div class="titulo"><h1>Escolha o filme depois da foto.</h1><p>Arraste a agulha, troque o filme e gire a régua. A conta de cor é a mesma do aplicativo.</p></div>
+    <div class="vidraca"><div class="foto antes" data-teste="Teste 3D · trocar por foto real"><canvas role="img"></canvas></div><div class="foto depois"><canvas role="img"></canvas></div>
+      <span class="gravado antes-l">Original</span><span class="gravado depois-l"></span>
+      <div class="agulha" role="slider" tabindex="0" aria-label="Comparar original e revelada" aria-valuemin="0" aria-valuemax="100"></div></div>
+    <div class="painel">
+      <div class="cenas" role="group" aria-label="Fotos"></div>
+      <div class="filmes4" role="group" aria-label="Filmes"></div>
+      <div><div class="abinhas" role="tablist" aria-label="Ajustes"></div><div class="regua"></div></div>
+      <div class="acoes"><button class="botao curto tira5">Tira de teste</button><button class="botao curto voltar">Voltar ao filme</button></div>
+    </div>
+  </section>
+  <section class="secao2" id="p2-nove"><div class="cab"><div><h2>Um quadro, nove filmes.</h2><p>No aplicativo a comparação é assim, lado a lado. Toque em um filme para levá-lo à bancada.</p></div><div class="segmento" role="group" aria-label="Quantos filmes"><button data-n="4" aria-pressed="false">4</button><button data-n="9" aria-pressed="true">9</button></div></div><div class="nove"></div></section>
+  <section class="secao2" id="p2-vidro"><div class="cab"><div><h2>Um vidro colorido na frente do preto e branco.</h2><p>A cor do vidro decide o que clareia e o que escurece. Escolha um e olhe para o céu e para a parede.</p></div></div>
+    <div class="otica"><div class="foto" data-teste="Teste 3D · trocar por foto real"><canvas role="img"></canvas></div><div class="discos" role="group" aria-label="Vidros"></div><p class="efeito" aria-live="polite"></p></div></section>
+  <section class="secao2" id="p2-mais"><div class="cab"><h2>Nas outras gavetas.</h2></div><ul class="gavetas"></ul></section>
+  <section class="leva" id="p2-fim"><div><h2>Leve a bancada no bolso.</h2></div><div class="acoes"><a class="botao cheio" href="#" data-falta="o endereço da loja">Baixar para Android</a><span class="mono">Versão 3.2, Android 8.0 ou superior</span></div></section>
+  <footer class="rodape"></footer>
+</article>
+
+<!-- ================= 03 · MANUAL TÉCNICO ================= -->
+<article class="proposta" id="p3" role="tabpanel" aria-labelledby="aba3" hidden>
+  <div class="corpo3">
+    <nav class="lombada" aria-label="Índice"><b>Haluvox</b><a href="#m0" data-ir>00 Capa</a><a href="#m1" data-ir>01 Emulsões</a><a href="#m2" data-ir>02 Controles</a><a href="#m3" data-ir>03 Exportação</a><a href="#m4" data-ir>04 Notas técnicas</a><button class="tema" aria-pressed="false"><i></i><span>Papel claro</span></button></nav>
+    <div class="folhas">
+      <section class="capa" id="m0">
+        <div class="fala"><div style="display:grid;gap:20px"><h1>Filme por filme, número por número.</h1><p>Manual do Haluvox: as emulsões, as réguas do editor, os formatos de saída e o caminho que a luz faz até virar cópia.</p></div>
+          <div style="display:grid;gap:20px;justify-items:start"><a class="botao cheio" href="#" data-falta="o endereço da loja">Baixar para Android</a><dl class="selo" style="width:100%"><div><dt>Versão</dt><dd>3.2</dd></div><div><dt>Sistema</dt><dd>Android 8.0 ou superior</dd></div><div><dt>Filmes e estilos</dt><dd>209, em 376 revelações</dd></div><div><dt>Câmeras prontas</dt><dd>24</dd></div></dl></div></div>
+        <div class="objetiva"><div class="anel" role="slider" tabindex="0" aria-label="Anel de emulsões" aria-valuemin="1"><svg viewBox="0 0 600 600" aria-hidden="true"></svg><div class="foto" data-teste="Teste 3D"><canvas></canvas></div></div>
+          <div class="leitura"><button class="redondo antes" aria-label="Emulsão anterior"><svg class="icone"><use href="#i-Back"/></svg></button><p aria-live="polite"><b></b><span class="mono"></span></p><button class="redondo depois" aria-label="Próxima emulsão"><svg class="icone" style="rotate:180deg"><use href="#i-Back"/></svg></button></div></div>
+      </section>
+      <section class="capitulo" id="m1"><header><span class="mono">01</span><h2>Emulsões</h2><p>As 105 com nome próprio: 101 filmes de marca e 4 cópias de cinema. Os outros 104 estilos ficam em Laboratório. Contraste 0 e saturação 100 são a foto original.</p></header>
+        <div class="filtros" role="group" aria-label="Filtrar emulsões"></div>
+        <div class="emulsoes"><div class="lista3"><table class="tabela"><thead></thead><tbody></tbody></table><button class="mais"></button></div>
+          <aside class="amostra" aria-label="Amostra da emulsão escolhida"><div class="preso"><div class="foto" data-teste="Teste 3D · trocar por foto real"><canvas role="img"></canvas></div><div class="ficha3"><h3></h3><p class="mono"></p><div class="trocas" role="group" aria-label="Foto da amostra"></div><p class="uso"></p><div class="curva"></div></div></div></aside></div>
+      </section>
+      <section class="capitulo" id="m2"><header><span class="mono">02</span><h2>Controles</h2><p>A tela do editor, com o que cada parte faz. A maquete funciona: troque de aba, de filme e gire a régua.</p></header>
+        <div class="painel3"><div class="maquete"><div class="aparelho"><div class="tela"></div></div></div><ol class="legendas"></ol></div><ul class="faixa3" aria-label="Alcance de cada régua"></ul></section>
+      <section class="capitulo" id="m3"><header><span class="mono">03</span><h2>Exportação</h2><p>O tamanho original é mantido até 8192 px no lado maior. No desenho, os três tamanhos estão na mesma escala.</p></header>
+        <div class="saida"><div class="desenho"></div><table><tbody>
+          <tr><th scope="row">Formato</th><td>JPG, PNG ou WEBP</td></tr><tr><th scope="row">Qualidade</th><td>60 a 100%, começa em 95%</td></tr><tr><th scope="row">Tamanho</th><td>Original, 2K (2048 px) ou Web (1280 px)</td></tr><tr><th scope="row">Dados da câmera</th><td>Mantidos, sem a localização</td></tr><tr><th scope="row">Vídeo</th><td>Sutil 4 s, Caseiro 4 s ou Bandeja 7 s. MP4, 24 quadros por segundo, sem som</td></tr><tr><th scope="row">Cópia de segurança</th><td>Envelope de negativos em .zip, com originais, ajustes, receitas e filtros</td></tr></tbody></table></div></section>
+      <section class="capitulo" id="m4"><header><span class="mono">04</span><h2>Notas técnicas</h2><p>O aplicativo segue a ordem física da luz. É por isso que mudar a exposição muda também o que o filme faz com a cor.</p></header>
+        <ol class="caminho"><li><span class="mono">A</span><h3>Lente</h3><p>Vidro colorido, aberração e vinheta.</p></li><li><span class="mono">B</span><h3>Exposição</h3><p>Luz, temperatura, realces e sombras, queimar e segurar.</p></li><li><span class="mono">C</span><h3>Filme</h3><p>Halação, brilho difuso e a cor da emulsão.</p></li><li><span class="mono">D</span><h3>Cópia</h3><p>Desbotado, vazamentos de luz, grão, poeira e papel.</p></li></ol>
+        <div class="notas"><div><h3>Privacidade</h3><p>As fotos não saem do celular. A internet só serve para o aplicativo se atualizar.</p></div><div><h3>Prévia e cópia final</h3><p>Com a régua em movimento, a prévia tem 900 px. Ao soltar, 1600 px. A exportação usa a resolução original.</p></div><div><h3>Negativos</h3><p>Toda edição guarda o original e os ajustes. A mesma edição sempre dá a mesma foto, até no desenho do grão.</p></div></div></section>
+      <section class="pedido"><h2>Pronto para o primeiro rolo.</h2><div class="acoes"><a class="botao cheio" href="#" data-falta="o endereço da loja">Baixar para Android</a><span class="mono">Versão 3.2</span></div></section>
+      <footer class="rodape" style="border-top:0"></footer>
+    </div>
+  </div>
+</article>
+<div class="aviso" role="status"></div>
+</main><p class="medida">390 px</p></div>
+<aside class="gaveta" id="gaveta" aria-label="Sobre este conceito"></aside>
