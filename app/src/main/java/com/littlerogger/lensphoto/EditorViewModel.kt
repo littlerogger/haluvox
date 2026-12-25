@@ -8,14 +8,18 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import com.littlerogger.lensphoto.data.Exporter
+import com.littlerogger.lensphoto.data.Gallery
 import com.littlerogger.lensphoto.data.Library
 import com.littlerogger.lensphoto.data.LibraryState
 import com.littlerogger.lensphoto.data.Recipe
+import com.littlerogger.lensphoto.lut.Lut
 import com.littlerogger.lensphoto.lut.StyleTransfer
 import com.littlerogger.lensphoto.model.CameraPreset
+import com.littlerogger.lensphoto.model.Crop
 import com.littlerogger.lensphoto.model.EditState
 import com.littlerogger.lensphoto.model.Film
 import com.littlerogger.lensphoto.model.FilmCatalog
+import com.littlerogger.lensphoto.model.FrameStyle
 import com.littlerogger.lensphoto.model.Geometry
 import com.littlerogger.lensphoto.model.Look
 import com.littlerogger.lensphoto.model.Mood
@@ -42,6 +46,8 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.io.File
@@ -67,9 +73,32 @@ data class EditorUi(
     val saved: Boolean = true,
 )
 
+/** Proporção da foto na câmera, sempre lado maior / lado menor. */
+enum class ShotRatio(val label: String, val value: Float) {
+    FOUR_THREE("4:3", 4 / 3f), THREE_TWO("3:2", 3 / 2f), WIDE("16:9", 16 / 9f), SQUARE("1:1", 1f);
+
+    fun crop(photoRatio: Float) = Crop.centered(if (photoRatio < 1) 1 / value else value, photoRatio)
+}
+
+/** Foto recém-tirada: o original sem filme e a edição aplicada, para poder mudar tudo depois. */
+data class Shot(val raw: File, val edit: EditState, val thumb: Bitmap?)
+
+data class CameraUi(
+    val style: Look = Look(),
+    val ratio: ShotRatio = ShotRatio.FOUR_THREE,
+    /** Moldura e data da receita também entram na foto. */
+    val extras: Boolean = true,
+    val lastShot: Shot? = null,
+    val developing: Int = 0,
+    val suggestions: List<Suggestion> = emptyList(),
+    val scenes: List<Scene> = emptyList(),
+    val analyzing: Boolean = false,
+)
+
 class EditorViewModel(app: Application, private val saved: SavedStateHandle) : AndroidViewModel(app) {
     private val renderer = GlRenderer()
     private val library = Library(app)
+    private val shots = File(app.cacheDir, "shots")
     private val exporter = Exporter(app, renderer)
     private val detector = SceneDetector()
     private val recommender by lazy { Recommender(library.catalog) }
@@ -91,13 +120,17 @@ class EditorViewModel(app: Application, private val saved: SavedStateHandle) : A
     private var analysis: Job? = null
 
     private val thumbs = LruCache<Look, Bitmap>(160)
+    private val thumbLock = Mutex()
     @Volatile private var thumbSource: Source? = null
+
+    val camera = MutableStateFlow(CameraUi())
 
     init {
         viewModelScope.launch(Dispatchers.IO) {
             val state = library.load()
             library.catalog // aquece fora da thread principal
             _ui.update { it.copy(library = state) }
+            camera.update { it.copy(style = library.cameraStyle) }
         }
         viewModelScope.launch(Dispatchers.Default) { renderLoop() }
         restore()
@@ -123,7 +156,7 @@ class EditorViewModel(app: Application, private val saved: SavedStateHandle) : A
         task("Abrindo foto…") { load(file, edit) }
     }
 
-    private suspend fun load(file: File, edit: EditState) {
+    private suspend fun load(file: File, edit: EditState, alreadySaved: Boolean = edit == EditState()) {
         val bitmap = withContext(Dispatchers.IO) { Photos.decode(file, PREVIEW_SIZE) }
         photoDate = withContext(Dispatchers.IO) { Exporter.photoDate(file) }
         undo.clear(); redo.clear()
@@ -132,8 +165,9 @@ class EditorViewModel(app: Application, private val saved: SavedStateHandle) : A
         preview.value = null
         original.value = null
         saved["photo"] = file.path
+        saved["edit"] = edit.toJson().toString()
         _ui.update {
-            EditorUi(photo = file, edit = edit, library = it.library, busy = it.busy, thumbVersion = it.thumbVersion, analyzing = true, saved = edit == EditState())
+            EditorUi(photo = file, edit = edit, library = it.library, busy = it.busy, thumbVersion = it.thumbVersion, analyzing = true, saved = alreadySaved)
         }
         proxy.value = bitmap
         analyze(bitmap)
@@ -185,7 +219,7 @@ class EditorViewModel(app: Application, private val saved: SavedStateHandle) : A
             }
     }
 
-    private suspend fun refreshThumbs(bitmap: Bitmap) {
+    private suspend fun refreshThumbs(bitmap: Bitmap) = thumbLock.withLock {
         val side = minOf(bitmap.width, bitmap.height)
         val square = Bitmap.createBitmap(bitmap, (bitmap.width - side) / 2, (bitmap.height - side) / 3, side, side)
         val old = thumbSource
@@ -388,6 +422,74 @@ class EditorViewModel(app: Application, private val saved: SavedStateHandle) : A
         val state = _ui.value
         onReady(exporter.shareable(state.photo ?: return@task, state.edit, library.lut(state.edit.look.lut)))
     }
+
+    // endregion
+
+    // region Câmera ao vivo
+
+    fun cameraStyle(style: Look) {
+        camera.update { it.copy(style = style) }
+        library.cameraStyle = style
+    }
+
+    fun camera(change: (CameraUi) -> CameraUi) = camera.update(change)
+
+    suspend fun lut(look: Look): Lut? = withContext(Dispatchers.IO) { library.lut(look.lut) }
+
+    /** Miniaturas dos filmes com a cena que está na frente da câmera. */
+    suspend fun cameraThumbs(frame: Bitmap) = withContext(Dispatchers.Default) {
+        if (_ui.value.photo == null) refreshThumbs(frame)
+    }
+
+    /** Reconhece a cena à frente e sugere filmes; o primeiro já é aplicado. */
+    fun suggestForCamera(frame: Bitmap) {
+        if (camera.value.analyzing) return
+        camera.update { it.copy(analyzing = true) }
+        viewModelScope.launch(Dispatchers.Default) {
+            try {
+                val stats = PhotoStats.of(Photos.pixels(frame.shrinkTo(128)))
+                val found = detector.detect(frame)
+                val suggestions = recommender.suggest(stats, found)
+                camera.update { it.copy(suggestions = suggestions, scenes = (stats.scenes().keys + found.keys).toList()) }
+                suggestions.firstOrNull { catalog.byId(it.id) != null }?.let { cameraStyle(it.look) }
+            } finally {
+                camera.update { it.copy(analyzing = false) }
+            }
+        }
+    }
+
+    fun newShotFile(): File = File(shots.apply { mkdirs() }, "shot_${System.currentTimeMillis()}.jpg")
+
+    /** Revela e guarda na galeria sem travar a câmera: dá para continuar fotografando. */
+    fun develop(raw: File, taken: CameraUi) {
+        camera.update { it.copy(developing = it.developing + 1) }
+        viewModelScope.launch {
+            try {
+                val style = if (taken.extras) taken.style else taken.style.copy(frame = FrameStyle.NONE, dateStamp = false)
+                val crop = withContext(Dispatchers.IO) { taken.ratio.crop(Photos.ratio(raw)) }
+                val edit = EditState(style, Geometry(crop = crop), style)
+                val uri = exporter.saveToGallery(raw, edit, lut(style))
+                val thumb = Gallery(getApplication()).thumb(uri)
+                camera.update { it.copy(lastShot = Shot(raw, edit, thumb)) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                report(e, "Não foi possível revelar a foto")
+            } finally {
+                camera.update { it.copy(developing = it.developing - 1) }
+                discardOldShots()
+            }
+        }
+    }
+
+    /** Só o original da última foto é mantido; as anteriores já estão na galeria. */
+    private fun discardOldShots() {
+        if (camera.value.developing > 0) return
+        val keep = setOf(camera.value.lastShot?.raw, _ui.value.photo)
+        shots.listFiles()?.filter { it !in keep }?.forEach { it.delete() }
+    }
+
+    fun openShot(shot: Shot) = task("Abrindo foto…") { load(shot.raw, shot.edit, alreadySaved = true) }
 
     // endregion
 

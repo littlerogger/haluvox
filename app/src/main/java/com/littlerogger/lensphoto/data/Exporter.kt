@@ -18,6 +18,8 @@ import com.littlerogger.lensphoto.render.GlRenderer
 import com.littlerogger.lensphoto.render.Photos
 import com.littlerogger.lensphoto.render.Source
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.IOException
@@ -65,7 +67,7 @@ class Exporter(private val context: Context, private val renderer: GlRenderer) {
         base.recycle()
         val framed = Frames.apply(rendered, edit.look, photoDate(photo))
         if (framed !== rendered) rendered.recycle()
-        val name = "LensPhoto_" + LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss"))
+        val name = "LensPhoto_" + LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss_SSS"))
         val dir = File(context.cacheDir, "shared").apply { mkdirs() }
         dir.listFiles()?.filter { it.name.startsWith("LensPhoto_") }?.forEach { it.delete() }
         val out = File(dir, "$name.jpg")
@@ -77,7 +79,12 @@ class Exporter(private val context: Context, private val renderer: GlRenderer) {
         return out
     }
 
-    suspend fun saveToGallery(photo: File, edit: EditState, lut: Lut?): Uri = withContext(Dispatchers.IO) {
+    /** Uma exportação por vez: elas dividem a pasta temporária e a memória de uma foto inteira. */
+    private val turn = Mutex()
+
+    suspend fun saveToGallery(photo: File, edit: EditState, lut: Lut?): Uri = turn.withLock { store(photo, edit, lut) }
+
+    private suspend fun store(photo: File, edit: EditState, lut: Lut?): Uri = withContext(Dispatchers.IO) {
         val file = export(photo, edit, lut)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             val resolver = context.contentResolver
@@ -105,8 +112,9 @@ class Exporter(private val context: Context, private val renderer: GlRenderer) {
         }
     }
 
-    suspend fun shareable(photo: File, edit: EditState, lut: Lut?): Uri =
+    suspend fun shareable(photo: File, edit: EditState, lut: Lut?): Uri = turn.withLock {
         FileProvider.getUriForFile(context, "${context.packageName}.files", export(photo, edit, lut))
+    }
 
     /** Copia data e câmera. A localização fica de fora de propósito, por privacidade. */
     private fun copyExif(from: File, to: File) {

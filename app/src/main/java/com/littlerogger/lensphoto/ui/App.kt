@@ -13,7 +13,11 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
@@ -25,6 +29,8 @@ import kotlinx.coroutines.flow.mapNotNull
 @Composable
 fun App(model: EditorViewModel) {
     val ui by model.ui.collectAsStateWithLifecycle()
+    var camera by rememberSaveable { mutableStateOf(false) }
+    val screens = rememberSaveableStateHolder()
     val snackbar = remember { SnackbarHostState() }
     LaunchedEffect(Unit) {
         model.ui.mapNotNull { it.message }.collect {
@@ -33,7 +39,12 @@ fun App(model: EditorViewModel) {
         }
     }
     Box(Modifier.fillMaxSize().background(Ink)) {
-        if (ui.photo == null) HomeScreen(model) else EditorScreen(model, ui)
+        when {
+            ui.photo != null -> EditorScreen(model, ui)
+            camera -> CameraScreen(model, ui) { camera = false }
+            // Guarda a posição da galeria enquanto a pessoa edita ou fotografa.
+            else -> screens.SaveableStateProvider("home") { HomeScreen(model) { camera = true } }
+        }
         ui.busy?.let { label ->
             Box(
                 Modifier.fillMaxSize().background(Ink.copy(alpha = 0.72f)).pointerInput(Unit) {

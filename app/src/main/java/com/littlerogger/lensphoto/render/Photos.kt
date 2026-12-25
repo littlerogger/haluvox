@@ -37,6 +37,15 @@ object Photos {
         return oriented
     }
 
+    /** Largura / altura da foto em pé, sem decodificá-la. */
+    fun ratio(file: File): Float {
+        val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeFile(file.path, options)
+        if (options.outWidth <= 0) throw IOException("Formato de imagem não suportado")
+        val ratio = options.outWidth / options.outHeight.toFloat()
+        return if (orientation(file) >= ExifInterface.ORIENTATION_TRANSPOSE) 1 / ratio else ratio
+    }
+
     private fun orientation(file: File): Int = try {
         ExifInterface(file.path).getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL)
     } catch (_: IOException) {

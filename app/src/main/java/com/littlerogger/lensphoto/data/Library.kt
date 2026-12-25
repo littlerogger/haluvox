@@ -39,6 +39,11 @@ class Library(private val context: Context) {
         FilmCatalog.parse(context.assets.open("films.json").bufferedReader().use { it.readText() })
     }
 
+    /** Último filme usado na câmera ao vivo. */
+    var cameraStyle: Look
+        get() = prefs.getString("camera", null)?.let { Look.fromJson(JSONObject(it)) } ?: Look()
+        set(value) = prefs.edit().putString("camera", value.toJson().toString()).apply()
+
     fun load(): LibraryState {
         val recipes = array("recipes") { Recipe(it.getString("id"), it.getString("name"), Look.fromJson(it.getJSONObject("look"))) }
         val films = array("luts") { customFilm(it.getString("id"), it.getString("name"), it.getBoolean("mono")) }

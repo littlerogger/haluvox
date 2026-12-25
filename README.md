@@ -4,6 +4,9 @@ Editor de fotos para Android com simulação de filmes analógicos (Kodak, Fujif
 
 ## O que faz
 
+- **Câmera ao vivo:** o filme aparece na tela antes do disparo. Tem foco e claridade por toque, zoom, flash, temporizador, grade, proporções e sugestão de filme para a cena. A última foto pode ser reaberta com o filme ainda editável.
+- **Galeria na tela inicial:** fotos do aparelho por álbum, em tela cheia, a um toque do editor.
+- **Tela cheia no editor:** toque na foto; segure para ver o original, dois toques para aproximar.
 - **Filmes:** 209 filmes e estilos em 376 revelações (puxado −1, normal, +1, +2…), com intensidade, busca e favoritos.
 - **Câmeras:** 24 receitas prontas (descartável 90s, instantânea 70s, Lomo, Super 8, Cine Noite 800T, digicam 2003…).
 - **Para você:** detecta a cena (retrato, praia, comida, noite…), mede luz e cor e sugere filmes. Aceita pedidos escritos, como "praia anos 70", e climas por botão.
@@ -30,14 +33,15 @@ Sem `keystore.properties` na raiz (`storeFile`, `storePassword`, `keyAlias`, `ke
 | Pasta | Conteúdo |
 |---|---|
 | `model/` | Aparência (`Look`), catálogo de filmes, receitas de câmera |
-| `render/` | Shader e renderizador OpenGL ES 3.0, molduras, geometria |
+| `render/` | Shader e renderizadores OpenGL ES 3.0 (fotos e câmera ao vivo), molduras, geometria |
+| `camera/` | Sessão do CameraX: foco, zoom, disparo |
 | `lut/` | Cubos de cor, importação, cópia de estilo |
 | `smart/` | Análise da foto, detecção de cena, recomendações |
-| `data/` | Biblioteca pessoal e exportação |
+| `data/` | Biblioteca pessoal, galeria do aparelho e exportação |
 | `ui/` | Telas em Jetpack Compose |
 | `tools/build_luts.py` | Gera os LUTs do app a partir das coleções originais |
 
-Preview, miniaturas e foto final usam o mesmo shader. Fotos grandes são processadas em blocos de até 2048 px.
+Câmera ao vivo, preview, miniaturas e foto final usam o mesmo shader. A resolução da câmera ao vivo diminui sozinha em aparelhos lentos; a foto final não. Fotos grandes são processadas em blocos de até 2048 px.
 
 Para criar uma câmera nova, acrescente uma entrada em `model/Cameras.kt`.
 
