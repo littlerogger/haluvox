@@ -1,0 +1,64 @@
+# Publica a versão que está em app/build.gradle.kts, se ela ainda não foi publicada. É daqui que o app se atualiza.
+# Precisa de dois segredos no repositório: HALUVOX_CHAVE (o arquivo .jks em base64) e HALUVOX_SENHA.
+name: Publicar versão
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: publicar
+  cancel-in-progress: false
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Ver se é versão nova
+        id: versao
+        run: |
+          v=$(sed -n 's/.*versionName = "\(.*\)".*/\1/p' app/build.gradle.kts)
+          echo "versao=$v" >> "$GITHUB_OUTPUT"
+          if gh api "repos/$GITHUB_REPOSITORY/releases/tags/v$v" --silent 2>/dev/null; then
+            echo "A versão $v já foi publicada."; echo "nova=nao" >> "$GITHUB_OUTPUT"
+          else
+            echo "nova=sim" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.versao.outputs.nova == 'sim'
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Testar
+        if: steps.versao.outputs.nova == 'sim'
+        run: ./gradlew :app:testGithubDebugUnitTest
+      - name: Montar com a chave do Haluvox
+        if: steps.versao.outputs.nova == 'sim'
+        env:
+          CHAVE: ${{ secrets.HALUVOX_CHAVE }}
+          SENHA: ${{ secrets.HALUVOX_SENHA }}
+        run: |
+          if [ -z "$CHAVE" ] || [ -z "$SENHA" ]; then
+            echo "::error::Faltam os segredos HALUVOX_CHAVE e HALUVOX_SENHA. Sem a mesma chave, o celular recusa a atualização."; exit 1
+          fi
+          echo "$CHAVE" | base64 -d > "$RUNNER_TEMP/haluvox.jks"
+          printf 'storeFile=%s\nstorePassword=%s\nkeyAlias=haluvox\nkeyPassword=%s\n' "$RUNNER_TEMP/haluvox.jks" "$SENHA" "$SENHA" > keystore.properties
+          ./gradlew :app:assembleGithubRelease
+          rm -f keystore.properties "$RUNNER_TEMP/haluvox.jks"
+      - name: Publicar
+        if: steps.versao.outputs.nova == 'sim'
+        env:
+          V: ${{ steps.versao.outputs.versao }}
+        run: |
+          mkdir saida
+          for abi in arm64-v8a armeabi-v7a x86_64; do
+            cp "app/build/outputs/apk/github/release/app-github-$abi-release.apk" "saida/Haluvox-$V-$abi.apk"
+          done
+          gh release create "v$V" saida/*.apk --title "Haluvox $V" --notes-file novidades.md --target "$GITHUB_SHA"

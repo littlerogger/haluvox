@@ -14,7 +14,7 @@ ICONS = {
     "Compare": "columns-2", "Collage": "layout-grid", "Curve": "spline", "Drops": "droplets", "Mix": "blend", "Sun": "sun-medium",
     "Wand": "wand-sparkles", "Reset": "rotate-ccw", "Shuffle": "shuffle", "Copy": "copy", "Texture": "circle-dot", "Square": "square",
     "Play": "play", "Mic": "mic", "MicOff": "mic-off", "Save": "bookmark", "Grid4": "grid-2x2", "Brush": "brush", "Layers": "layers",
-    "Select": "square-check", "Move": "move", "Pack": "archive", "Unpack": "archive-restore",
+    "Select": "square-check", "Move": "move", "Pack": "archive", "Download": "download", "Unpack": "archive-restore",
 }
 
 
@@ -72,7 +72,7 @@ def main(folder, out):
     heart = path(ET.parse(Path(folder) / "heart.svg").getroot()[0])
     lines.append(f'    val HeartFull = icon("HeartFull", "{heart}", fill = true)')
     Path(out).write_text(
-        "package com.littlerogger.lensphoto.ui.kit\n\n"
+        "package com.littlerogger.haluvox.ui.kit\n\n"
         "import androidx.compose.ui.graphics.Color\nimport androidx.compose.ui.graphics.SolidColor\n"
         "import androidx.compose.ui.graphics.StrokeCap\nimport androidx.compose.ui.graphics.StrokeJoin\n"
         "import androidx.compose.ui.graphics.vector.ImageVector\nimport androidx.compose.ui.graphics.vector.addPathNodes\n"

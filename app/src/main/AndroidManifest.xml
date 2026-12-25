@@ -16,9 +16,6 @@
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" />
 
-    <!-- O app é 100% offline: as fotos nunca saem do aparelho. O ML Kit pede rede só para telemetria. -->
-    <uses-permission android:name="android.permission.INTERNET" tools:node="remove" />
-
     <application
         android:name=".Haluvox"
         android:allowBackup="true"
@@ -56,7 +53,7 @@
                 android:resource="@xml/file_paths" />
         </provider>
 
-        <!-- Sem o backend de telemetria do Google: sem ele, nada tenta usar a rede que o app não tem. -->
+        <!-- Sem o backend de telemetria do Google: sem ele, nada sobre o uso do app sai do celular. -->
         <service
             android:name="com.google.android.datatransport.runtime.backends.TransportBackendDiscovery"
             android:exported="false">

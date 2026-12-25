@@ -1,6 +1,6 @@
 # Haluvox
 
-Câmera e editor de fotos para Android com simulação de filmes analógicos (Kodak, Fujifilm, Polaroid, Ilford, Agfa, Rollei, Lomography), câmeras antigas e sugestões automáticas. Funciona sem internet: as fotos não saem do celular.
+Câmera e editor de fotos para Android com simulação de filmes analógicos (Kodak, Fujifilm, Polaroid, Ilford, Agfa, Rollei, Lomography), câmeras antigas e sugestões automáticas. As fotos não saem do celular: a internet só é usada para o app se atualizar.
 
 ## O que faz
 
@@ -35,12 +35,23 @@ Câmera e editor de fotos para Android com simulação de filmes analógicos (Ko
 Precisa do JDK 17+ e do Android SDK 36.
 
 ```
-./gradlew :app:assembleRelease        # APKs em app/build/outputs/apk/release
-./gradlew :app:testDebugUnitTest      # testes no computador
-./gradlew :app:connectedDebugAndroidTest   # testes de GPU e do que é guardado, com aparelho ou emulador
+./gradlew :app:assembleGithubRelease        # APKs em app/build/outputs/apk/github/release
+./gradlew :app:bundlePlayRelease            # pacote da Play Store em app/build/outputs/bundle/playRelease
+./gradlew :app:testGithubDebugUnitTest      # testes no computador
+./gradlew :app:connectedGithubDebugAndroidTest   # testes de GPU e do que é guardado, com aparelho ou emulador
 ```
 
-Sem `keystore.properties` na raiz (`storeFile`, `storePassword`, `keyAlias`, `keyPassword`), o APK é assinado com a chave de depuração: instala no celular, mas não serve para a Play Store.
+Há duas edições com o mesmo código: `github`, que procura e instala as próprias atualizações, e `play`, sem atualizador e sem acesso à internet, porque na Play Store quem atualiza é a loja.
+
+Sem `keystore.properties` na raiz (`storeFile`, `storePassword`, `keyAlias`, `keyPassword`), o APK é assinado com a chave de depuração e não serve para atualizar o app publicado.
+
+## Lançar uma versão
+
+1. Em `app/build.gradle.kts`, aumente `versionCode` e `versionName`.
+2. Escreva as novidades em `novidades.md`; a primeira linha aparece no convite dentro do app.
+3. Envie para a `main`. O GitHub testa, assina e publica em *Releases*, e os celulares recebem a atualização de lá.
+
+A assinatura usa os segredos `HALUVOX_CHAVE` e `HALUVOX_SENHA` do repositório. Se a chave se perder, os celulares não aceitam mais atualizações.
 
 ## Organização
 
@@ -55,8 +66,6 @@ Sem `keystore.properties` na raiz (`storeFile`, `storePassword`, `keyAlias`, `ke
 | `ui/` | Telas em Jetpack Compose |
 | `ui/DesignTokens.kt`, `ui/kit/` | Cores, letras e medidas; régua de precisão, botões, folhas e ícones |
 | `tools/` | Geradores dos LUTs, do corpo dos filmes e dos ícones |
-
-O nome do pacote continua `com.littlerogger.lensphoto`, para atualizar por cima das versões anteriores.
 
 Câmera ao vivo, prévia, miniaturas, vídeo e foto final usam o mesmo shader. Mistura, curvas e cores viram um único cubo, então não pesam na câmera. Enquanto a régua se move, a prévia é feita em 900 px, só com o valor mais recente; ao soltar, em 1600 px. A exportação usa a resolução original, em blocos de até 2048 px.
 

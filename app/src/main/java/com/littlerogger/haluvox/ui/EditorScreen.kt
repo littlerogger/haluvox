@@ -1,0 +1,285 @@
+package com.littlerogger.haluvox.ui
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.littlerogger.haluvox.EditorUi
+import com.littlerogger.haluvox.EditorViewModel
+import com.littlerogger.haluvox.Person
+import com.littlerogger.haluvox.Proof
+import com.littlerogger.haluvox.Stage
+import com.littlerogger.haluvox.model.BackdropMode
+import com.littlerogger.haluvox.model.EditState
+import com.littlerogger.haluvox.model.FilmCatalog
+import com.littlerogger.haluvox.ui.kit.ActionRow
+import com.littlerogger.haluvox.ui.kit.Dot
+import com.littlerogger.haluvox.ui.kit.Hairline
+import com.littlerogger.haluvox.ui.kit.IconTap
+import com.littlerogger.haluvox.ui.kit.Icons
+import com.littlerogger.haluvox.ui.kit.PrimaryButton
+import com.littlerogger.haluvox.ui.kit.ProgressLine
+import com.littlerogger.haluvox.ui.kit.Sheet
+import com.littlerogger.haluvox.ui.kit.rememberHaptics
+import kotlinx.coroutines.delay
+
+enum class Tab(val label: String, val icon: ImageVector) {
+    FILMS("Filmes", Icons.Film), ADJUST("Ajustes", Icons.Sliders), TEXTURE("Textura", Icons.Texture), FRAME("Quadro", Icons.Crop), RETOUCH("Retoque", Icons.Brush),
+}
+
+enum class FrameTab(val label: String) { CROP("Cortar"), BORDER("Moldura"), TEXT("Texto"), STAMPS("Carimbos") }
+enum class RetouchTab(val label: String) { ERASE("Apagar"), LIGHT("Luz"), BACKDROP("Fundo") }
+
+/** Lâmpada do ampliador: [size] em fração do lado maior; segurar clareia, queimar escurece. */
+data class Lamp(val dodge: Boolean = false, val size: Float = 0.12f)
+
+/** Nome do visual atual, para a barra de cima e legendas. */
+@Composable
+internal fun styleName(model: EditorViewModel, ui: EditorUi): String =
+    remember(ui.edit.look, ui.edit.style, ui.library) { model.nameOf(ui.edit) }
+
+@Composable
+fun EditorScreen(model: EditorViewModel, ui: EditorUi, onExport: () -> Unit, onBack: () -> Unit) {
+    val live by model.proof.collectAsStateWithLifecycle()
+    var last by remember { mutableStateOf<Proof?>(null) }
+    LaunchedEffect(live) { if (live != null) last = live }
+    val proof = live ?: last
+    val original by model.original.collectAsStateWithLifecycle()
+    var tab by rememberSaveable { mutableStateOf(Tab.FILMS) }
+    var frameTab by rememberSaveable { mutableStateOf(FrameTab.CROP) }
+    var retouchTab by rememberSaveable { mutableStateOf(RetouchTab.ERASE) }
+    var ratio by rememberSaveable { mutableStateOf<Float?>(null) }
+    var brush by rememberSaveable { mutableFloatStateOf(0.03f) }
+    var lamp by remember { mutableStateOf(Lamp()) }
+    var group by rememberSaveable { mutableStateOf(Groups.FOR_YOU) }
+    var strip by remember { mutableStateOf(false) }
+    var mark by rememberSaveable { mutableStateOf<String?>(null) }
+    var full by rememberSaveable { mutableStateOf(false) }
+    var browsing by rememberSaveable { mutableStateOf(false) }
+    var comparing by rememberSaveable { mutableStateOf(false) }
+    var page by rememberSaveable { mutableStateOf<String?>(null) }
+    var menu by remember { mutableStateOf(false) }
+    var naming by remember { mutableStateOf(false) }
+
+    val stage = when {
+        tab == Tab.FRAME && frameTab == FrameTab.CROP -> Stage.CROP
+        tab == Tab.RETOUCH && retouchTab != RetouchTab.BACKDROP -> Stage.RETOUCH
+        else -> Stage.DEVELOP
+    }
+    val marking = tab == Tab.FRAME && (frameTab == FrameTab.TEXT || frameTab == FrameTab.STAMPS)
+    LaunchedEffect(stage) { model.show(stage) }
+    LaunchedEffect(marking) { if (!marking) mark = null }
+    LaunchedEffect(tab) { strip = false }
+    BackHandler { if (tab != Tab.FILMS) tab = Tab.FILMS else onBack() }
+
+    Column(Modifier.fillMaxSize().safeDrawingPadding()) {
+        EditorBar(model, ui, onBack, onExport) { menu = true }
+        Box(Modifier.weight(1f).fillMaxWidth(), Alignment.Center) {
+            Photo(model, ui, proof, original, marking, ratio, brush, lamp.takeIf { retouchTab == RetouchTab.LIGHT }, mark, { mark = it }) { full = true }
+            if (strip) TestStrip(model, ui.edit.look) { strip = false }
+            val waiting = when {
+                ui.healing -> "Reconstruindo o fundo"
+                ui.person == Person.LOOKING -> "Procurando a pessoa"
+                proof == null -> "Revelando"
+                else -> null
+            }
+            if (waiting != null) Column(Modifier.align(Alignment.BottomCenter), horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(waiting.uppercase(), Modifier.padding(bottom = 6.dp).clip(Tokens.Radius.frame).background(Tokens.colors.glass).padding(horizontal = 8.dp, vertical = 3.dp), style = Tokens.Type.micro, color = Tokens.colors.text)
+                ProgressLine(null)
+            }
+        }
+        Hairline()
+        Column(Modifier.fillMaxWidth().background(Tokens.colors.surface)) {
+            when (tab) {
+                Tab.FILMS -> FilmsPanel(model, ui, group, { group = it }, onBrowse = { browsing = true }, onCompare = { model.startComparing(); comparing = true }, onGuide = { page = it }, onSaveRecipe = { naming = true })
+                Tab.ADJUST -> AdjustPanel(model, ui) { model.startComparing(); strip = true }
+                Tab.TEXTURE -> TexturePanel(model, ui)
+                Tab.FRAME -> FramePanel(model, ui, frameTab, { frameTab = it }, original, ratio, { ratio = it }, mark) { mark = it }
+                Tab.RETOUCH -> RetouchPanel(model, ui, retouchTab, { retouchTab = it }, brush, { brush = it }, lamp) { lamp = it }
+            }
+            Hairline()
+            Dock(tab, { ui.edit.touches(it, model.catalog) }) { tab = it }
+        }
+    }
+
+    if (browsing) FilmBrowser(model.catalog, ui.library, model.thumbs, "Todos os filmes", { it == model.filmOf(ui.edit.look.lut) }, { browsing = false }) { model.chooseFilm(it); browsing = false }
+    if (comparing) CompareScreen(model, ui, group) { comparing = false }
+    page?.let { id ->
+        val film = remember(id, ui.library) { model.catalog.byId(id) ?: ui.library.customFilms.find { it.id == id } }
+        if (film == null) page = null
+        else FilmPageScreen(film, ui.library, model.compare, { page = null }, use = { model.chooseFilm(film); page = null })
+        LaunchedEffect(id) { model.startComparing() }
+    }
+    if (full) proof?.takeIf { it.stage == Stage.DEVELOP }?.let { FullPhoto(model, ui, group, it, original) { full = false } }
+    if (menu) EditSheet(model, ui, { menu = false }, { naming = true }) { page = it }
+    if (naming) RecipeSheet({ naming = false }, model::saveRecipe)
+}
+
+@Composable
+private fun EditorBar(model: EditorViewModel, ui: EditorUi, onBack: () -> Unit, onExport: () -> Unit, onTitle: () -> Unit) {
+    val c = Tokens.colors
+    Row(Modifier.fillMaxWidth().height(52.dp).padding(start = 4.dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+        IconTap(Icons.Back, "Voltar ao início", onClick = onBack)
+        Column(
+            Modifier.weight(1f).clip(Tokens.Radius.frame).clickable(onClickLabel = "Opções desta edição", onClick = onTitle).padding(vertical = 6.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Text(
+                styleName(model, ui).uppercase(), style = Tokens.Type.micro, color = c.text, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                autoSize = TextAutoSize.StepBased(8.sp, Tokens.Type.micro.fontSize, 0.5.sp),
+            )
+            Text(
+                if (ui.edit.isBlank) "ORIGINAL" else if (ui.saved) "SALVO" else "EDITANDO", Modifier.padding(top = 1.dp),
+                style = Tokens.Type.code.copy(fontSize = Tokens.Type.code.fontSize * 0.86f), color = c.secondary, maxLines = 1,
+            )
+        }
+        IconTap(Icons.Undo, "Desfazer", enabled = ui.canUndo, onClick = model::undo)
+        IconTap(Icons.Redo, "Refazer", enabled = ui.canRedo, onClick = model::redo)
+        PrimaryButton("Exportar", Modifier.padding(start = 4.dp), height = 38.dp, side = 12.dp, onClick = onExport)
+    }
+}
+
+@Composable
+private fun Photo(
+    model: EditorViewModel, ui: EditorUi, proof: Proof?, original: android.graphics.Bitmap?, marking: Boolean, ratio: Float?, brush: Float, lamp: Lamp?,
+    mark: String?, onMark: (String?) -> Unit, onFull: () -> Unit,
+) {
+    val space = Modifier.fillMaxSize()
+    // Enquanto a primeira revelação não fica pronta, a foto original já aparece.
+    if (proof == null) {
+        if (original != null) FittedStage(original, space, 16.dp) { }
+        return
+    }
+    val image = proof.image
+    when {
+        proof.stage == Stage.CROP -> FittedStage(image, space, 24.dp) {
+            CropOverlay(
+                ui.edit.geometry.crop, ratio?.let { it * image.height / image.width }, Modifier.fillMaxSize(),
+                onChange = { c -> model.edit(commit = false) { it.copy(geometry = it.geometry.copy(crop = c)) } }, onDone = model::settle,
+            )
+        }
+        proof.stage == Stage.RETOUCH && lamp != null -> LightStage(image, lamp, space, 16.dp, model::shine, model::settle)
+        proof.stage == Stage.RETOUCH -> EraseStage(image, brush, !ui.healing, space, 16.dp, model::erase)
+        marking -> FittedStage(image, space, 16.dp) {
+            MarksEditor(model.marks, ui.edit.marks, mark, model.photoDate, onMark, { model.mark(it, commit = false) }, model::settle)
+        }
+        else -> ZoomableImage(
+            image, space, original, padding = 16.dp, overlay = { MarksLayer(model.marks, ui.edit.marks, model.photoDate) }, onTap = onFull,
+        )
+    }
+}
+
+@Composable
+private fun Dock(tab: Tab, touched: (Tab) -> Boolean, onSelect: (Tab) -> Unit) {
+    val c = Tokens.colors
+    Row(Modifier.fillMaxWidth().height(58.dp)) {
+        Tab.entries.forEach { t ->
+            val on = t == tab
+            val color = if (on) c.text else c.secondary
+            Column(
+                Modifier.weight(1f).fillMaxSize().clickable(role = Role.Tab) { onSelect(t) }.semantics { selected = on },
+                Arrangement.Center, Alignment.CenterHorizontally,
+            ) {
+                Icon(t.icon, null, Modifier.size(20.dp), tint = color)
+                Text(t.label.uppercase(), Modifier.padding(top = 3.dp), style = Tokens.Type.micro.copy(fontSize = Tokens.Type.micro.fontSize * 0.9f), color = color, maxLines = 1, softWrap = false)
+                Dot(on, Modifier.padding(top = 3.dp), marked = touched(t))
+            }
+        }
+    }
+}
+
+/** A categoria já mudou algo nesta foto? */
+private fun EditState.touches(t: Tab, catalog: FilmCatalog): Boolean = when (t) {
+    Tab.FILMS -> look.lut != null
+    Tab.ADJUST -> !look.grade.isFlat || look.values.keys.any { it.group == com.littlerogger.haluvox.model.ParamGroup.ADJUST }
+    // O corpo que vem com o filme não conta como mudança.
+    Tab.TEXTURE -> catalog.body(look).let { body -> look.values.any { (p, v) -> p.group == com.littlerogger.haluvox.model.ParamGroup.EFFECT && v != body[p] } }
+    Tab.FRAME -> geometry != com.littlerogger.haluvox.model.Geometry() || look.frame != com.littlerogger.haluvox.model.FrameStyle.NONE || look.dateStamp || marks.isNotEmpty()
+    Tab.RETOUCH -> erased.isNotEmpty() || lights.isNotEmpty() || look.backdrop.mode != BackdropMode.NONE
+}
+
+/** Foto em tela cheia: deslizar passa pelos filmes da aba [group] que está aberta. */
+@Composable
+private fun FullPhoto(model: EditorViewModel, ui: EditorUi, group: String, proof: Proof, original: android.graphics.Bitmap?, onClose: () -> Unit) = FullScreen(onClose) {
+    var turned by remember { mutableStateOf<Pair<Int, String>?>(null) }
+    val haptics = rememberHaptics()
+    val from = if (optionsOf(group, model.catalog, ui.library, ui.suggestions).isEmpty()) Groups.FOR_YOU else group
+    val options = remember(from, ui.library, ui.suggestions) { optionsOf(from, model.catalog, ui.library, ui.suggestions) }
+    val shown by animateFloatAsState(if (turned != null) 1f else 0f, Tokens.Motion.normal())
+    LaunchedEffect(turned) { if (turned != null) { delay(1600); turned = null } }
+    ZoomableImage(
+        proof.image, Modifier.fillMaxSize(), original, doubleTap = true, overlay = { MarksLayer(model.marks, ui.edit.marks, model.photoDate) },
+        onSwipe = { step ->
+            val at = options.indexOfFirst { isActive(it, model.ui.value.edit) }
+            val next = if (at < 0) (if (step > 0) 0 else options.lastIndex) else (at + step + options.size) % options.size
+            options.getOrNull(next)?.let { o ->
+                if (o.film != null) model.chooseFilm(o.film) else model.chooseStyle(o.look)
+                haptics.detent()
+                turned = (turned?.first ?: 0) + 1 to "${o.title} · ${next + 1}/${options.size}"
+            }
+        },
+        onTap = onClose,
+    )
+    val kept = remember { mutableStateOf("") }
+    turned?.let { kept.value = it.second }
+    Engraved(kept.value.uppercase(), Modifier.align(Alignment.TopCenter).padding(top = 28.dp).alpha(shown))
+    FadingHint("Deslize para passar por $from · segure para ver o original", Modifier.align(Alignment.BottomCenter).padding(horizontal = 24.dp, vertical = 40.dp))
+    AnimatedVisibility(options.isEmpty() && ui.analyzing, Modifier.align(Alignment.BottomCenter), enter = fadeIn(), exit = fadeOut()) { ProgressLine(null, Modifier.navigationBarsPadding()) }
+}
+
+@Composable
+private fun EditSheet(model: EditorViewModel, ui: EditorUi, onClose: () -> Unit, onSave: () -> Unit, onGuide: (String) -> Unit) = Sheet(onClose, styleName(model, ui)) {
+    val film = model.filmOf(ui.edit.look.lut)
+    ActionRow(Icons.Book, "Sobre este filme", film?.fullName ?: "Escolha um filme primeiro", enabled = film != null) { onClose(); film?.let { onGuide(it.id) } }
+    ActionRow(Icons.Save, "Salvar como receita", "Guarda filme, ajustes, textura e moldura em Minhas") { onClose(); onSave() }
+    ActionRow(Icons.Reset, "Voltar à foto original", "Dá para desfazer", enabled = !ui.edit.isBlank) { onClose(); model.reset() }
+}
+
+@Composable
+private fun RecipeSheet(onClose: () -> Unit, onSave: (String) -> Unit) {
+    var name by remember { mutableStateOf("") }
+    Sheet(onClose, "Salvar receita") {
+        Column(Modifier.padding(horizontal = 16.dp)) {
+            com.littlerogger.haluvox.ui.kit.Input(name, { name = it.take(30) }, "Nome da receita", focus = true, onAction = { onSave(name); onClose() })
+            PrimaryButton("Salvar", Modifier.padding(top = 14.dp).fillMaxWidth()) { onSave(name); onClose() }
+        }
+    }
+}

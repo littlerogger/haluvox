@@ -10,17 +10,32 @@ plugins {
 val keystore = rootProject.file("keystore.properties").takeIf { it.exists() }
     ?.let { file -> Properties().apply { file.inputStream().use(::load) } }
 
+// O pacote da Play Store já é dividido por processador pela própria loja.
+val bundling = gradle.startParameter.taskNames.any { "bundle" in it.lowercase() }
+
 android {
-    namespace = "com.littlerogger.lensphoto"
+    namespace = "com.littlerogger.haluvox"
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "com.littlerogger.lensphoto"
+        applicationId = "com.littlerogger.haluvox"
         minSdk = 26
         targetSdk = 36
-        versionCode = 5
-        versionName = "3.1.1"
+        versionCode = 6
+        versionName = "3.2"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    // github: instala direto no celular e se atualiza sozinho. play: para a Play Store, sem atualizador e sem internet.
+    flavorDimensions += "loja"
+    productFlavors {
+        create("github") {
+            dimension = "loja"
+            isDefault = true
+            val address = providers.gradleProperty("haluvox.updates").getOrElse("https://api.github.com/repos/littlerogger/haluvox/releases/latest")
+            buildConfigField("String", "UPDATES", "\"$address\"")
+        }
+        create("play") { dimension = "loja" }
     }
 
     signingConfigs {
@@ -50,12 +65,12 @@ android {
     }
     splits {
         abi {
-            isEnable = true
+            isEnable = !bundling
             reset()
             include("arm64-v8a", "armeabi-v7a", "x86_64")
         }
     }
-    buildFeatures { compose = true }
+    buildFeatures { compose = true; buildConfig = true }
     androidResources { noCompress += "webp" }
     testOptions { unitTests.isReturnDefaultValues = true }
 }
