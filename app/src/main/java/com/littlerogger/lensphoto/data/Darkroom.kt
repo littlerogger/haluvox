@@ -25,6 +25,7 @@ import com.littlerogger.lensphoto.render.Tick
 import com.littlerogger.lensphoto.render.shrinkTo
 import com.littlerogger.lensphoto.smart.PersonFinder
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -60,6 +61,9 @@ class Darkroom(context: Context, val renderer: GlRenderer, private val library: 
         mask
     }
 
+    /** O mesmo, para uma foto que ainda não é um negativo. */
+    suspend fun person(picture: Bitmap): Bitmap? = masking.withLock { withContext(Dispatchers.Default) { finder.find(picture) } }
+
     /** Moldura, data e carimbos. [chance] decide o número do fotograma e a borda. */
     fun finish(rendered: Bitmap, look: Look, marks: List<Mark>, date: LocalDate, chance: Chance = Chance()): Bitmap {
         val framed = frame(rendered, look, date, chance)
@@ -81,9 +85,10 @@ class Darkroom(context: Context, val renderer: GlRenderer, private val library: 
         var base = Photos.decode(photo, limit)
         onProgress(0.12f)
         val guide = if (edit.erased.isEmpty() && edit.look.backdrop.mode == BackdropMode.NONE) null else Photos.decode(photo, PREVIEW)
-        if (guide != null && edit.erased.isNotEmpty()) base = Healer.erase(base, guide, edit.erased)
+        if (guide != null && edit.erased.isNotEmpty()) base = Healer.erase(base, guide, edit.erased).also { if (it !== base) base.recycle() }
         onProgress(0.2f)
         val mask = if (edit.look.backdrop.mode == BackdropMode.NONE) null else person(photo) { guide!! }
+        if (guide !== base) guide?.recycle()
         val framed = Photos.transform(base, edit.geometry)
         if (framed !== base) base.recycle()
         return Source(framed, mask?.let { Photos.transform(it, edit.geometry) })
@@ -150,13 +155,14 @@ class Darkroom(context: Context, val renderer: GlRenderer, private val library: 
                         driftX = (cos(a) * 0.35).toFloat(), driftY = (sin(a) * 0.35).toFloat(), leak = (0.8 + 0.2 * sin(a * 2)).toFloat(),
                     )
                     val rendered = renderer.render(source, look.with(Param.EXPOSURE, look[Param.EXPOSURE] + flicker), stock, tick, light)
-                    finish(rendered, look, edit.marks, date, edit.chance)
+                    finish(rendered, look, edit.marks, date, edit.chance).also { if (it !== rendered) rendered.recycle() }
                 }
             } finally {
                 writer.finish()
             }
         } finally {
-            renderer.release(source)
+            withContext(NonCancellable) { renderer.release(source) }
+            source.bitmap.recycle()
         }
     }
 

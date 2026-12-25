@@ -168,7 +168,8 @@ class HaluvoxRenderTest {
         val id = projects.create(jpeg(gradient(320, 240)))
         val edit = EditState(Look(film("kodak_portra_400")).with(Param.GRAIN, 0.4f), marks = listOf(Mark("m", MarkKind.STAR)))
         assertEquals("sem edição não entra na lista", null, projects.list.value.find { it.id == id })
-        projects.save(id, edit, "Portra 400", draft = true, thumb = gradient(100, 80))
+        projects.save(id, edit, "Portra 400", draft = true)
+        projects.picture(id, edit, gradient(100, 80))
         projects.save(id, edit, "Portra 400", draft = false, output = Uri.parse("content://media/1"))
         val again = Projects(context).also { it.load() }
         val p = again.list.value.first { it.id == id }

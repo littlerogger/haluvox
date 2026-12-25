@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridItemSpanScope
@@ -114,7 +115,10 @@ fun HomeScreen(
                             style = Tokens.Type.micro, color = c.text,
                         )
                     }
-                    LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    val strip = rememberLazyListState()
+                    // Quem está no começo da faixa continua no começo: a foto recém-tirada entra à vista, não escondida à esquerda.
+                    remember(ui.photos) { if (Snapshot.withoutReadObservation { strip.firstVisibleItemIndex } == 0) strip.requestScrollToItem(0) }
+                    LazyRow(state = strip, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         items(ui.photos.take(14), key = { it.key }) { p ->
                             GalleryThumb(gallery, p.uri, Modifier.size(76.dp).clip(Tokens.Radius.frame).border(1.dp, c.hairline, Tokens.Radius.frame).clickable { onGallery(p.key) })
                         }

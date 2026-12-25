@@ -2,16 +2,27 @@ package com.littlerogger.lensphoto
 
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import com.littlerogger.lensphoto.camera.LiveCamera
+import com.littlerogger.lensphoto.data.Exporter
 import com.littlerogger.lensphoto.lut.FloatCube
 import com.littlerogger.lensphoto.lut.Lut
 import com.littlerogger.lensphoto.lut.StyleTransfer
+import com.littlerogger.lensphoto.model.Backdrop
+import com.littlerogger.lensphoto.model.BackdropMode
+import com.littlerogger.lensphoto.model.Band
 import com.littlerogger.lensphoto.model.Cameras
 import com.littlerogger.lensphoto.model.Crop
 import com.littlerogger.lensphoto.model.EditState
 import com.littlerogger.lensphoto.model.FilmCatalog
 import com.littlerogger.lensphoto.model.FrameStyle
 import com.littlerogger.lensphoto.model.Geometry
+import com.littlerogger.lensphoto.model.Glass
+import com.littlerogger.lensphoto.model.Grade
+import com.littlerogger.lensphoto.model.Hue
+import com.littlerogger.lensphoto.model.Light
 import com.littlerogger.lensphoto.model.Look
+import com.littlerogger.lensphoto.model.Mark
+import com.littlerogger.lensphoto.model.MarkKind
 import com.littlerogger.lensphoto.model.Mood
 import com.littlerogger.lensphoto.model.Param
 import com.littlerogger.lensphoto.model.Scene
@@ -23,13 +34,14 @@ import com.littlerogger.lensphoto.smart.Wish
 import com.littlerogger.lensphoto.ui.dragCrop
 import com.littlerogger.lensphoto.ui.limitPan
 import com.littlerogger.lensphoto.ui.rotationFor
+import java.io.File
+import kotlin.math.abs
+import org.json.JSONObject
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.io.File
-import kotlin.math.abs
 
 class CoreTest {
     private val assets = File("src/main/assets")
@@ -83,6 +95,60 @@ class CoreTest {
         assertEquals(0.2f, withB[Param.EXPOSURE], 1e-4f)
         assertEquals(0f, withB[Param.GRAIN], 0f)
         assertEquals(mine, withB.restyled(b, Look()))
+    }
+
+    @Test fun `ajuste zerado nao vira o contrario ao trocar de estilo`() {
+        val camera = Look("a", values = mapOf(Param.CONTRAST to 0.25f, Param.SHARPNESS to -0.35f), grade = Grade().with(Hue.RED, Band(0.2f)), backdrop = Backdrop(BackdropMode.BLUR))
+        val zeroed = camera.copy(values = emptyMap(), grade = Grade(), backdrop = Backdrop())
+        assertEquals(Look(), zeroed.restyled(camera, Look()))
+        val other = Look("b", values = mapOf(Param.CONTRAST to 0.1f), grade = Grade().with(Hue.BLUE, Band(0.3f)))
+        assertEquals(other, zeroed.restyled(camera, other))
+    }
+
+    @Test fun `o vidro so fica em filme preto e branco`() {
+        val mono = catalog.films.first { it.mono }
+        val color = catalog.films.first { !it.mono }
+        val red = Look().loaded(mono, null, emptyMap()).copy(glass = Glass.RED)
+        assertEquals(Glass.RED, red.loaded(catalog.films.last { it.mono }, null, emptyMap()).glass)
+        assertEquals(Glass.NONE, red.loaded(color, null, emptyMap()).glass)
+        assertEquals(Glass.NONE, red.loaded(null, null, emptyMap()).glass)
+        assertEquals(red, red.onLens(mono))
+    }
+
+    @Test fun `arquivo estragado nao passa dos limites`() {
+        fun edit(geometry: String, look: String = "{}", more: String = "") =
+            EditState.fromJson(JSONObject("""{"look":$look,"style":{},"geometry":$geometry$more}"""))
+        assertEquals(Crop.FULL, edit("""{"l":0.8,"r":0.2,"t":0,"b":1}""").geometry.crop)
+        assertEquals(Crop(0f, 0f, 1f, 0.5f), edit("""{"l":-9,"r":9,"t":"NaN","b":0.5}""").geometry.crop)
+        assertEquals(Geometry(3, false, 45f), edit("""{"turns":-1,"straighten":4000}""").geometry)
+        val look = edit("{}", """{"strength":"NaN","mix":7,"values":{"EXPOSURE":"NaN","GRAIN":90},"grade":{"bands":{"RED":["NaN",0,0],"BLUE":[9,0,0]}}}""").look
+        assertEquals(Look(mix = 1f, values = mapOf(Param.GRAIN to 1f), grade = Grade().with(Hue.BLUE, Band(1f))), look)
+        val broken = edit("{}", more = ""","erased":[{"p":[0.1,0.2,0.3],"r":0}],"lights":[{"d":[0.1,0.2,-0.5,0.9],"r":80}],"marks":[{"id":"a","x":5,"size":1000,"angle":"NaN"}]""")
+        assertEquals(listOf(0.1f, 0.2f), broken.erased.single().points)
+        assertTrue(broken.erased.single().radius > 0)
+        assertEquals(Light(listOf(0.1f, 0.2f, -0.5f), 1f), broken.lights.single())
+        assertEquals(Mark("a", MarkKind.SANS, x = 1f, size = 0.6f), broken.marks.single())
+    }
+
+    @Test fun `foto cortada e aberta no tamanho que o corte precisa`() {
+        fun out(w: Int, h: Int, g: Geometry, wanted: Int): Int {
+            val scale = Exporter.neededSide(w to h, g, wanted) / maxOf(w, h).toDouble()
+            val (tw, th) = if (g.quarterTurns % 2 != 0) h to w else w to h
+            return (maxOf(tw * g.crop.width, th * g.crop.height) * scale).toInt()
+        }
+        for ((w, h) in listOf(3000 to 4000, 4000 to 3000, 2250 to 4000)) for (ratio in listOf(1f, 16 / 9f, 3 / 4f)) for (turns in 0..1) {
+            val seen = if (turns == 1) h / w.toFloat() else w / h.toFloat()
+            assertTrue("$w x $h, $ratio, giro $turns", out(w, h, Geometry(turns, crop = Crop.centered(ratio, seen)), 2048) in 2048..2050)
+        }
+        assertEquals(2048, Exporter.neededSide(3000 to 4000, Geometry(), 2048))
+        assertEquals(Int.MAX_VALUE, Exporter.neededSide(4000 to 3000, Geometry(crop = Crop(0f, 0f, 0.5f, 0.5f)), Int.MAX_VALUE))
+    }
+
+    @Test fun `o foco acha o ponto tambem na camera quadrada`() {
+        assertEquals(Size(900f, 1200f), LiveCamera.whole(Size(900f, 900f)))
+        assertEquals(Size(900f, 1200f), LiveCamera.whole(Size(900f, 1200f)))
+        assertEquals(Size(1200f, 1600f), LiveCamera.whole(Size(900f, 1600f)))
+        assertEquals(Size(1600f, 1200f), LiveCamera.whole(Size(1600f, 900f)))
     }
 
     // endregion

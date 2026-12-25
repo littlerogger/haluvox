@@ -96,23 +96,26 @@ data class Look(
     fun loaded(film: Film?, variant: Variant?, before: Map<Param, Float>): Look {
         val chosen = variant ?: film?.normal
         val body = if (film == null || chosen == null) emptyMap() else film.body(chosen)
-        val next = copy(lut = chosen?.lut, strength = film?.defaultStrength ?: 1f, lut2 = null)
+        val next = copy(lut = chosen?.lut, strength = film?.defaultStrength ?: 1f, lut2 = null).onLens(film)
         return Film.BODY.fold(next) { l, p -> if (this[p] == (before[p] ?: p.default)) l.with(p, body[p] ?: p.default) else l }
     }
 
+    /** O vidro só existe para filme preto e branco: com outro [film] ele sai da lente, em vez de voltar mais tarde sem aviso. */
+    fun onLens(film: Film?): Look = if (glass == Glass.NONE || film?.mono == true) this else copy(glass = Glass.NONE)
+
     /**
      * Troca o estilo [previous] por [style]. Os ajustes de luz e cor feitos pela pessoa são preservados:
-     * o que o estilo anterior somou é descontado antes de somar o novo.
+     * o que o estilo anterior somou é descontado antes de somar o novo. O que ela zerou não leva nada adiante.
      */
     fun restyled(previous: Look, style: Look): Look {
         val own = Param.entries.filter { it.group == ParamGroup.ADJUST }
         val base = style.copy(
-            grade = if (grade != previous.grade) grade else style.grade,
-            backdrop = if (backdrop != previous.backdrop) backdrop else style.backdrop,
-            glass = if (glass != previous.glass) glass else style.glass,
+            grade = if (grade != previous.grade && !grade.isFlat) grade else style.grade,
+            backdrop = if (backdrop != previous.backdrop && backdrop.mode != BackdropMode.NONE) backdrop else style.backdrop,
+            glass = if (glass != previous.glass && glass != Glass.NONE) glass else style.glass,
         )
         return own.fold(base) { look, p ->
-            val v = this[p] - previous[p] + style[p]
+            val v = if (this[p] == p.default) style[p] else this[p] - previous[p] + style[p]
             look.with(p, Math.round(v * 1000) / 1000f)
         }
     }
@@ -137,18 +140,18 @@ data class Look(
             val v = o.optJSONObject("values") ?: JSONObject()
             val base = Look(
                 lut = if (o.has("lut")) o.getString("lut") else null,
-                strength = o.optDouble("strength", 1.0).toFloat().coerceIn(0f, 1f),
+                strength = o.number("strength", 1f, 0f..1f),
                 leakStyle = o.optInt("leak").coerceIn(0, LEAK_STYLES - 1),
                 frame = FrameStyle.entries.find { it.name == o.optString("frame") } ?: FrameStyle.NONE,
                 dateStamp = o.optBoolean("date"),
                 lut2 = if (o.has("lut2")) o.getString("lut2") else null,
-                mix = o.optDouble("mix", 0.5).toFloat().coerceIn(0f, 1f),
+                mix = o.number("mix", 0.5f, 0f..1f),
                 grade = o.optJSONObject("grade")?.let(Grade::fromJson) ?: Grade(),
                 backdrop = o.optJSONObject("backdrop")?.let(Backdrop::fromJson) ?: Backdrop(),
                 glass = Glass.entries.find { it.name == o.optString("glass") } ?: Glass.NONE,
             )
             return Param.entries.fold(base) { look, p ->
-                if (v.has(p.name)) look.with(p, v.getDouble(p.name).toFloat()) else look
+                if (v.has(p.name)) look.with(p, v.number(p.name, p.default, p.min..1f)) else look
             }
         }
     }
@@ -171,6 +174,8 @@ data class Crop(val left: Float = 0f, val top: Float = 0f, val right: Float = 1f
 
     companion object {
         val FULL = Crop()
+        /** Menos que isto não é um corte, é um arquivo estragado. */
+        const val SMALLEST = 0.005f
 
         /** Maior recorte centralizado com a proporção [ratio] (largura/altura em pixels) numa foto [photoRatio]. */
         fun centered(ratio: Float, photoRatio: Float): Crop {
@@ -194,13 +199,13 @@ data class Geometry(
     }
 
     companion object {
-        fun fromJson(o: JSONObject) = Geometry(
-            o.optInt("turns"), o.optBoolean("flip"), o.optDouble("straighten", 0.0).toFloat(),
-            Crop(
-                o.optDouble("l", 0.0).toFloat(), o.optDouble("t", 0.0).toFloat(),
-                o.optDouble("r", 1.0).toFloat(), o.optDouble("b", 1.0).toFloat(),
-            ),
-        )
+        fun fromJson(o: JSONObject): Geometry {
+            val crop = Crop(o.number("l", 0f, 0f..1f), o.number("t", 0f, 0f..1f), o.number("r", 1f, 0f..1f), o.number("b", 1f, 0f..1f))
+            return Geometry(
+                o.optInt("turns").mod(4), o.optBoolean("flip"), o.number("straighten", 0f, -45f..45f),
+                if (crop.width >= Crop.SMALLEST && crop.height >= Crop.SMALLEST) crop else Crop.FULL,
+            )
+        }
     }
 }
 

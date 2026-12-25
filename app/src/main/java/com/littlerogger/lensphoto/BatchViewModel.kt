@@ -7,6 +7,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.littlerogger.lensphoto.data.Exporter
 import com.littlerogger.lensphoto.data.LibraryState
+import com.littlerogger.lensphoto.model.BackdropMode
 import com.littlerogger.lensphoto.model.Chance
 import com.littlerogger.lensphoto.model.EditState
 import com.littlerogger.lensphoto.model.FilmCatalog
@@ -20,12 +21,14 @@ import com.littlerogger.lensphoto.render.ThumbLab
 import com.littlerogger.lensphoto.render.Tick
 import com.littlerogger.lensphoto.render.shrinkTo
 import com.littlerogger.lensphoto.smart.PhotoStats
+import java.io.IOException
 import java.time.LocalDate
 import kotlin.math.ceil
 import kotlin.math.sqrt
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -33,9 +36,12 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 /** Correção de uma foto só, por cima do visual comum: luz (Exposição) e cor (Temperatura). */
@@ -54,6 +60,8 @@ data class BatchUi(
     /** Corrige a luz de cada foto antes do filme; com guia, aproxima da luz dela. */
     val balance: Boolean = true,
     val tweaks: Map<String, Tweak> = emptyMap(),
+    /** Todas as fotos que abrem já estão aqui. */
+    val loaded: Boolean = false,
     val done: Int = 0,
     val running: Boolean = false,
     val finished: Boolean = false,
@@ -62,12 +70,17 @@ data class BatchUi(
 data class CollageUi(
     val keys: List<String> = emptyList(), val layout: CollageLayout = CollageLayout.GRID, val style: Look = Look(),
     val page: Bitmap? = null, val busy: Boolean = false, val saved: Uri? = null,
+    /** Nenhuma das fotos abriu. */
+    val broken: Boolean = false,
 )
 
 /** Várias fotos de uma vez: revelar todas com o mesmo filme ou montar uma colagem. */
 class BatchViewModel(app: Application) : AndroidViewModel(app) {
-    private class Item(val key: String, val source: Source, val stats: PhotoStats, val date: LocalDate) {
+    private class Item(val key: String, var source: Source, val stats: PhotoStats, val date: LocalDate) {
         val chance = Chance.random()
+        /** Quem está na foto; só é procurado quando o visual muda o fundo. */
+        var person: Bitmap? = null
+        var searched = false
         /** Último visual aplicado: evita refazer o que não mudou. */
         var shown: Look? = null
     }
@@ -93,14 +106,21 @@ class BatchViewModel(app: Application) : AndroidViewModel(app) {
         batch.value = BatchUi(keys)
         work?.cancel()
         work = viewModelScope.launch(Dispatchers.Default) {
-            guide?.let { load(it) }
+            try {
+                guide?.let { load(it) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                core.say(core.explain(e, "Não foi possível abrir a foto guia"))
+            }
             load(keys)
+            batch.update { it.copy(loaded = true) }
             batch.map { listOf(it.style, it.master, it.guided, it.balance, it.tweaks) }.distinctUntilChanged().collectLatest { renderBatch() }
         }
     }
 
     private suspend fun load(guide: String) {
-        val edit = core.projects.edit(guide)
+        val edit = core.projects.edit(guide) ?: throw IOException("A foto guia não está mais nos negativos")
         val stats = withContext(Dispatchers.IO) { PhotoStats.of(Photos.pixels(Photos.decode(core.projects.photo(guide), 128))) }
         val thumb = core.projects.list.value.find { it.id == guide }?.let { core.projects.thumb(it) }
         batch.update { it.copy(master = Master(null, edit.look, edit.style, stats, thumb), guided = true) }
@@ -144,10 +164,29 @@ class BatchViewModel(app: Application) : AndroidViewModel(app) {
         for (item in items) {
             val look = look(item, batch.value)
             if (look == item.shown) continue
-            val rendered = develop(item.source, look, item)
+            try {
+                val rendered = develop(item.source.showing(look, item).also { item.source = it }, look, item)
+                batch.update { it.copy(pictures = it.pictures + (item.key to rendered)) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                core.explain(e, "prévia do lote") // as outras fotos seguem
+            }
             item.shown = look
-            batch.update { it.copy(pictures = it.pictures + (item.key to rendered)) }
         }
+    }
+
+    private val searching = Mutex()
+
+    /** Esta foto com a máscara da pessoa, se [look] muda o fundo: a prévia tem que sair igual à foto salva. */
+    private suspend fun Source.showing(look: Look, item: Item): Source {
+        if (mask != null || look.backdrop.mode == BackdropMode.NONE) return this
+        val person = searching.withLock {
+            if (!item.searched) { item.person = core.darkroom.person(bitmap); item.searched = true }
+            item.person
+        } ?: return this
+        renderer.release(this)
+        return Source(bitmap, person)
     }
 
     private suspend fun develop(source: Source, look: Look, item: Item) =
@@ -181,10 +220,17 @@ class BatchViewModel(app: Application) : AndroidViewModel(app) {
                 if (held != null && held?.first != k) { held?.let { renderer.release(it.second) }; held = null; shown = null }
                 val item = items.find { it.key == k }
                 if (k == null || item == null) return@collect
-                val source = held?.second ?: Source(core.gallery.picture(Uri.parse(k), PRINT) ?: return@collect).also { held = k to it }
                 val look = look(item, state)
                 if (look == shown) return@collect
-                print.value = k to develop(source, look, item)
+                try {
+                    val source = (held?.second ?: Source(core.gallery.picture(Uri.parse(k), PRINT) ?: return@collect)).showing(look, item)
+                    held = k to source
+                    print.value = k to develop(source, look, item)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    core.explain(e, "foto do lote") // fica a versão menor, que já está na tela
+                }
                 shown = look
             }
         }
@@ -192,28 +238,34 @@ class BatchViewModel(app: Application) : AndroidViewModel(app) {
 
     fun saveBatch() {
         if (batch.value.running) return
-        val state = batch.value
         batch.update { it.copy(running = true, done = 0) }
         saving = viewModelScope.launch {
-            var failed = 0
             try {
+                val state = batch.first { it.loaded } // quem toca em Salvar logo ao entrar também leva todas
+                var failed = state.keys.size - items.size
                 for (item in items) {
+                    var unsaved: String? = null
                     try {
                         val id = core.projects.create(Uri.parse(item.key))
+                        unsaved = id
                         val style = if (state.guided && state.master != null) state.master.style else core.library.recipeOf(state.style)
                         val edit = EditState(look(item, state), style = style, chance = item.chance)
                         val uri = core.exporter.saveToGallery(core.projects.photo(id), edit, core.settings.state.value.export)
-                        core.keep(id, edit, draft = false, output = uri)
+                        unsaved = null
+                        withContext(NonCancellable) { core.deliver(id, edit, uri) }
                     } catch (e: CancellationException) {
                         throw e
                     } catch (e: Exception) {
                         core.explain(e, "lote")
                         failed++
+                    } finally {
+                        // Parou ou falhou antes de salvar: a cópia não fica ocupando espaço.
+                        unsaved?.let { id -> withContext(NonCancellable) { core.projects.delete(listOf(id)) } }
                     }
                     batch.update { it.copy(done = it.done + 1) }
                 }
                 batch.update { it.copy(finished = true) }
-                val good = items.size - failed
+                val good = state.keys.size - failed
                 core.say(if (failed > 0) "$good salvas, $failed não abriram" else if (good == 1) "1 foto salva na galeria" else "$good fotos salvas na galeria")
             } finally {
                 batch.update { it.copy(running = false) }
@@ -242,7 +294,7 @@ class BatchViewModel(app: Application) : AndroidViewModel(app) {
         if (collage.value.keys == keys) return
         val layout = CollageLayout.entries.firstOrNull { keys.size in it.min..it.max && it != CollageLayout.CONTACT } ?: CollageLayout.CONTACT
         collage.value = CollageUi(keys, layout)
-        viewModelScope.launch { core.gallery.picture(Uri.parse(keys.first()), 400)?.let { thumbs.show(it) } }
+        viewModelScope.launch { keys.firstOrNull()?.let { core.gallery.picture(Uri.parse(it), 400) }?.let { thumbs.show(it) } }
         compose()
     }
 
@@ -255,20 +307,28 @@ class BatchViewModel(app: Application) : AndroidViewModel(app) {
         work?.cancel()
         work = viewModelScope.launch(Dispatchers.Default) {
             delay(60)
-            val page = build(collage.value, 1400)
-            collage.update { it.copy(page = page) }
+            try {
+                val page = build(collage.value, 1400)
+                collage.update { it.copy(page = page, broken = false) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                core.say(core.explain(e, UNBUILT))
+                collage.update { it.copy(page = null, broken = true) }
+            }
         }
     }
 
     /** Cada foto entra só com a resolução que ocupa na página. */
     private suspend fun build(state: CollageUi, side: Int): Bitmap {
-        val each = (side / ceil(sqrt(state.keys.size.toDouble())) * 1.2).toInt().coerceIn(200, 2400)
+        val each = (side / ceil(sqrt(state.keys.size.coerceAtLeast(1).toDouble())) * 1.2).toInt().coerceIn(200, 2400)
         val photos = state.keys.mapNotNull { key ->
             val photo = core.gallery.picture(Uri.parse(key), each) ?: return@mapNotNull null
             if (state.style == Look()) return@mapNotNull photo
             val source = Source(photo)
             try { renderer.render(source, state.style, core.library.stock(state.style), Tick(Chance(1 + key.hashCode().mod(8999)))) } finally { renderer.release(source) }
         }
+        if (photos.isEmpty()) throw IOException("Nenhuma das fotos pôde ser aberta")
         return Collages.render(state.layout, photos, side)
     }
 
@@ -288,7 +348,7 @@ class BatchViewModel(app: Application) : AndroidViewModel(app) {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                core.say(core.explain(e, "Não foi possível montar a colagem"))
+                core.say(core.explain(e, UNBUILT))
             } finally {
                 collage.update { it.copy(busy = false) }
             }
@@ -300,5 +360,6 @@ class BatchViewModel(app: Application) : AndroidViewModel(app) {
     private companion object {
         /** Lado maior da foto aberta sozinha. */
         const val PRINT = 1400
+        const val UNBUILT = "Não foi possível montar a colagem"
     }
 }

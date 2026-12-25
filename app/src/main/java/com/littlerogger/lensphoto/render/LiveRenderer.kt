@@ -49,7 +49,7 @@ class LiveRenderer {
         val matrix = FloatArray(16)
     }
 
-    private class Tape(val window: EGLSurface, val width: Int, val height: Int)
+    private class Tape(val surface: Surface, val window: EGLSurface, val width: Int, val height: Int)
 
     private var tape: Tape? = null
     private var gl: Gl? = null
@@ -99,18 +99,25 @@ class LiveRenderer {
         if (posted && surface == null) done.await(2, TimeUnit.SECONDS)
     }
 
-    /** Começa a gravar em [surface]; null para. Só retorna quando a troca terminou. */
-    fun record(surface: Surface?, width: Int = 0, height: Int = 0) {
+    /** Começa a gravar em [surface]. Só retorna quando a troca terminou. */
+    fun record(surface: Surface, width: Int, height: Int) = settled {
+        untape()
+        tape = Tape(surface, ready().state.egl.windowSurface(surface), width, height)
+    }
+
+    /** Para de gravar em [surface]; se outra gravação já tomou o lugar dela, não mexe. Só retorna depois de soltá-la. */
+    fun unrecord(surface: Surface) = settled { if (tape?.surface === surface) untape() }
+
+    private fun untape() {
+        tape?.let { gl?.state?.egl?.destroy(it.window) }
+        tape = null
+    }
+
+    private fun settled(block: () -> Unit) {
         val done = CountDownLatch(1)
-        val posted = handler.post {
-            guarded {
-                tape?.let { gl?.state?.egl?.destroy(it.window) }
-                tape = null
-                if (surface != null) tape = Tape(ready().state.egl.windowSurface(surface), width, height)
-            }
-            done.countDown()
-        }
+        val posted = handler.post { guarded(block); done.countDown() }
         if (posted) done.await(2, TimeUnit.SECONDS)
+        else thread.join(2000) // já fechado: espera a thread soltar tudo
     }
 
     /** Pedido de superfície do CameraX. */

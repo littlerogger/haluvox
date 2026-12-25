@@ -216,7 +216,7 @@ fun CompareScreen(model: EditorViewModel, ui: EditorUi, start: String, onClose: 
 @Composable
 private fun rememberCompare(model: EditorViewModel, ui: EditorUi, o: StyleOption): Bitmap? {
     val look = remember(o.id, ui.edit) {
-        if (o.film != null) model.withFilm(ui.edit, o.film).look else ui.edit.look.restyled(ui.edit.style, o.look)
+        (if (o.film != null) model.withFilm(ui.edit, o.film) else model.withStyle(ui.edit, o.look)).look
     }
     return rememberThumb(model.compare, look.copy(backdrop = com.littlerogger.lensphoto.model.Backdrop()))
 }

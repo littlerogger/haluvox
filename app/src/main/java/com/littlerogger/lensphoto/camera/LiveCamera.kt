@@ -71,11 +71,9 @@ class LiveCamera(private val context: Context, private val renderer: LiveRendere
     /** Foca e mede a luz no ponto [at] de uma área [area] que mostra o centro da imagem 4:3 da câmera. */
     fun focus(at: Offset, area: Size, display: Display) {
         val c = camera ?: return
-        val sensorRatio = if (area.width < area.height) 3 / 4f else 4 / 3f
-        val fullWidth = max(area.width, area.height * sensorRatio)
-        val fullHeight = max(area.height, area.width / sensorRatio)
-        val point = DisplayOrientedMeteringPointFactory(display, c.cameraInfo, fullWidth, fullHeight)
-            .createPoint(at.x + (fullWidth - area.width) / 2, at.y + (fullHeight - area.height) / 2)
+        val full = whole(area)
+        val point = DisplayOrientedMeteringPointFactory(display, c.cameraInfo, full.width, full.height)
+            .createPoint(at.x + (full.width - area.width) / 2, at.y + (full.height - area.height) / 2)
         c.cameraControl.startFocusAndMetering(FocusMeteringAction.Builder(point).setAutoCancelDuration(5, TimeUnit.SECONDS).build())
     }
 
@@ -99,5 +97,13 @@ class LiveCamera(private val context: Context, private val renderer: LiveRendere
                 override fun onError(e: ImageCaptureException) { cont.resumeWithException(e) }
             },
         )
+    }
+
+    companion object {
+        /** Tamanho da imagem 4:3 inteira cuja parte do meio aparece em [area]. Em pé ela é mais alta que larga, inclusive quando a área é quadrada. */
+        internal fun whole(area: Size): Size {
+            val ratio = if (area.width <= area.height) 3 / 4f else 4 / 3f
+            return Size(max(area.width, area.height * ratio), max(area.height, area.width / ratio))
+        }
     }
 }

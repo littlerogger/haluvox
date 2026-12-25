@@ -75,7 +75,7 @@ class MovieWriter(private val file: File, val width: Int, val height: Int, fps: 
     /** Fecha o arquivo. Chame depois do último quadro. Lança [IOException] se nada foi gravado. */
     fun finish(): File {
         recording = false
-        video.signalEndOfInputStream()
+        try { video.signalEndOfInputStream() } catch (e: IllegalStateException) { failure = failure ?: e } // o codificador já tinha caído
         workers.forEach { it.join(5000) }
         var ok = failure == null
         for (codec in listOfNotNull(video, audio)) try { codec.stop() } catch (_: IllegalStateException) { } finally { codec.release() }
@@ -86,7 +86,7 @@ class MovieWriter(private val file: File, val width: Int, val height: Int, fps: 
         } catch (e: IllegalStateException) {
             ok = false
         }
-        muxer.release()
+        try { muxer.release() } catch (_: IllegalStateException) { } // sem nenhum quadro, ele reclama de novo ao soltar
         if (!ok || written == 0) { file.delete(); throw IOException("O vídeo não pôde ser gravado", failure) }
         return file
     }

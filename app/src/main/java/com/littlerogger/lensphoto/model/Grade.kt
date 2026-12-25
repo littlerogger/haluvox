@@ -82,7 +82,7 @@ data class Grade(val curves: Map<Channel, Curve> = emptyMap(), val bands: Map<Hu
     companion object {
         fun fromJson(o: JSONObject): Grade {
             fun list(from: JSONObject?, key: String, size: Int) =
-                from?.optJSONArray(key)?.takeIf { it.length() == size }?.let { a -> List(size) { a.getDouble(it).toFloat() } }
+                from?.optJSONArray(key)?.takeIf { it.length() == size }?.let { a -> List(size) { a.getDouble(it).toFloat().coerceIn(-1f, 1f) } }?.takeIf { v -> v.all { it.isFinite() } }
             val curves = o.optJSONObject("curves")
             val bands = o.optJSONObject("bands")
             return Grade(
@@ -93,6 +93,14 @@ data class Grade(val curves: Map<Channel, Curve> = emptyMap(), val bands: Map<Hu
     }
 }
 
+/** Número lido de um arquivo, sempre dentro do que o app usa: um envelope pode vir estragado ou de outro lugar. */
+internal fun JSONObject.number(key: String, default: Float, range: ClosedFloatingPointRange<Float>): Float =
+    optDouble(key, default.toDouble()).toFloat().let { if (it.isFinite()) it.coerceIn(range) else default }
+
+/** Pontos em grupos de [group] números; o que sobrar no fim é ignorado. */
+private fun JSONArray.numbers(group: Int): List<Float> =
+    List(length() - length() % group) { i -> getDouble(i).toFloat().let { if (it.isFinite()) it.coerceIn(-4f, 4f) else 0f } }
+
 /** O que fazer com o que está atrás da pessoa. A ordem é a usada pelo shader. */
 enum class BackdropMode(val label: String) { NONE("Igual"), BLUR("Desfocado"), MONO("P&B"), DARK("Escuro"), FILM("Outro filme") }
 
@@ -102,7 +110,7 @@ data class Backdrop(val mode: BackdropMode = BackdropMode.NONE, val amount: Floa
     companion object {
         fun fromJson(o: JSONObject) = Backdrop(
             BackdropMode.entries.find { it.name == o.optString("mode") } ?: BackdropMode.NONE,
-            o.optDouble("amount", 0.6).toFloat().coerceIn(0f, 1f), if (o.has("lut")) o.getString("lut") else null,
+            o.number("amount", 0.6f, 0f..1f), if (o.has("lut")) o.getString("lut") else null,
         )
     }
 }
@@ -112,10 +120,7 @@ data class Stroke(val points: List<Float>, val radius: Float) {
     fun toJson(): JSONObject = JSONObject().put("p", JSONArray(points.map { Math.round(it * 10000) / 10000.0 })).put("r", radius.toDouble())
 
     companion object {
-        fun fromJson(o: JSONObject): Stroke {
-            val p = o.getJSONArray("p")
-            return Stroke(List(p.length()) { p.getDouble(it).toFloat() }, o.getDouble("r").toFloat())
-        }
+        fun fromJson(o: JSONObject) = Stroke(o.getJSONArray("p").numbers(2), o.number("r", 0.03f, 0.0005f..1f))
     }
 }
 
@@ -130,10 +135,7 @@ data class Light(val dabs: List<Float>, val radius: Float) {
         /** Até quanto a luz pode somar em um ponto, para cima ou para baixo. */
         const val LIMIT = 2f
 
-        fun fromJson(o: JSONObject): Light {
-            val d = o.getJSONArray("d")
-            return Light(List(d.length()) { d.getDouble(it).toFloat() }, o.getDouble("r").toFloat())
-        }
+        fun fromJson(o: JSONObject) = Light(o.getJSONArray("d").numbers(3), o.number("r", 0.12f, 0.0005f..1f))
     }
 }
 
@@ -154,7 +156,7 @@ data class Mark(
     companion object {
         fun fromJson(o: JSONObject) = Mark(
             o.getString("id"), MarkKind.entries.find { it.name == o.optString("kind") } ?: MarkKind.SANS, o.optString("text"), o.optInt("color"),
-            o.optDouble("x", 0.5).toFloat(), o.optDouble("y", 0.5).toFloat(), o.optDouble("size", 0.06).toFloat(), o.optDouble("angle", 0.0).toFloat(),
+            o.number("x", 0.5f, 0f..1f), o.number("y", 0.5f, 0f..1f), o.number("size", 0.06f, 0.005f..0.6f), o.number("angle", 0f, -36000f..36000f),
         )
     }
 }
