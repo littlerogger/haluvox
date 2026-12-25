@@ -2,33 +2,39 @@ package com.littlerogger.lensphoto
 
 import android.app.Application
 import android.graphics.Bitmap
+import android.graphics.Matrix
 import android.net.Uri
-import android.util.LruCache
+import androidx.compose.ui.geometry.Offset
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
+import com.littlerogger.lensphoto.data.Darkroom
+import com.littlerogger.lensphoto.data.ExportOptions
 import com.littlerogger.lensphoto.data.Exporter
-import com.littlerogger.lensphoto.data.Gallery
-import com.littlerogger.lensphoto.data.Library
 import com.littlerogger.lensphoto.data.LibraryState
+import com.littlerogger.lensphoto.data.Motion
 import com.littlerogger.lensphoto.data.Recipe
-import com.littlerogger.lensphoto.lut.Lut
 import com.littlerogger.lensphoto.lut.StyleTransfer
+import com.littlerogger.lensphoto.model.Backdrop
+import com.littlerogger.lensphoto.model.BackdropMode
 import com.littlerogger.lensphoto.model.CameraPreset
-import com.littlerogger.lensphoto.model.Crop
 import com.littlerogger.lensphoto.model.EditState
 import com.littlerogger.lensphoto.model.Film
 import com.littlerogger.lensphoto.model.FilmCatalog
-import com.littlerogger.lensphoto.model.FrameStyle
 import com.littlerogger.lensphoto.model.Geometry
+import com.littlerogger.lensphoto.model.Grade
 import com.littlerogger.lensphoto.model.Look
+import com.littlerogger.lensphoto.model.Mark
 import com.littlerogger.lensphoto.model.Mood
+import com.littlerogger.lensphoto.model.ParamGroup
 import com.littlerogger.lensphoto.model.Scene
+import com.littlerogger.lensphoto.model.Stroke
 import com.littlerogger.lensphoto.model.Variant
 import com.littlerogger.lensphoto.render.Frames
-import com.littlerogger.lensphoto.render.GlRenderer
+import com.littlerogger.lensphoto.render.Healer
 import com.littlerogger.lensphoto.render.Photos
 import com.littlerogger.lensphoto.render.Source
+import com.littlerogger.lensphoto.render.ThumbLab
 import com.littlerogger.lensphoto.render.shrinkTo
 import com.littlerogger.lensphoto.smart.PhotoStats
 import com.littlerogger.lensphoto.smart.Recommender
@@ -38,6 +44,7 @@ import com.littlerogger.lensphoto.smart.Wish
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -46,8 +53,6 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.io.File
@@ -55,10 +60,19 @@ import java.io.IOException
 import java.time.LocalDate
 import java.util.UUID
 
+/** O que a tela mostra: a foto pronta, a foto inteira para cortar ou a foto sem moldura para retocar. */
+enum class Stage { DEVELOP, CROP, RETOUCH }
+
+/** Resultado da busca por alguém na foto. */
+enum class Person { UNKNOWN, LOOKING, FOUND, NONE }
+
 data class EditorUi(
+    val project: String? = null,
     val photo: File? = null,
     val edit: EditState = EditState(),
-    val cropping: Boolean = false,
+    val stage: Stage = Stage.DEVELOP,
+    /** Um controle está sendo arrastado: o preview usa resolução menor até soltar. */
+    val dragging: Boolean = false,
     val canUndo: Boolean = false,
     val canRedo: Boolean = false,
     val library: LibraryState = LibraryState(),
@@ -68,175 +82,198 @@ data class EditorUi(
     val moods: Set<Mood> = emptySet(),
     val wishText: String = "",
     val busy: String? = null,
-    val message: String? = null,
-    val thumbVersion: Int = 0,
     val saved: Boolean = true,
+    val person: Person = Person.UNKNOWN,
+    /** Reconstruindo o que foi apagado. */
+    val healing: Boolean = false,
 )
 
-/** Proporção da foto na câmera, sempre lado maior / lado menor. */
-enum class ShotRatio(val label: String, val value: Float) {
-    FOUR_THREE("4:3", 4 / 3f), THREE_TWO("3:2", 3 / 2f), WIDE("16:9", 16 / 9f), SQUARE("1:1", 1f);
+/** Imagem na tela e a etapa em que ela foi feita. */
+class Proof(val image: Bitmap, val stage: Stage)
 
-    fun crop(photoRatio: Float) = Crop.centered(if (photoRatio < 1) 1 / value else value, photoRatio)
-}
-
-/** Foto recém-tirada: o original sem filme e a edição aplicada, para poder mudar tudo depois. */
-data class Shot(val raw: File, val edit: EditState, val thumb: Bitmap?)
-
-data class CameraUi(
-    val style: Look = Look(),
-    val ratio: ShotRatio = ShotRatio.FOUR_THREE,
-    /** Moldura e data da receita também entram na foto. */
-    val extras: Boolean = true,
-    val lastShot: Shot? = null,
-    val developing: Int = 0,
-    val suggestions: List<Suggestion> = emptyList(),
-    val scenes: List<Scene> = emptyList(),
-    val analyzing: Boolean = false,
+/** [progress] de 0 a 1; [done] e [error] são o desfecho da última tentativa. */
+data class ExportUi(
+    val running: Boolean = false, val progress: Float = 0f, val done: Uri? = null, val movie: Boolean = false, val error: String? = null,
+    val size: Pair<Int, Int>? = null, val bytes: Long? = null,
 )
 
 class EditorViewModel(app: Application, private val saved: SavedStateHandle) : AndroidViewModel(app) {
-    private val renderer = GlRenderer()
-    private val library = Library(app)
-    private val shots = File(app.cacheDir, "shots")
-    private val exporter = Exporter(app, renderer)
+    private val core = app as Haluvox
+    private val renderer = core.renderer
+    private val library = core.library
+    private val darkroom = core.darkroom
+    private val projects = core.projects
     private val detector = SceneDetector()
     private val recommender by lazy { Recommender(library.catalog) }
     val catalog: FilmCatalog get() = library.catalog
+    val marks get() = darkroom.marks
 
     private val _ui = MutableStateFlow(EditorUi())
     val ui: StateFlow<EditorUi> = _ui
 
-    /** Resultado atual e versão sem edição (mesmo enquadramento), para comparar. */
-    val preview = MutableStateFlow<Bitmap?>(null)
+    /** Resultado atual (sem os carimbos, que a tela desenha por cima) e a foto sem edição, para comparar. */
+    val proof = MutableStateFlow<Proof?>(null)
     val original = MutableStateFlow<Bitmap?>(null)
+    val export = MutableStateFlow(ExportUi())
+
+    /** Miniaturas da tira e, maiores, da comparação lado a lado. */
+    val thumbs = ThumbLab(renderer, library)
+    val compare = ThumbLab(renderer, library, side = 720, square = false)
 
     private val proxy = MutableStateFlow<Bitmap?>(null)
-    private var photoDate: LocalDate = LocalDate.now()
+    var photoDate: LocalDate = LocalDate.now()
+        private set
     private var stats: PhotoStats? = null
     private var detected: Map<Scene, Float> = emptyMap()
     private val undo = ArrayDeque<EditState>()
     private val redo = ArrayDeque<EditState>()
+    private var opened = EditState()
     private var analysis: Job? = null
-
-    private val thumbs = LruCache<Look, Bitmap>(160)
-    private val thumbLock = Mutex()
-    @Volatile private var thumbSource: Source? = null
-
-    val camera = MutableStateFlow(CameraUi())
+    private var autosave: Job? = null
 
     init {
         viewModelScope.launch(Dispatchers.IO) {
-            val state = library.load()
+            library.load()
             library.catalog // aquece fora da thread principal
-            _ui.update { it.copy(library = state) }
-            camera.update { it.copy(style = library.cameraStyle) }
+            projects.load()
+            projects.discardUnused(saved["project"])
         }
+        viewModelScope.launch { library.state.collect { state -> _ui.update { it.copy(library = state) } } }
         viewModelScope.launch(Dispatchers.Default) { renderLoop() }
-        restore()
+        saved.get<String>("project")?.let { id ->
+            val edit = saved.get<String>("edit")?.let { EditState.fromJson(JSONObject(it)) }
+            if (projects.photo(id).exists()) task("Abrindo foto") { load(id, edit ?: projects.edit(id), saved["clean"] ?: false) }
+        }
     }
 
     // region Foto
 
-    fun open(uri: Uri) = task("Abrindo foto…") {
-        val file = withContext(Dispatchers.IO) {
-            val dir = File(getApplication<Application>().cacheDir, "work").apply { mkdirs() }
-            val target = File(dir, "photo_${System.currentTimeMillis()}")
-            val input = getApplication<Application>().contentResolver.openInputStream(uri) ?: throw IOException("Arquivo indisponível")
-            input.use { source -> target.outputStream().use { source.copyTo(it) } }
-            dir.listFiles()?.filter { it != target }?.forEach { it.delete() }
-            target
-        }
-        load(file, EditState())
+    fun open(uri: Uri) = task("Abrindo foto") {
+        leave()
+        load(projects.create(uri), EditState(), clean = true)
     }
 
-    private fun restore() {
-        val file = saved.get<String>("photo")?.let(::File)?.takeIf { it.exists() } ?: return
-        val edit = saved.get<String>("edit")?.let { EditState.fromJson(JSONObject(it)) } ?: EditState()
-        task("Abrindo foto…") { load(file, edit) }
+    /** Volta a um negativo guardado, com os ajustes de antes. */
+    fun reopen(id: String) = task("Abrindo negativo") {
+        leave()
+        load(id, projects.edit(id), projects.list.value.find { it.id == id }?.draft != true)
     }
 
-    private suspend fun load(file: File, edit: EditState, alreadySaved: Boolean = edit == EditState()) {
-        val bitmap = withContext(Dispatchers.IO) { Photos.decode(file, PREVIEW_SIZE) }
+    private suspend fun load(id: String, edit: EditState, clean: Boolean) {
+        val file = projects.photo(id)
+        val bitmap = withContext(Dispatchers.IO) { Photos.decode(file, Darkroom.PREVIEW) }
         photoDate = withContext(Dispatchers.IO) { Exporter.photoDate(file) }
         undo.clear(); redo.clear()
+        opened = edit
         stats = null
         detected = emptyMap()
-        preview.value = null
+        proof.value = null
         original.value = null
-        saved["photo"] = file.path
+        export.value = ExportUi()
+        saved["project"] = id
         saved["edit"] = edit.toJson().toString()
-        _ui.update {
-            EditorUi(photo = file, edit = edit, library = it.library, busy = it.busy, thumbVersion = it.thumbVersion, analyzing = true, saved = alreadySaved)
-        }
+        saved["clean"] = clean
+        _ui.update { EditorUi(project = id, photo = file, edit = edit, library = it.library, busy = it.busy, analyzing = true, saved = clean) }
         proxy.value = bitmap
         analyze(bitmap)
     }
 
+    /** Fecha guardando: uma edição sem salvar vira rascunho e aparece no início. */
     fun close() {
+        viewModelScope.launch { leave() }
+    }
+
+    private suspend fun leave() {
+        val state = _ui.value
+        val id = state.project ?: return
         analysis?.cancel()
-        saved.remove<String>("photo")
+        autosave?.cancel()
+        saved.remove<String>("project")
         saved.remove<String>("edit")
         proxy.value = null
-        preview.value = null
+        proof.value = null
         original.value = null
         undo.clear(); redo.clear()
-        _ui.update { EditorUi(library = it.library, thumbVersion = it.thumbVersion) }
+        _ui.update { EditorUi(library = it.library, busy = it.busy) }
+        val known = projects.list.value.find { it.id == id }
+        when {
+            state.edit == EditState() && known?.outputs.isNullOrEmpty() -> projects.delete(listOf(id)) // nada a guardar
+            state.edit != opened -> keep(id, state.edit, !state.saved)
+        }
     }
+
+    private suspend fun keep(id: String, edit: EditState, draft: Boolean, output: Uri? = null) = core.keep(id, edit, draft, output)
 
     // endregion
 
     // region Render
 
+    private class Key(val look: Look, val geometry: Geometry, val erased: List<Stroke>, val stage: Stage, val draft: Boolean) {
+        override fun equals(other: Any?) = other is Key && look == other.look && geometry == other.geometry && erased == other.erased && stage == other.stage && draft == other.draft
+        override fun hashCode() = look.hashCode()
+    }
+
     private suspend fun renderLoop() {
-        var source: Source? = null
-        var key: Pair<Bitmap, Geometry>? = null
-        combine(proxy, _ui.map { Triple(it.edit.look, it.edit.geometry, it.cropping) }.distinctUntilChanged()) { bitmap, state -> bitmap to state }
+        var healed: Triple<Bitmap, List<Stroke>, Bitmap>? = null
+        var framed: Triple<Bitmap, Geometry, Bitmap?>? = null
+        var full: Source? = null
+        var draft: Source? = null
+        combine(proxy, _ui.map { Key(it.edit.look, it.edit.geometry, it.edit.erased, it.stage, it.dragging) }.distinctUntilChanged()) { bitmap, key -> bitmap to key }
             .conflate()
-            .collect { (bitmap, state) ->
-                if (bitmap == null) return@collect
-                val (look, geometry, cropping) = state
-                val framing = if (cropping) Photos.uncropped(geometry) else geometry
+            .collect { (bitmap, key) ->
+                if (bitmap == null) { healed = null; framed = null; full?.let { renderer.release(it) }; draft?.let { renderer.release(it) }; full = null; draft = null; return@collect }
+                val geometry = if (key.stage == Stage.CROP) Photos.uncropped(key.geometry) else key.geometry
                 try {
-                    var current = source
-                    if (current == null || key != bitmap to framing) {
-                        current?.let { renderer.release(it) }
-                        val framed = Photos.transform(bitmap, framing)
-                        current = Source(framed)
-                        source = current
-                        key = bitmap to framing
-                        original.value = framed
-                        if (!cropping) refreshThumbs(framed)
+                    // Apagar: aproveita o que já foi apagado antes e só refaz o traço novo.
+                    val before = healed
+                    val heals = key.erased.isNotEmpty() && (before == null || before.first !== bitmap || before.second != key.erased)
+                    if (heals) _ui.update { it.copy(healing = true) }
+                    val base = when {
+                        key.erased.isEmpty() -> bitmap
+                        before != null && before.first === bitmap && before.second == key.erased -> before.third
+                        before != null && before.first === bitmap && key.erased.size > before.second.size && key.erased.subList(0, before.second.size) == before.second ->
+                            Healer.erase(before.third, before.third, key.erased.drop(before.second.size))
+                        else -> Healer.erase(bitmap, bitmap, key.erased)
                     }
-                    val rendered = renderer.render(current, look, library.lut(look.lut))
-                    val result = if (cropping) rendered else Frames.apply(rendered, look, photoDate)
-                    if (proxy.value === bitmap) preview.value = result
+                    healed = if (key.erased.isEmpty()) null else Triple(bitmap, key.erased, base)
+                    if (heals) _ui.update { it.copy(healing = false) }
+
+                    val mask = if (key.look.backdrop.mode == BackdropMode.NONE) null else person(bitmap)
+                    val old = framed
+                    if (full == null || old == null || old.first !== base || old.second != geometry || old.third !== mask) {
+                        full?.let { renderer.release(it) }; draft?.let { renderer.release(it) }
+                        draft = null
+                        val shown = Photos.transform(base, geometry)
+                        full = Source(shown, mask?.let { Photos.transform(it, geometry) })
+                        framed = Triple(base, geometry, mask)
+                        original.value = shown
+                        if (key.stage != Stage.CROP) thumbs.show(shown)
+                    }
+                    val source = if (!key.draft) full!! else draft ?: Source(full!!.bitmap.shrinkTo(DRAFT), full!!.mask).also { draft = it }
+                    val rendered = renderer.render(source, key.look, library.stock(key.look))
+                    val result = if (key.stage == Stage.DEVELOP) Frames.apply(rendered, key.look, photoDate) else rendered
+                    if (proxy.value === bitmap) proof.value = Proof(result, key.stage)
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
+                    _ui.update { it.copy(healing = false) }
                     report(e, "Não foi possível processar a foto")
                 }
             }
     }
 
-    private suspend fun refreshThumbs(bitmap: Bitmap) = thumbLock.withLock {
-        val side = minOf(bitmap.width, bitmap.height)
-        val square = Bitmap.createBitmap(bitmap, (bitmap.width - side) / 2, (bitmap.height - side) / 3, side, side)
-        val old = thumbSource
-        thumbSource = Source(square.shrinkTo(THUMB_SIZE))
-        thumbs.evictAll()
-        _ui.update { it.copy(thumbVersion = it.thumbVersion + 1) }
-        old?.let { renderer.release(it) }
+    private suspend fun person(bitmap: Bitmap): Bitmap? {
+        val photo = _ui.value.photo ?: return null
+        _ui.update { if (it.person == Person.UNKNOWN) it.copy(person = Person.LOOKING) else it }
+        val mask = darkroom.person(photo) { bitmap }
+        _ui.update { it.copy(person = if (mask == null) Person.NONE else Person.FOUND) }
+        return mask
     }
 
-    suspend fun thumb(look: Look): Bitmap? = withContext(Dispatchers.Default) {
-        thumbs.get(look)?.let { return@withContext it }
-        val source = thumbSource ?: return@withContext null
-        try {
-            renderer.render(source, look, library.lut(look.lut)).also { if (source === thumbSource) thumbs.put(look, it) }
-        } catch (e: GlRenderer.GlException) {
-            null
-        }
+    /** Prepara a comparação lado a lado com o enquadramento atual. */
+    fun startComparing() {
+        val base = original.value ?: return
+        viewModelScope.launch { compare.show(base) }
     }
 
     // endregion
@@ -251,12 +288,12 @@ class EditorViewModel(app: Application, private val saved: SavedStateHandle) : A
         val after = change(before)
         if (!commit) {
             if (beforeGesture == null) beforeGesture = before
-            _ui.update { it.copy(edit = after) }
+            _ui.update { it.copy(edit = after, dragging = true) }
             return
         }
         val origin = beforeGesture ?: before
         beforeGesture = null
-        if (after == origin) return
+        if (after == origin) { _ui.update { it.copy(dragging = false) }; return }
         undo.addLast(origin)
         if (undo.size > 60) undo.removeFirst()
         redo.clear()
@@ -265,7 +302,14 @@ class EditorViewModel(app: Application, private val saved: SavedStateHandle) : A
 
     private fun apply(state: EditState) {
         saved["edit"] = state.toJson().toString()
-        _ui.update { it.copy(edit = state, canUndo = undo.isNotEmpty(), canRedo = redo.isNotEmpty(), saved = false) }
+        saved["clean"] = false
+        _ui.update { it.copy(edit = state, canUndo = undo.isNotEmpty(), canRedo = redo.isNotEmpty(), saved = false, dragging = false) }
+        val id = _ui.value.project ?: return
+        autosave?.cancel()
+        autosave = viewModelScope.launch {
+            delay(1500)
+            keep(id, state, draft = true)
+        }
     }
 
     fun look(commit: Boolean = true, change: (Look) -> Look) = edit(commit) { it.copy(look = change(it.look)) }
@@ -284,11 +328,45 @@ class EditorViewModel(app: Application, private val saved: SavedStateHandle) : A
 
     fun reset() = edit { EditState() }
 
-    fun setCropping(on: Boolean) = _ui.update { it.copy(cropping = on) }
+    /** Encerra um arraste sem mudar o valor atual. */
+    fun settle() = edit { it }
+
+    fun show(stage: Stage) = _ui.update { it.copy(stage = stage) }
 
     fun chooseFilm(film: Film?, variant: Variant? = null) = look {
-        it.copy(lut = film?.let { f -> (variant ?: f.normal).lut }, strength = if (film != null && filmOf(it.lut) == film) it.strength else film?.defaultStrength ?: 1f)
+        it.copy(lut = film?.let { f -> (variant ?: f.normal).lut }, strength = if (film != null && filmOf(it.lut) == film) it.strength else film?.defaultStrength ?: 1f, lut2 = null)
     }
+
+    /** Segundo filme da mistura; null desfaz. */
+    fun mixWith(film: Film?) = look { it.copy(lut2 = film?.normal?.lut, mix = if (film == null || it.lut2 == null) 0.5f else it.mix) }
+
+    fun backdrop(change: (Backdrop) -> Backdrop, commit: Boolean = true) = look(commit) { it.copy(backdrop = change(it.backdrop)) }
+
+    /**
+     * Apaga o que está sob o traço. Os pontos vêm em 0..1 da foto enquadrada e são guardados nas coordenadas da foto
+     * original, para continuarem no lugar se o corte mudar depois.
+     */
+    fun erase(points: List<Offset>, radius: Float) {
+        val photo = proxy.value ?: return
+        val geometry = _ui.value.edit.geometry
+        val (w, h) = Photos.outputSize(photo.width, photo.height, geometry)
+        val forward = Photos.matrix(photo.width, photo.height, geometry)
+        val back = Matrix().also { forward.invert(it) }
+        val flat = FloatArray(points.size * 2) { i -> points[i / 2].let { if (i % 2 == 0) it.x * w else it.y * h } }
+        back.mapPoints(flat)
+        val fixed = flat.mapIndexed { i, v -> v / if (i % 2 == 0) photo.width else photo.height }
+        val r = back.mapRadius(radius * maxOf(w, h)) / maxOf(photo.width, photo.height)
+        edit { it.copy(erased = it.erased + Stroke(fixed, r)) }
+    }
+
+    /** Zera luz, curvas e cores; filme, textura e quadro ficam. */
+    fun resetAdjustments() = look { l -> l.copy(values = l.values.filterKeys { it.group != ParamGroup.ADJUST }, grade = Grade()) }
+
+    fun mark(mark: Mark, commit: Boolean = true) = edit(commit) { e ->
+        e.copy(marks = if (e.marks.any { it.id == mark.id }) e.marks.map { if (it.id == mark.id) mark else it } else e.marks + mark)
+    }
+
+    fun unmark(id: String) = edit { e -> e.copy(marks = e.marks.filter { it.id != id }) }
 
     /** Aplica uma receita completa (câmera, sugestão ou receita salva), preservando os ajustes da pessoa. */
     fun chooseStyle(style: Look) = edit { it.copy(look = it.look.restyled(it.style, style), style = style) }
@@ -299,6 +377,20 @@ class EditorViewModel(app: Application, private val saved: SavedStateHandle) : A
     }
 
     fun chooseCamera(camera: CameraPreset) = chooseStyle(camera.look(catalog))
+
+    /** Passa para a próxima sugestão ([step] = 1) ou volta (-1). Devolve o nome do estilo. */
+    fun turn(step: Int): String {
+        val list = _ui.value.suggestions
+        if (list.isEmpty()) return ""
+        val look = _ui.value.edit
+        val at = list.indexOfFirst { isActive(it, look) }
+        val next = if (at < 0) (if (step > 0) 0 else list.lastIndex) else (at + step + list.size) % list.size
+        chooseSuggestion(list[next])
+        return list[next].title
+    }
+
+    fun isActive(s: Suggestion, edit: EditState = _ui.value.edit) =
+        if (catalog.byId(s.id) == null) edit.style == s.look && edit.look.lut == s.look.lut else edit.look.lut != null && edit.look.lut == s.look.lut && edit.style.lut != edit.look.lut
 
     fun surprise() {
         val suggestions = _ui.value.suggestions
@@ -327,7 +419,8 @@ class EditorViewModel(app: Application, private val saved: SavedStateHandle) : A
         }
     }
 
-    fun filmOf(lut: String?): Film? = catalog.ofLut(lut) ?: _ui.value.library.customFilms.find { it.id == lut }
+    fun filmOf(lut: String?): Film? = library.filmOf(lut)
+    fun nameOf(edit: EditState): String = library.nameOf(edit.look, edit.style)
 
     // endregion
 
@@ -363,28 +456,25 @@ class EditorViewModel(app: Application, private val saved: SavedStateHandle) : A
 
     // region Biblioteca
 
-    private fun updateLibrary(change: (LibraryState) -> LibraryState) {
-        _ui.update { it.copy(library = change(it.library)) }
-        library.save(_ui.value.library)
-    }
+    private fun updateLibrary(change: (LibraryState) -> LibraryState) = library.update(change)
 
     fun toggleFavorite(id: String) = updateLibrary { it.copy(favorites = if (id in it.favorites) it.favorites - id else it.favorites + id) }
 
     fun saveRecipe(name: String) {
         updateLibrary { it.copy(recipes = it.recipes + Recipe(UUID.randomUUID().toString(), name.trim().ifEmpty { "Minha receita" }, _ui.value.edit.look)) }
-        message("Receita salva em Câmeras › Minhas")
+        message("Receita salva em Minhas")
     }
 
     fun deleteRecipe(recipe: Recipe) = updateLibrary { it.copy(recipes = it.recipes - recipe) }
 
-    fun importLut(uri: Uri, name: String) = task("Importando filtro…") {
+    fun importLut(uri: Uri, name: String) = task("Importando filtro") {
         val film = withContext(Dispatchers.IO) { library.importLut(uri, name) }
         updateLibrary { it.copy(customFilms = it.customFilms + film) }
         chooseFilm(film)
-        message("Filtro \"$name\" adicionado em Filmes › Meus")
+        message("Filtro \"$name\" adicionado em Minhas")
     }
 
-    fun copyStyle(uri: Uri) = task("Copiando estilo…") {
+    fun copyStyle(uri: Uri) = task("Copiando estilo") {
         val photo = proxy.value ?: return@task
         val film = withContext(Dispatchers.Default) {
             val temp = File(getApplication<Application>().cacheDir, "reference")
@@ -398,102 +488,93 @@ class EditorViewModel(app: Application, private val saved: SavedStateHandle) : A
         }
         updateLibrary { it.copy(customFilms = it.customFilms + film) }
         chooseFilm(film)
-        message("Estilo copiado! Ficou salvo em Filmes › Meus")
+        message("Estilo copiado! Ficou salvo em Minhas")
     }
 
     fun deleteFilm(film: Film) {
-        look { if (it.lut == film.id) it.copy(lut = null) else it }
+        look { l -> l.copy(lut = l.lut.takeIf { it != film.id }, lut2 = l.lut2.takeIf { it != film.id }) }
         updateLibrary { it.copy(customFilms = it.customFilms - film, favorites = it.favorites - film.id) }
         library.delete(film)
     }
 
     // endregion
 
-    // region Salvar
+    // region Exportar
 
-    fun save() = task("Revelando em alta resolução…") {
+    private var exporting: Job? = null
+    private var planning: Job? = null
+
+    /** Dimensões exatas e tamanho aproximado do arquivo, sem processar a foto inteira. */
+    fun plan(options: ExportOptions) {
         val state = _ui.value
-        exporter.saveToGallery(state.photo ?: return@task, state.edit, library.lut(state.edit.look.lut))
-        _ui.update { it.copy(saved = it.edit == state.edit) }
-        message("Foto salva na galeria, em Pictures/LensPhoto")
-    }
-
-    fun share(onReady: (Uri) -> Unit) = task("Preparando para compartilhar…") {
-        val state = _ui.value
-        onReady(exporter.shareable(state.photo ?: return@task, state.edit, library.lut(state.edit.look.lut)))
-    }
-
-    // endregion
-
-    // region Câmera ao vivo
-
-    fun cameraStyle(style: Look) {
-        camera.update { it.copy(style = style) }
-        library.cameraStyle = style
-    }
-
-    fun camera(change: (CameraUi) -> CameraUi) = camera.update(change)
-
-    suspend fun lut(look: Look): Lut? = withContext(Dispatchers.IO) { library.lut(look.lut) }
-
-    /** Miniaturas dos filmes com a cena que está na frente da câmera. */
-    suspend fun cameraThumbs(frame: Bitmap) = withContext(Dispatchers.Default) {
-        if (_ui.value.photo == null) refreshThumbs(frame)
-    }
-
-    /** Reconhece a cena à frente e sugere filmes; o primeiro já é aplicado. */
-    fun suggestForCamera(frame: Bitmap) {
-        if (camera.value.analyzing) return
-        camera.update { it.copy(analyzing = true) }
-        viewModelScope.launch(Dispatchers.Default) {
-            try {
-                val stats = PhotoStats.of(Photos.pixels(frame.shrinkTo(128)))
-                val found = detector.detect(frame)
-                val suggestions = recommender.suggest(stats, found)
-                camera.update { it.copy(suggestions = suggestions, scenes = (stats.scenes().keys + found.keys).toList()) }
-                suggestions.firstOrNull { catalog.byId(it.id) != null }?.let { cameraStyle(it.look) }
-            } finally {
-                camera.update { it.copy(analyzing = false) }
+        val photo = state.photo ?: return
+        planning?.cancel()
+        planning = viewModelScope.launch(Dispatchers.Default) {
+            val size = core.exporter.plannedSize(photo, state.edit, options)
+            export.update { it.copy(size = size) }
+            delay(120)
+            val sample = proof.value?.image ?: return@launch
+            val counter = object : java.io.OutputStream() {
+                var count = 0L
+                override fun write(b: Int) { count++ }
+                override fun write(b: ByteArray, off: Int, len: Int) { count += len }
             }
+            sample.compress(options.format.codec(), options.quality, counter)
+            val scale = size.first.toDouble() * size.second / (sample.width.toDouble() * sample.height)
+            export.update { it.copy(bytes = (counter.count * scale).toLong()) }
         }
     }
 
-    fun newShotFile(): File = File(shots.apply { mkdirs() }, "shot_${System.currentTimeMillis()}.jpg")
+    fun save(options: ExportOptions) = export { photo, edit ->
+        val uri = core.exporter.saveToGallery(photo, edit, options, ::progress)
+        finished(edit, uri, movie = false)
+    }
 
-    /** Revela e guarda na galeria sem travar a câmera: dá para continuar fotografando. */
-    fun develop(raw: File, taken: CameraUi) {
-        camera.update { it.copy(developing = it.developing + 1) }
-        viewModelScope.launch {
+    fun saveMovie(motion: Motion) = export { photo, edit ->
+        finished(edit, core.exporter.saveMovie(photo, edit, motion, ::progress), movie = true)
+    }
+
+    fun share(options: ExportOptions, onReady: (Uri) -> Unit) = export { photo, edit ->
+        val uri = core.exporter.shareable(photo, edit, options, ::progress)
+        export.update { it.copy(running = false) }
+        onReady(uri)
+    }
+
+    private fun progress(value: Float) = export.update { it.copy(progress = value) }
+
+    private suspend fun finished(edit: EditState, uri: Uri, movie: Boolean) {
+        autosave?.cancel()
+        _ui.value.project?.let { keep(it, edit, draft = false, uri) }
+        saved["clean"] = true
+        opened = edit
+        _ui.update { it.copy(saved = it.edit == edit) }
+        export.update { it.copy(running = false, progress = 1f, done = uri, movie = movie) }
+    }
+
+    private fun export(block: suspend (File, EditState) -> Unit) {
+        val state = _ui.value
+        val photo = state.photo ?: return
+        if (exporting?.isActive == true) return
+        export.update { it.copy(running = true, progress = 0f, done = null, error = null) }
+        exporting = viewModelScope.launch {
             try {
-                val style = if (taken.extras) taken.style else taken.style.copy(frame = FrameStyle.NONE, dateStamp = false)
-                val crop = withContext(Dispatchers.IO) { taken.ratio.crop(Photos.ratio(raw)) }
-                val edit = EditState(style, Geometry(crop = crop), style)
-                val uri = exporter.saveToGallery(raw, edit, lut(style))
-                val thumb = Gallery(getApplication()).thumb(uri)
-                camera.update { it.copy(lastShot = Shot(raw, edit, thumb)) }
+                block(photo, state.edit)
             } catch (e: CancellationException) {
+                export.update { it.copy(running = false) }
                 throw e
             } catch (e: Exception) {
-                report(e, "Não foi possível revelar a foto")
-            } finally {
-                camera.update { it.copy(developing = it.developing - 1) }
-                discardOldShots()
+                export.update { it.copy(running = false, error = core.explain(e, "Não foi possível salvar")) }
             }
         }
     }
 
-    /** Só o original da última foto é mantido; as anteriores já estão na galeria. */
-    private fun discardOldShots() {
-        if (camera.value.developing > 0) return
-        val keep = setOf(camera.value.lastShot?.raw, _ui.value.photo)
-        shots.listFiles()?.filter { it !in keep }?.forEach { it.delete() }
-    }
+    fun cancelExport() { exporting?.cancel() }
 
-    fun openShot(shot: Shot) = task("Abrindo foto…") { load(shot.raw, shot.edit, alreadySaved = true) }
+    fun resetExport() = export.update { it.copy(done = null, error = null, progress = 0f) }
 
     // endregion
 
-    fun message(text: String?) = _ui.update { it.copy(message = text) }
+    fun message(text: String) = core.say(text)
 
     private fun task(label: String, block: suspend () -> Unit) {
         if (_ui.value.busy != null) return
@@ -511,20 +592,10 @@ class EditorViewModel(app: Application, private val saved: SavedStateHandle) : A
         }
     }
 
-    private fun report(e: Exception, fallback: String) {
-        android.util.Log.e("LensPhoto", fallback, e)
-        message(
-            when (e) {
-                is java.io.FileNotFoundException -> "Arquivo não encontrado"
-                is SecurityException -> "Sem permissão para abrir esta foto"
-                is IOException, is IllegalArgumentException -> e.message ?: fallback
-                else -> fallback
-            },
-        )
-    }
+    private fun report(e: Exception, fallback: String) = core.say(core.explain(e, fallback))
 
     companion object {
-        private const val PREVIEW_SIZE = 1600
-        private const val THUMB_SIZE = 180
+        /** Lado maior enquanto um controle é arrastado. */
+        private const val DRAFT = 900
     }
 }

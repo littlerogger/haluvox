@@ -1,0 +1,106 @@
+package com.littlerogger.lensphoto.ui
+
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.littlerogger.lensphoto.data.ThemeMode
+import com.littlerogger.lensphoto.ui.kit.ActionRow
+import com.littlerogger.lensphoto.ui.kit.ConfirmSheet
+import com.littlerogger.lensphoto.ui.kit.Hairline
+import com.littlerogger.lensphoto.ui.kit.Icons
+import com.littlerogger.lensphoto.ui.kit.Segmented
+import com.littlerogger.lensphoto.ui.kit.Sheet
+import com.littlerogger.lensphoto.ui.kit.TopBar
+import kotlinx.coroutines.launch
+
+@Composable
+fun SettingsScreen(onClose: () -> Unit, onGuide: () -> Unit) {
+    val context = LocalContext.current
+    val core = context.core
+    val c = Tokens.colors
+    val settings by core.settings.state.collectAsStateWithLifecycle()
+    val projects by core.projects.list.collectAsStateWithLifecycle()
+    val scope = rememberCoroutineScope()
+    var bytes by remember { mutableLongStateOf(0L) }
+    var clearing by remember { mutableStateOf(false) }
+    var credits by remember { mutableStateOf(false) }
+    LaunchedEffect(projects.size) { bytes = core.projects.bytes() }
+    val finished = projects.filter { !it.draft }
+    val version = remember { context.packageManager.getPackageInfo(context.packageName, 0).versionName }
+
+    Column(Modifier.fillMaxSize().safeDrawingPadding()) {
+        TopBar("Preferências", onClose)
+        Column(Modifier.verticalScroll(rememberScrollState())) {
+            Label("Tema")
+            Segmented(ThemeMode.entries, settings.theme, Modifier.padding(horizontal = 16.dp), label = { it.label }) { mode -> core.settings.update { it.copy(theme = mode) } }
+            Label("Negativos")
+            Text(
+                "${projects.size} guardados · ${weight(bytes).takeIf { bytes > 0 } ?: "0 KB"}", Modifier.padding(horizontal = 16.dp), style = Tokens.Type.value, color = c.text,
+            )
+            Text(
+                "O app guarda uma cópia da foto original para você reabrir a edição quando quiser. Essas cópias não aparecem na galeria.",
+                Modifier.padding(16.dp, 6.dp), style = Tokens.Type.small, color = c.secondary,
+            )
+            ActionRow(Icons.Trash, "Liberar espaço", if (finished.isEmpty()) "Nada para apagar" else "Apaga ${finished.size} negativos já salvos na galeria", enabled = finished.isNotEmpty()) { clearing = true }
+            Hairline(Modifier.padding(top = 8.dp))
+            ActionRow(Icons.Book, "Guia dos filmes", "História e uso de cada filme", onClick = onGuide)
+            ActionRow(Icons.Info, "Créditos e licenças", "Haluvox $version") { credits = true }
+        }
+    }
+    if (clearing) ConfirmSheet("Apagar ${finished.size} negativos?", "As fotos salvas continuam na galeria, mas não poderão ser reabertas com os ajustes. Rascunhos ficam.", "Apagar", onClose = { clearing = false }) {
+        scope.launch { core.projects.delete(finished.map { it.id }); bytes = core.projects.bytes() }
+    }
+    if (credits) Sheet({ credits = false }, "Créditos e licenças") {
+        Column(Modifier.heightIn(max = 520.dp).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) { Text(CREDITS, style = Tokens.Type.body, color = c.secondary) }
+    }
+}
+
+@Composable
+private fun Label(text: String) = Text(text.uppercase(), Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 22.dp, bottom = 10.dp), style = Tokens.Type.micro, color = Tokens.colors.secondary)
+
+/** Guia aberto pelo início: lista de filmes e a página de cada um, com a sua última foto como exemplo. */
+@Composable
+fun GuideScreen(onClose: () -> Unit) {
+    val core = LocalContext.current.core
+    val library by core.library.state.collectAsStateWithLifecycle()
+    var open by rememberSaveable { mutableStateOf<String?>(null) }
+    LaunchedEffect(Unit) { core.prepareGuide() }
+    FilmBrowser(core.library.catalog, library, core.guideThumbs, "Guia dos filmes", { false }, onClose) { open = it.id }
+    open?.let { id ->
+        val film = core.library.catalog.byId(id) ?: library.customFilms.find { it.id == id }
+        if (film != null) FilmPageScreen(film, library, core.guideLarge, { open = null }, use = null)
+    }
+}
+
+private const val CREDITS =
+    "As simulações de filme são obras da comunidade de fotografia livre, sob licença Creative Commons Atribuição-CompartilhaIgual 4.0 (CC BY-SA 4.0). " +
+        "Foram convertidas para cubos de 33 pontos para uso no celular.\n\n" +
+        "RawTherapee Film Simulation Collection: Pat David, Pavlov Dmitry e Michael Ezra\n" +
+        "PictureFX: Marc Roovers\n" +
+        "Cópias de cinema (2383, 2393, 3510, 3513): Juan Melara\n" +
+        "Coleção Vintage: repositório cyangraphics/clut\n\n" +
+        "creativecommons.org/licenses/by-sa/4.0\n\n" +
+        "Ícones: Lucide (licença ISC). Letras: Inter, JetBrains Mono e Reenie Beanie (SIL Open Font License 1.1) e Special Elite (Apache 2.0). " +
+        "Foto de exemplo do guia: Chelsea, de Stéfan van der Walt (CC0).\n\n" +
+        "Os nomes de marcas e filmes servem apenas para indicar qual película cada simulação procura imitar. O Haluvox não tem vínculo com Kodak, Fujifilm, " +
+        "Polaroid, Ilford, Agfa, Rollei ou Lomography, nem é endossado por elas.\n\n" +
+        "A sugestão automática e o recorte de pessoas usam o ML Kit do Google direto no aparelho. O app não tem acesso à internet: suas fotos não saem do celular."

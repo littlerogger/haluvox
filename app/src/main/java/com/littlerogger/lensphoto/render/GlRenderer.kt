@@ -4,8 +4,12 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.opengl.GLES30.*
 import android.opengl.GLUtils
+import android.opengl.EGLSurface
+import android.view.Surface
 import com.littlerogger.lensphoto.lut.Lut
+import com.littlerogger.lensphoto.lut.Stock
 import com.littlerogger.lensphoto.model.Look
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.withContext
 import java.util.concurrent.Executors
@@ -13,9 +17,13 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
 
-/** Foto pronta para renderizar (geometria já aplicada). As texturas são criadas sob demanda pelo [GlRenderer]. */
-class Source(val bitmap: Bitmap) {
+/**
+ * Foto pronta para renderizar (geometria já aplicada). As texturas são criadas sob demanda pelo [GlRenderer].
+ * [mask] é clara na pessoa e escura no fundo, com o mesmo enquadramento e qualquer tamanho.
+ */
+class Source(val bitmap: Bitmap, val mask: Bitmap? = null) {
     internal var context = -1
+    internal var maskTexture = 0
     internal var texture = 0
     internal var small = 0
     internal var smallWidth = 0
@@ -31,19 +39,51 @@ class GlRenderer {
     private var gl: GlState? = null
     private var generation = 0
 
-    suspend fun render(source: Source, look: Look, lut: Lut?): Bitmap = withContext(dispatcher) {
+    suspend fun render(source: Source, look: Look, lut: Lut?): Bitmap = render(source, look, Stock.plain(lut, look.strength))
+
+    suspend fun render(source: Source, look: Look, stock: Stock, tick: Tick = Tick.STILL, onProgress: (Float) -> Unit = {}): Bitmap = withContext(dispatcher) {
         try {
-            draw(source, look, lut)
+            draw(source, look, stock, tick, onProgress)
         } catch (e: GlException) {
             // O sistema pode descartar o contexto (ex.: depois de suspender). Recria e tenta uma vez.
             destroy()
-            draw(source, look, lut)
+            draw(source, look, stock, tick, onProgress)
+        }
+    }
+
+    /** Desenha [count] quadros feitos por [frame] na superfície de um codificador de vídeo. */
+    suspend fun film(surface: Surface, width: Int, height: Int, count: Int, fps: Int, frame: suspend (Int) -> Bitmap) {
+        var window: EGLSurface? = null
+        try {
+            for (i in 0 until count) {
+                val bitmap = frame(i)
+                withContext(dispatcher) {
+                    val s = state()
+                    val target = window ?: s.egl.windowSurface(surface).also { window = it }
+                    s.egl.makeCurrent(target)
+                    glActiveTexture(GL_TEXTURE0)
+                    val texture = texture(bitmap)
+                    glBindFramebuffer(GL_FRAMEBUFFER, 0)
+                    glViewport(0, 0, width, height)
+                    s.copy.use()
+                    s.copy.set("uFlipY", 1f)
+                    s.copy.setInt("uImage", 0)
+                    glDrawArrays(GL_TRIANGLE_STRIP, 0, 4)
+                    glDeleteTextures(1, intArrayOf(texture), 0)
+                    s.egl.stamp(target, i * 1_000_000_000L / fps)
+                    s.egl.swap(target)
+                    s.egl.makeCurrent()
+                }
+                bitmap.recycle()
+            }
+        } finally {
+            withContext(NonCancellable + dispatcher) { window?.let { gl?.egl?.destroy(it) } }
         }
     }
 
     suspend fun release(source: Source) = withContext(dispatcher) {
         if (gl != null && source.context == generation) {
-            glDeleteTextures(2, intArrayOf(source.texture, source.small), 0)
+            glDeleteTextures(3, intArrayOf(source.texture, source.small, source.maskTexture), 0)
         }
         source.context = -1
     }
@@ -56,10 +96,10 @@ class GlRenderer {
     private fun state(): GlState {
         gl?.let { return it }
         generation++
-        return GlState(Egl()).also { gl = it }
+        return GlState(Egl(window = true)).also { gl = it }
     }
 
-    private fun draw(source: Source, look: Look, lut: Lut?): Bitmap {
+    private fun draw(source: Source, look: Look, stock: Stock, tick: Tick, onProgress: (Float) -> Unit): Bitmap {
         val s = state()
         s.egl.makeCurrent()
         val bmp = source.bitmap
@@ -68,7 +108,7 @@ class GlRenderer {
         prepare(source)
         val sw = source.smallWidth
         val sh = source.smallHeight
-        val p = s.develop(source.small, sw, sh, w, h, look, lut)
+        val p = s.develop(source.small, sw, sh, w, h, look, stock, source.maskTexture, tick)
 
         if (source.texture != 0) {
             glBindTexture(GL_TEXTURE_2D, source.texture)
@@ -77,7 +117,8 @@ class GlRenderer {
 
         val out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(out)
-        for (tile in tiles(w, h, MAX_TILE, MARGIN)) {
+        val tiles = tiles(w, h, MAX_TILE, MARGIN)
+        tiles.forEachIndexed { i, tile ->
             val block = Bitmap.createBitmap(bmp, tile.srcX, tile.srcY, tile.srcW, tile.srcH)
             val tex = texture(block)
             if (block !== bmp) block.recycle()
@@ -87,6 +128,7 @@ class GlRenderer {
             canvas.drawBitmap(piece, tile.x.toFloat(), tile.y.toFloat(), null)
             piece.recycle()
             glDeleteTextures(1, intArrayOf(tex), 0)
+            onProgress((i + 1f) / tiles.size)
         }
         return out
     }
@@ -100,6 +142,7 @@ class GlRenderer {
         source.smallWidth = small.width
         source.smallHeight = small.height
         if (small !== bmp) small.recycle()
+        source.maskTexture = source.mask?.let(::texture) ?: 0
         source.context = generation
     }
 
@@ -114,7 +157,7 @@ class GlRenderer {
 
     companion object {
         const val MAX_TILE = 2048 // mínimo garantido pelo OpenGL ES 3.0
-        const val MARGIN = 72     // cobre aberração e nitidez nas bordas de cada bloco
+        const val MARGIN = 112    // cobre aberração, VHS e nitidez nas bordas de cada bloco
         private const val SMALL = 512
     }
 }

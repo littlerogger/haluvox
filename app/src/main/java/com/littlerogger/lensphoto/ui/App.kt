@@ -1,63 +1,140 @@
 package com.littlerogger.lensphoto.ui
 
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.littlerogger.lensphoto.BatchViewModel
+import com.littlerogger.lensphoto.CameraViewModel
+import com.littlerogger.lensphoto.EditorUi
 import com.littlerogger.lensphoto.EditorViewModel
-import kotlinx.coroutines.flow.mapNotNull
+import com.littlerogger.lensphoto.GalleryViewModel
+import com.littlerogger.lensphoto.ui.kit.ProgressLine
+import com.littlerogger.lensphoto.ui.kit.Toast
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.launch
+
+class Models(val editor: EditorViewModel, val camera: CameraViewModel, val gallery: GalleryViewModel, val batch: BatchViewModel)
+
+private object Route {
+    const val HOME = "home"
+    const val GALLERY = "gallery"
+    const val CAMERA = "camera"
+    const val SETTINGS = "settings"
+    const val GUIDE = "guide"
+    const val BATCH = "batch"
+    const val COLLAGE = "collage"
+    const val EDITOR = "editor"
+    const val EXPORT = "export"
+}
 
 @Composable
-fun App(model: EditorViewModel) {
-    val ui by model.ui.collectAsStateWithLifecycle()
-    var camera by rememberSaveable { mutableStateOf(false) }
+fun App(models: Models) {
+    val editor = models.editor
+    val core = LocalContext.current.core
+    val scope = rememberCoroutineScope()
+    val live by editor.ui.collectAsStateWithLifecycle()
+    val settings by core.settings.state.collectAsStateWithLifecycle()
+    var stack by rememberSaveable { mutableStateOf(listOf(Route.HOME)) }
+    var exporting by rememberSaveable { mutableStateOf(false) }
+    var startAt by rememberSaveable { mutableStateOf<String?>(null) }
+    var picked by rememberSaveable { mutableStateOf(listOf<String>()) }
+    var note by remember { mutableStateOf<String?>(null) }
     val screens = rememberSaveableStateHolder()
-    val snackbar = remember { SnackbarHostState() }
-    LaunchedEffect(Unit) {
-        model.ui.mapNotNull { it.message }.collect {
-            model.message(null)
-            snackbar.showSnackbar(it)
-        }
-    }
-    Box(Modifier.fillMaxSize().background(Ink)) {
-        when {
-            ui.photo != null -> EditorScreen(model, ui)
-            camera -> CameraScreen(model, ui) { camera = false }
-            // Guarda a posição da galeria enquanto a pessoa edita ou fotografa.
-            else -> screens.SaveableStateProvider("home") { HomeScreen(model) { camera = true } }
-        }
-        ui.busy?.let { label ->
-            Box(
-                Modifier.fillMaxSize().background(Ink.copy(alpha = 0.72f)).pointerInput(Unit) {
-                    awaitPointerEventScope { while (true) awaitPointerEvent().changes.forEach { it.consume() } }
-                },
-                contentAlignment = Alignment.Center,
-            ) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    CircularProgressIndicator(color = Amber)
-                    Text(label, Modifier.padding(top = 16.dp), color = Cream)
+    LaunchedEffect(Unit) { core.messages.collectLatest { note = it; delay(2800); note = null } }
+    val editing = live.photo != null
+    LaunchedEffect(editing) { if (!editing) exporting = false }
+
+    // Enquanto o editor sai de cena, continua mostrando a última foto em vez de piscar vazio.
+    var kept by remember { mutableStateOf<EditorUi?>(null) }
+    LaunchedEffect(live) { if (live.photo != null) kept = live }
+    val ui = if (editing) live else kept ?: live
+
+    fun go(route: String) { stack = stack + route }
+    fun back() { if (stack.size > 1) { screens.removeState(stack.last()); stack = stack.dropLast(1) } }
+    fun home() { editor.close(); stack = listOf(Route.HOME) }
+    BackHandler(stack.size > 1) { back() }
+
+    val current = if (editing) (if (exporting) Route.EXPORT else Route.EDITOR) else stack.last()
+    Box(Modifier.fillMaxSize().background(Tokens.colors.canvas)) {
+        AnimatedContent(current, transitionSpec = { transition(initialState, targetState) }, label = "telas") { route ->
+            Box(Modifier.fillMaxSize().background(Tokens.colors.canvas)) {
+                when (route) {
+                    Route.EDITOR -> EditorScreen(editor, ui, { editor.resetExport(); exporting = true }, editor::close)
+                    Route.EXPORT -> ExportScreen(editor, ui, settings.export, { o -> core.settings.update { it.copy(export = o) } }, { exporting = false }, ::home)
+                    Route.CAMERA -> DarkRoom { CameraScreen(models.camera, onClose = ::back, onOpen = editor::reopen, onGallery = { startAt = null; go(Route.GALLERY) }) }
+                    Route.SETTINGS -> SettingsScreen(::back) { go(Route.GUIDE) }
+                    Route.GUIDE -> GuideScreen(::back)
+                    Route.BATCH -> BatchScreen(models.batch, picked, ::back)
+                    Route.COLLAGE -> CollageScreen(models.batch, models.gallery, picked, ::back)
+                    // Guarda a posição da galeria enquanto a pessoa edita ou fotografa.
+                    Route.GALLERY -> screens.SaveableStateProvider(Route.GALLERY) {
+                        GalleryScreen(
+                            models.gallery, startAt, ::back, editor::open, { editor.reopen(it.id) },
+                            onBatch = { picked = it; go(Route.BATCH) }, onCollage = { picked = it; go(Route.COLLAGE) },
+                        )
+                    }
+                    else -> screens.SaveableStateProvider(Route.HOME) {
+                        HomeScreen(
+                            models.gallery, { editor.reopen(it.id) }, { p -> scope.launch { core.projects.delete(listOf(p.id)) } },
+                            { startAt = it; go(Route.GALLERY) }, { go(Route.CAMERA) }, { go(Route.SETTINGS) }, { go(Route.GUIDE) },
+                        )
+                    }
                 }
             }
         }
-        SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 180.dp))
+        live.busy?.let { Busy(it) }
+        Toast(note, 150.dp)
+    }
+}
+
+private fun transition(from: String, to: String) = when {
+    // A superfície da câmera não acompanha animações.
+    from == Route.CAMERA || to == Route.CAMERA -> EnterTransition.None togetherWith ExitTransition.None
+    to == Route.GALLERY && from == Route.HOME -> slideInVertically(Tokens.Motion.normal()) { it } + fadeIn(Tokens.Motion.quick()) togetherWith fadeOut(Tokens.Motion.normal())
+    from == Route.GALLERY && to == Route.HOME -> fadeIn(Tokens.Motion.normal()) togetherWith slideOutVertically(Tokens.Motion.normal()) { it } + fadeOut(Tokens.Motion.normal())
+    else -> fadeIn(Tokens.Motion.normal()) + scaleIn(Tokens.Motion.normal(), 0.98f) togetherWith fadeOut(Tokens.Motion.quick()) + scaleOut(Tokens.Motion.quick(), 1.01f)
+}
+
+@Composable
+private fun Busy(label: String) = Box(
+    Modifier.fillMaxSize().background(Tokens.colors.canvas.copy(alpha = 0.86f)).pointerInput(Unit) {
+        awaitPointerEventScope { while (true) awaitPointerEvent().changes.forEach { it.consume() } }
+    },
+    Alignment.Center,
+) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(label.uppercase(), Modifier.padding(bottom = 14.dp), style = Tokens.Type.micro, color = Tokens.colors.text)
+        ProgressLine(null, Modifier.size(140.dp, 2.dp))
     }
 }

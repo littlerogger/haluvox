@@ -8,6 +8,22 @@ class Lut(val data: ByteArray, val mono: Boolean = false) {
 
     fun buffer(): ByteBuffer = ByteBuffer.allocateDirect(BYTES).put(data).apply { position(0) }
 
+    /** Cor em qualquer ponto do cubo, por interpolação; entrada e saída em 0..1. */
+    fun sample(r: Float, g: Float, b: Float, out: FloatArray) {
+        val top = SIZE - 1
+        val x = r.coerceIn(0f, 1f) * top; val y = g.coerceIn(0f, 1f) * top; val z = b.coerceIn(0f, 1f) * top
+        val x0 = x.toInt().coerceAtMost(top - 1); val y0 = y.toInt().coerceAtMost(top - 1); val z0 = z.toInt().coerceAtMost(top - 1)
+        val fx = x - x0; val fy = y - y0; val fz = z - z0
+        out[0] = 0f; out[1] = 0f; out[2] = 0f
+        for (k in 0..7) {
+            val dx = k and 1; val dy = (k shr 1) and 1; val dz = k shr 2
+            val w = (if (dx == 1) fx else 1 - fx) * (if (dy == 1) fy else 1 - fy) * (if (dz == 1) fz else 1 - fz)
+            if (w == 0f) continue
+            val i = (((z0 + dz) * SIZE + y0 + dy) * SIZE + x0 + dx) * 3
+            for (c in 0..2) out[c] += w * (data[i + c].toInt() and 0xFF) / 255f
+        }
+    }
+
     /**
      * Formato de arquivo: imagem 1089x33 com as 33 fatias de azul lado a lado.
      * [argb] e o retorno são pixels linha a linha.

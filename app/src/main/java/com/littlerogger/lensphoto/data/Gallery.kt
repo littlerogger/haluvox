@@ -1,8 +1,10 @@
 package com.littlerogger.lensphoto.data
 
 import android.Manifest
+import android.app.RecoverableSecurityException
 import android.content.ContentUris
 import android.content.Context
+import android.content.IntentSender
 import android.content.pm.PackageManager
 import android.database.ContentObserver
 import android.graphics.Bitmap
@@ -22,14 +24,16 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.IOException
 
-data class GalleryPhoto(val uri: Uri, val albumId: Long, val album: String)
+data class GalleryPhoto(val uri: Uri, val albumId: Long, val album: String, val addedAt: Long, val raw: Boolean) {
+    val key: String get() = uri.toString()
+}
 
-data class Album(val id: Long, val name: String, val count: Int)
+data class Album(val id: Long, val name: String, val count: Int, val cover: Uri)
 
 /** PARTIAL: a partir do Android 14 a pessoa pode liberar só algumas fotos. */
 enum class GalleryAccess { NONE, PARTIAL, FULL }
 
-/** Fotos do aparelho, só para leitura. */
+/** Fotos do aparelho. */
 class Gallery(private val context: Context) {
     private val thumbs = object : LruCache<Uri, Bitmap>(48 * 1024 * 1024) {
         override fun sizeOf(key: Uri, value: Bitmap) = value.byteCount
@@ -47,13 +51,14 @@ class Gallery(private val context: Context) {
     }
 
     suspend fun photos(): List<GalleryPhoto> = withContext(Dispatchers.IO) {
-        val columns = arrayOf(MediaStore.Images.Media._ID, MediaStore.Images.Media.BUCKET_ID, MediaStore.Images.Media.BUCKET_DISPLAY_NAME)
+        val columns = arrayOf(MediaStore.Images.Media._ID, MediaStore.Images.Media.BUCKET_ID, MediaStore.Images.Media.BUCKET_DISPLAY_NAME,
+            MediaStore.Images.Media.DATE_ADDED, MediaStore.Images.Media.MIME_TYPE)
         val order = "${MediaStore.Images.Media.DATE_ADDED} DESC, ${MediaStore.Images.Media._ID} DESC"
         buildList {
             context.contentResolver.query(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, columns, null, null, order)?.use { c ->
                 while (c.moveToNext()) {
                     val uri = ContentUris.withAppendedId(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, c.getLong(0))
-                    add(GalleryPhoto(uri, c.getLong(1), c.getString(2) ?: "Outras"))
+                    add(GalleryPhoto(uri, c.getLong(1), c.getString(2) ?: "Outras", c.getLong(3), c.getString(4).orEmpty().let { "dng" in it || "raw" in it }))
                 }
             }
         }
@@ -78,7 +83,25 @@ class Gallery(private val context: Context) {
     }
 
     /** Foto para ver em tela cheia; null se o arquivo sumiu ou está corrompido. */
-    suspend fun large(uri: Uri): Bitmap? = withContext(Dispatchers.IO) { attempt { decode(uri, 2048) } }
+    suspend fun large(uri: Uri): Bitmap? = picture(uri, 2048)
+
+    suspend fun picture(uri: Uri, side: Int): Bitmap? = withContext(Dispatchers.IO) { attempt { decode(uri, side) } }
+
+    /**
+     * Apaga as fotos. A partir do Android 11 elas vão para a lixeira do sistema por 30 dias.
+     * Se o sistema precisar confirmar com a pessoa, devolve a tela dele; chame de novo depois do "sim".
+     */
+    suspend fun delete(uris: List<Uri>): IntentSender? = withContext(Dispatchers.IO) {
+        val resolver = context.contentResolver
+        if (Build.VERSION.SDK_INT >= 30) return@withContext MediaStore.createTrashRequest(resolver, uris, true).intentSender
+        for (uri in uris) try {
+            resolver.delete(uri, null, null)
+        } catch (e: SecurityException) {
+            if (Build.VERSION.SDK_INT >= 29 && e is RecoverableSecurityException) return@withContext e.userAction.actionIntent.intentSender
+            throw e
+        }
+        null
+    }
 
     private inline fun attempt(load: () -> Bitmap): Bitmap? = try {
         load()
@@ -103,7 +126,7 @@ class Gallery(private val context: Context) {
         private const val THUMB = 320
 
         fun albums(photos: List<GalleryPhoto>): List<Album> =
-            photos.groupBy { it.albumId }.map { (id, list) -> Album(id, list.first().album, list.size) }.sortedByDescending { it.count }
+            photos.groupBy { it.albumId }.map { (id, list) -> Album(id, list.first().album, list.size, list.first().uri) }.sortedByDescending { it.count }
 
         val PERMISSIONS: Array<String> = when {
             Build.VERSION.SDK_INT >= 34 -> arrayOf(Manifest.permission.READ_MEDIA_IMAGES, Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED)

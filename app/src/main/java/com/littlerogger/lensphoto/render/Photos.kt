@@ -37,14 +37,15 @@ object Photos {
         return oriented
     }
 
-    /** Largura / altura da foto em pé, sem decodificá-la. */
-    fun ratio(file: File): Float {
+    /** Largura e altura da foto em pé, sem decodificá-la. */
+    fun size(file: File): Pair<Int, Int> {
         val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeFile(file.path, options)
         if (options.outWidth <= 0) throw IOException("Formato de imagem não suportado")
-        val ratio = options.outWidth / options.outHeight.toFloat()
-        return if (orientation(file) >= ExifInterface.ORIENTATION_TRANSPOSE) 1 / ratio else ratio
+        return if (orientation(file) >= ExifInterface.ORIENTATION_TRANSPOSE) options.outHeight to options.outWidth else options.outWidth to options.outHeight
     }
+
+    fun ratio(file: File): Float = size(file).let { (w, h) -> w / h.toFloat() }
 
     private fun orientation(file: File): Int = try {
         ExifInterface(file.path).getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL)
@@ -67,28 +68,36 @@ object Photos {
         return Bitmap.createBitmap(bmp, 0, 0, bmp.width, bmp.height, m, true)
     }
 
-    /** Gira, espelha, endireita (ampliando o suficiente para não sobrar canto vazio) e recorta. */
-    fun transform(bmp: Bitmap, geometry: Geometry): Bitmap {
-        if (geometry == Geometry()) return bmp
+    /** Tamanho da foto de [w] x [h] depois de girar e recortar. */
+    fun outputSize(w: Int, h: Int, geometry: Geometry): Pair<Int, Int> {
         val turned = geometry.quarterTurns % 2 != 0
-        val w = if (turned) bmp.height else bmp.width
-        val h = if (turned) bmp.width else bmp.height
-        val crop = geometry.crop
-        val outW = max(1, (crop.width * w).roundToInt())
-        val outH = max(1, (crop.height * h).roundToInt())
+        return max(1, (geometry.crop.width * if (turned) h else w).roundToInt()) to max(1, (geometry.crop.height * if (turned) w else h).roundToInt())
+    }
+
+    /** Leva um ponto da foto original (em pixels) ao ponto correspondente depois da geometria. */
+    fun matrix(width: Int, height: Int, geometry: Geometry): Matrix {
+        val turned = geometry.quarterTurns % 2 != 0
+        val w = if (turned) height else width
+        val h = if (turned) width else height
         val angle = Math.toRadians(geometry.straighten.toDouble())
         val ratio = max(w / h.toFloat(), h / w.toFloat())
         val zoom = (cos(angle) + abs(sin(angle)) * ratio).toFloat()
-        val m = Matrix().apply {
-            postTranslate(-bmp.width / 2f, -bmp.height / 2f)
+        return Matrix().apply {
+            postTranslate(-width / 2f, -height / 2f)
             postRotate(90f * geometry.quarterTurns)
             if (geometry.flip) postScale(-1f, 1f)
             postRotate(geometry.straighten)
             postScale(zoom, zoom)
-            postTranslate(w / 2f - crop.left * w, h / 2f - crop.top * h)
+            postTranslate(w / 2f - geometry.crop.left * w, h / 2f - geometry.crop.top * h)
         }
-        val out = Bitmap.createBitmap(outW, outH, Bitmap.Config.ARGB_8888)
-        Canvas(out).drawBitmap(bmp, m, Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG))
+    }
+
+    /** Gira, espelha, endireita (ampliando o suficiente para não sobrar canto vazio) e recorta. */
+    fun transform(bmp: Bitmap, geometry: Geometry): Bitmap {
+        if (geometry == Geometry()) return bmp
+        val (w, h) = outputSize(bmp.width, bmp.height, geometry)
+        val out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        Canvas(out).drawBitmap(bmp, matrix(bmp.width, bmp.height, geometry), Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG))
         return out
     }
 
