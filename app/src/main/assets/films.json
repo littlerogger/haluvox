@@ -1,0 +1,6019 @@
+[
+{
+"id": "agfa_apx_100",
+"brand": "Agfa",
+"name": "APX 100",
+"bw": true,
+"source": "rawtherapee",
+"variants": [
+{
+"label": "Normal",
+"lut": "agfa_agfa_apx_100",
+"stats": [
+0.0,
+0.05,
+0.0,
+0.0,
+0.25
+]
+}
+]
+},
+{
+"id": "agfa_apx_25",
+"brand": "Agfa",
+"name": "APX 25",
+"bw": true,
+"source": "rawtherapee",
+"variants": [
+{
+"label": "Normal",
+"lut": "agfa_agfa_apx_25",
+"stats": [
+0.0,
+0.116,
+0.0,
+0.0,
+0.118
+]
+}
+]
+},
+{
+"id": "agfa_precisa_100",
+"brand": "Agfa",
+"name": "Precisa 100",
+"bw": false,
+"source": "rawtherapee",
+"variants": [
+{
+"label": "Normal",
+"lut": "agfa_agfa_precisa_100",
+"stats": [
+0.0,
+0.086,
+0.909,
+0.0,
+-0.02
+]
+}
+]
+},
+{
+"id": "agfa_ultra_color_100",
+"brand": "Agfa",
+"name": "Ultra Color 100",
+"bw": false,
+"source": "rawtherapee",
+"variants": [
+{
+"label": "Normal",
+"lut": "agfa_agfa_ultra_color_100",
+"stats": [
+0.0,
+0.105,
+1.19,
+0.0,
+-0.05
+]
+}
+]
+},
+{
+"id": "agfa_vista_200",
+"brand": "Agfa",
+"name": "Vista 200",
+"bw": false,
+"source": "rawtherapee",
+"variants": [
+{
+"label": "Normal",
+"lut": "agfa_agfa_vista_200",
+"stats": [
+0.0,
+0.126,
+1.137,
+0.0,
+0.017
+]
+}
+]
+},
+{
+"id": "cinema_fujifilm_3510_print",
+"brand": "Cinema",
+"name": "Fujifilm 3510 Print",
+"bw": false,
+"source": "melara",
+"variants": [
+{
+"label": "Normal",
+"lut": "cinema_fuji3510_constlclip",
+"stats": [
+-0.022,
+0.32,
+1.119,
+0.005,
+0.066
+]
+},
+{
+"label": "Suave",
+"lut": "cinema_fuji3510_constlmap",
+"stats": [
+-0.006,
+0.315,
+1.014,
+0.005,
+0.063
+]
+},
+{
+"label": "Rico",
+"lut": "cinema_fuji3510_cuspclip",
+"stats": [
+-0.019,
+0.322,
+1.187,
+0.001,
+0.064
+]
+}
+]
+},
+{
+"id": "cinema_fujifilm_3513_print",
+"brand": "Cinema",
+"name": "Fujifilm 3513 Print",
+"bw": false,
+"source": "melara",
+"variants": [
+{
+"label": "Normal",
+"lut": "cinema_fuji3513_constlclip",
+"stats": [
+-0.018,
+0.332,
+1.118,
+0.004,
+0.072
+]
+},
+{
+"label": "Suave",
+"lut": "cinema_fuji3513_constlmap",
+"stats": [
+-0.007,
+0.328,
+1.01,
+0.008,
+0.076
+]
+},
+{
+"label": "Rico",
+"lut": "cinema_fuji3513_cuspclip",
+"stats": [
+-0.016,
+0.339,
+1.192,
+0.001,
+0.077
+]
+}
+]
+},
+{
+"id": "cinema_kodak_2383_print",
+"brand": "Cinema",
+"name": "Kodak 2383 Print",
+"bw": false,
+"source": "melara",
+"variants": [
+{
+"label": "Normal",
+"lut": "cinema_kodak2383_constlclip",
+"stats": [
+-0.003,
+0.339,
+1.133,
+0.0,
+0.073
+]
+},
+{
+"label": "Suave",
+"lut": "cinema_kodak2383_constlmap",
+"stats": [
+0.002,
+0.339,
+1.005,
+0.006,
+0.074
+]
+},
+{
+"label": "Rico",
+"lut": "cinema_kodak2383_cuspclip",
+"stats": [
+-0.006,
+0.349,
+1.211,
+0.009,
+0.072
+]
+}
+]
+},
+{
+"id": "cinema_kodak_2393_print",
+"brand": "Cinema",
+"name": "Kodak 2393 Print",
+"bw": false,
+"source": "melara",
+"variants": [
+{
+"label": "Normal",
+"lut": "cinema_kodak2393_constlclip",
+"stats": [
+-0.016,
+0.352,
+1.086,
+0.014,
+0.07
+]
+},
+{
+"label": "Suave",
+"lut": "cinema_kodak2393_constlmap",
+"stats": [
+0.003,
+0.343,
+0.959,
+0.014,
+0.076
+]
+},
+{
+"label": "Rico",
+"lut": "cinema_kodak2393_cuspclip",
+"stats": [
+-0.013,
+0.349,
+1.18,
+0.008,
+0.071
+]
+}
+]
+},
+{
+"id": "criativos_anime",
+"brand": "Criativos",
+"name": "Anime",
+"bw": false,
+"source": "rawtherapee",
+"variants": [
+{
+"label": "Normal",
+"lut": "criativos_anime",
+"stats": [
+0.037,
+0.051,
+0.986,
+0.012,
+0.001
+]
+}
+]
+},
+{
+"id": "criativos_bleach_bypass_1",
+"brand": "Criativos",
+"name": "Bleach Bypass 1",
+"bw": false,
+"source": "rawtherapee",
+"variants": [
+{
+"label": "Normal",
+"lut": "criativos_bleachbypass1",
+"stats": [
+0.0,
+0.172,
+0.486,
+0.02,
+0.5
+]
+}
+]
+},
+{
+"id": "criativos_bleach_bypass_2",
+"brand": "Criativos",
+"name": "Bleach Bypass 2",
+"bw": false,
+"source": "rawtherapee",
+"variants": [
+{
+"label": "Normal",
+"lut": "criativos_bleachbypass2",
+"stats": [
+0.0,
+0.098,
+0.405,
+0.067,
+-0.047
+]
+}
+]
+},
+{
+"id": "criativos_bleach_bypass_3",
+"brand": "Criativos",
+"name": "Bleach Bypass 3",
+"bw": false,
+"source": "rawtherapee",
+"variants": [
+{
+"label": "Normal",
+"lut": "criativos_bleachbypass3",
+"stats": [
+0.04,
+0.068,
+0.381,
+0.075,
+-0.049
+]
+}
+]
+},
+{
+"id": "criativos_bleach_bypass_4",
+"brand": "Criativos",
+"name": "Bleach Bypass 4",
+"bw": false,
+"source": "rawtherapee",
+"variants": [
+{
+"label": "Normal",
+"lut": "criativos_bleachbypass4",
+"stats": [
+0.007,
+0.106,
+0.355,
+0.086,
+-0.005
+]
+}
+]
+},
+{
+"id": "criativos_candle_light",
+"brand": "Criativos",
+"name": "Candle Light",
+"bw": false,
+"source": "rawtherapee",
+"variants": [
+{
+"label": "Normal",
+"lut": "criativos_candlelight",
+"stats": [
+0.131,
+-0.06,
+0.511,
+0.02,
+-0.167
+]
+}
+]
+},
+{
+"id": "criativos_color_negative",
+"brand": "Criativos",
+"name": "Color Negative",
+"bw": false,
+"source": "rawtherapee",
+"variants": [
+{
+"label": "Normal",
+"lut": "criativos_colornegative",
+"stats": [
+0.282,
+-0.849,
+1.064,
+0.898,
+-0.248
+]
+}
+]
+},
+{
+"id": "criativos_crisp_warm",
+"brand": "Criativos",
+"name": "Crisp Warm",
+"bw": false,
+"source": "rawtherapee",
+"variants": [
+{
+"label": "Normal",
+"lut": "criativos_crispwarm",
+"stats": [
+0.117,
+0.15,
+1.292,
+0.0,
+-0.009
+]
+}
+]
+},
+{
+"id": "criativos_crisp_winter",
+"brand": "Criativos",
+"name": "Crisp Winter",
+"bw": false,
+"source": "rawtherapee",
+"variants": [
+{
+"label": "Normal",
+"lut": "criativos_crispwinter",
+"stats": [
+-0.254,
+0.105,
+1.336,
+0.0,
+0.131
+]
+}
+]
+},
+{
+"id": "criativos_drop_blues",
+"brand": "Criativos",
+"name": "Drop Blues",
+"bw": false,
+"source": "rawtherapee",
+"variants": [
+{
+"label": "Normal",
+"lut": "criativos_dropblues",
+"stats": [
+0.0,
+-0.031,
+0.617,
+0.059,
+-0.017
+]
+}
+]
+},
+{
+"id": "criativos_edgy_ember",
+"brand": "Criativos",
+"name": "Edgy Ember",
+"bw": false,
+"source": "rawtherapee",
+"variants": [
+{
+"label": "Normal",
+"lut": "criativos_edgyember",
+"stats": [
+0.514,
+-0.029,
+1.302,
+0.027,
+-0.192
+]
+}
+]
+},
+{
+"id": "criativos_fall_colors",
+"brand": "Criativos",
+"name": "Fall Colors",
+"bw": false,
+"source": "rawtherapee",
+"variants": [
+{
+"label": "Normal",
+"lut": "criativos_fallcolors",
+"stats": [
+0.098,
+-0.023,
+0.934,
+0.025,
+0.005
+]
+}
+]
+},
+{
+"id": "criativos_foggy_night",
+"brand": "Criativos",
+"name": "Foggy Night",
+"bw": false,
+"source": "rawtherapee",
+"variants": [
+{
+"label": "Normal",
+"lut": "criativos_foggynight",
+"stats": [
+-0.064,
+-0.11,
+0.348,
+0.138,
+-0.223
+]
+}
+]
+},
+{
+"id": "criativos_futuristic_bleak_1",
+"brand": "Criativos",
+"name": "Futuristic Bleak 1",
+"bw": false,
+"source": "rawtherapee",
+"variants": [
+{
+"label": "Normal",
+"lut": "criativos_futuristicbleak1",
+"stats": [
+0.017,
+-0.047,
+0.306,
+0.046,
+-0.02
+]
+}
+]
+},
+{
+"id": "criativos_futuristic_bleak_2",
+"brand": "Criativos",
+"name": "Futuristic Bleak 2",
+"bw": false,
+"source": "rawtherapee",
+"variants": [
+{
+"label": "Normal",
+"lut": "criativos_futuristicbleak2",
+"stats": [
+0.017,
+0.037,
+0.375,
+0.055,
+-0.024
+]
+}
+]
+},
+{
+"id": "criativos_futuristic_bleak_3",
+"brand": "Criativos",
+"name": "Futuristic Bleak 3",
+"bw": false,
+"source": "rawtherapee",
+"variants": [
+{
+"label": "Normal",
+"lut": "criativos_futuristicbleak3",
+"stats": [
+0.008,
+-0.12,
+0.226,
+0.108,
+-0.055
+]
+}
+]
+},
+{
+"id": "criativos_futuristic_bleak_4",
+"brand": "Criativos",
+"name": "Futuristic Bleak 4",
+"bw": false,
+"source": "rawtherapee",
+"variants": [
+{
+"label": "Normal",
+"lut": "criativos_futuristicbleak4",
+"stats": [
+0.009,
+0.013,
+0.126,
+0.086,
+-0.086
+]
+}
+]
+},
+{
+"id": "criativos_horror_blue",
+"brand": "Criativos",
+"name": "Horror Blue",
+"bw": false,
+"source": "rawtherapee",
+"variants": [
+{
+"label": "Normal",
+"lut": "criativos_horrorblue",
+"stats": [
+-0.31,
+0.126,
+0.872,
+0.056,
+-0.009
+]
+}
+]
+},
+{
+"id": "criativos_late_sunset",
+"brand": "Criativos",
+"name": "Late Sunset",
+"bw": false,
+"source": "rawtherapee",
+"variants": [
+{
+"label": "Normal",
+"lut": "criativos_latesunset",
+"stats": [
+0.086,
+0.003,
+0.682,
+0.0,
+-0.235
+]
+}
+]
+},
+{
+"id": "criativos_moonlight",
+"brand": "Criativos",
+"name": "Moonlight",
+"bw": false,
+"source": "rawtherapee",
+"variants": [
+{
+"label": "Normal",
+"lut": "criativos_moonlight",
+"stats": [
+-0.186,
+-0.302,
+0.546,
+0.0,
+-0.328
+]
+}
+]
+},
+{
+"id": "criativos_night_from_day",
+"brand": "Criativos",
+"name": "Night From Day",
+"bw": false,
+"source": "rawtherapee",
+"variants": [
+{
+"label": "Normal",
+"lut": "criativos_nightfromday",
+"stats": [
+-0.165,
+-0.283,
+0.557,
+0.0,
+-0.315
+]
+}
+]
+},
+{
+"id": "criativos_red_blue_yellow",
+"brand": "Criativos",
+"name": "Red Blue Yellow",
+"bw": false,
+"source": "rawtherapee",
+"variants": [
+{
+"label": "Normal",
+"lut": "criativos_redblueyellow",
+"stats": [
+-0.053,
+-0.05,
+1.069,
+0.021,
+-0.026
+]
+}
+]
+},
+{
+"id": "criativos_smokey",
+"brand": "Criativos",
+"name": "Smokey",
+"bw": false,
+"source": "rawtherapee",
+"variants": [
+{
+"label": "Normal",
+"lut": "criativos_smokey",
+"stats": [
+0.157,
+-0.022,
+0.771,
+0.0,
+-0.052
+]
+}
+]
+},
+{
+"id": "criativos_soft_warming",
+"brand": "Criativos",
+"name": "Soft Warming",
+"bw": false,
+"source": "rawtherapee",
+"variants": [
+{
+"label": "Normal",
+"lut": "criativos_softwarming",
+"stats": [
+0.017,
+-0.046,
+0.78,
+0.045,
+-0.006
+]
+}
+]
+},
+{
+"id": "criativos_teal_magenta_gold",
+"brand": "Criativos",
+"name": "Teal Magenta Gold",
+"bw": false,
+"source": "rawtherapee",
+"variants": [
+{
+"label": "Normal",
+"lut": "criativos_tealmagentagold",
+"stats": [
+0.106,
+-0.049,
+1.015,
+0.0,
+0.034
+]
+}
+]
+},
+{
+"id": "criativos_teal_orange",
+"brand": "Criativos",
+"name": "Teal Orange",
+"bw": false,
+"source": "rawtherapee",
+"variants": [
+{
+"label": "Normal",
+"lut": "criativos_tealorange",
+"stats": [
+0.008,
+0.172,
+0.97,
+0.012,
+0.004
+]
+}
+]
+},
+{
+"id": "criativos_teal_orange_1",
+"brand": "Criativos",
+"name": "Teal Orange 1",
+"bw": false,
+"source": "rawtherapee",
+"variants": [
+{
+"label": "Normal",
+"lut": "criativos_tealorange1",
+"stats": [
+0.008,
+0.172,
+0.97,
+0.012,
+0.004
+]
+}
+]
+},
+{
+"id": "criativos_teal_orange_2",
+"brand": "Criativos",
+"name": "Teal Orange 2",
+"bw": false,
+"source": "rawtherapee",
+"variants": [
+{
+"label": "Normal",
+"lut": "criativos_tealorange2",
+"stats": [
+0.147,
+0.058,
+0.677,
+0.025,
+-0.062
+]
+}
+]
+},
+{
+"id": "criativos_teal_orange_3",
+"brand": "Criativos",
+"name": "Teal Orange 3",
+"bw": false,
+"source": "rawtherapee",
+"variants": [
+{
+"label": "Normal",
+"lut": "criativos_tealorange3",
+"stats": [
+0.043,
+0.12,
+0.769,
+0.026,
+0.004
+]
+}
+]
+},
+{
+"id": "criativos_tension_green_1",
+"brand": "Criativos",
+"name": "Tension Green 1",
+"bw": false,
+"source": "rawtherapee",
+"variants": [
+{
+"label": "Normal",
+"lut": "criativos_tensiongreen1",
+"stats": [
+0.008,
+0.005,
+0.568,
+0.002,
+-0.048
+]
+}
+]
+},
+{
+"id": "criativos_tension_green_2",
+"brand": "Criativos",
+"name": "Tension Green 2",
+"bw": false,
+"source": "rawtherapee",
+"variants": [
+{
+"label": "Normal",
+"lut": "criativos_tensiongreen2",
+"stats": [
+-0.052,
+0.093,
+0.567,
+0.029,
+-0.054
+]
+}
+]
+},
+{
+"id": "criativos_tension_green_3",
+"brand": "Criativos",
+"name": "Tension Green 3",
+"bw": false,
+"source": "rawtherapee",
+"variants": [
+{
+"label": "Normal",
+"lut": "criativos_tensiongreen3",
+"stats": [
+-0.061,
+0.108,
+0.553,
+0.002,
+0.089
+]
+}
+]
+},
+{
+"id": "criativos_tension_green_4",
+"brand": "Criativos",
+"name": "Tension Green 4",
+"bw": false,
+"source": "rawtherapee",
+"variants": [
+{
+"label": "Normal",
+"lut": "criativos_tensiongreen4",
+"stats": [
+0.005,
+0.096,
+0.239,
+0.063,
+-0.12
+]
+}
+]
+},
+{
+"id": "fujifilm_160c",
+"brand": "Fujifilm",
+"name": "160C",
+"bw": false,
+"source": "rawtherapee",
+"variants": [
+{
+"label": "−1",
+"lut": "fujifilm_fuji_160c_1",
+"stats": [
+0.035,
+-0.017,
+0.872,
+0.0,
+0.081
+]
+},
+{
+"label": "Normal",
+"lut": "fujifilm_fuji_160c_2",
+"stats": [
+0.032,
+0.044,
+0.969,
+0.008,
+0.091
+]
+},
+{
+"label": "+1",
+"lut": "fujifilm_fuji_160c_3_plus",
+"stats": [
+0.048,
+0.035,
+0.878,
+0.014,
+0.107
+]
+},
+{
+"label": "+2",
+"lut": "fujifilm_fuji_160c_4_plus_plus",
+"stats": [
+0.037,
+0.012,
+0.867,
+0.062,
+0.066
+]
+}
+]
+},
+{
+"id": "fujifilm_400h",
+"brand": "Fujifilm",
+"name": "400H",
+"bw": false,
+"source": "rawtherapee",
+"variants": [
+{
+"label": "−1",
+"lut": "fujifilm_fuji_400h_1",
+"stats": [
+0.014,
+-0.017,
+0.817,
+0.0,
+0.082
+]
+},
+{
+"label": "Normal",
+"lut": "fujifilm_fuji_400h_2",
+"stats": [
+0.031,
+0.045,
+0.918,
+0.019,
+0.101
+]
+},
+{
+"label": "+1",
+"lut": "fujifilm_fuji_400h_3_plus",
+"stats": [
+0.03,
+0.031,
+0.909,
+0.072,
+0.094
+]
+},
+{
+"label": "+2",
+"lut": "fujifilm_fuji_400h_4_plus_plus",
+"stats": [
+0.044,
+0.036,
+0.928,
+0.078,
+0.09
+]
+}
+]
+},
+{
+"id": "fujifilm_800z",
+"brand": "Fujifilm",
+"name": "800Z",
+"bw": false,
+"source": "rawtherapee",
+"variants": [
+{
+"label": "−1",
+"lut": "fujifilm_fuji_800z_1",
+"stats": [
+0.032,
+0.002,
+0.783,
+0.004,
+0.052
+]
+},
+{
+"label": "Normal",
+"lut": "fujifilm_fuji_800z_2",
+"stats": [
+0.033,
+0.043,
+0.833,
+0.039,
+0.094
+]
+},
+{
+"label": "+1",
+"lut": "fujifilm_fuji_800z_3_plus",
+"stats": [
+0.04,
+0.033,
+0.843,
+0.096,
+0.078
+]
+},
+{
+"label": "+2",
+"lut": "fujifilm_fuji_800z_4_plus_plus",
+"stats": [
+0.058,
+0.033,
+0.846,
+0.105,
+0.082
+]
+}
+]
+},
+{
+"id": "fujifilm_astia_100_generic",
+"brand": "Fujifilm",
+"name": "Astia 100 Generic",
+"bw": false,
+"source": "rawtherapee",
+"variants": [
+{
+"label": "Normal",
+"lut": "fujifilm_fuji_astia_100_generic",
+"stats": [
+0.0,
+0.048,
+1.066,
+0.0,
+0.01
+]
+}
+]
+},
+{
+"id": "fujifilm_astia_100f",
+"brand": "Fujifilm",
+"name": "Astia 100F",
+"bw": false,
+"source": "rawtherapee",
+"variants": [
+{
+"label": "Normal",
+"lut": "fujifilm_fuji_astia_100f",
+"stats": [
+0.0,
+0.013,
+0.867,
+0.0,
+-0.006
+]
+}
+]
+},
+{
+"id": "fujifilm_fp_100c",
+"brand": "Fujifilm",
+"name": "FP-100c",
+"bw": false,
+"source": "rawtherapee",
+"variants": [
+{
+"label": "−2",
+"lut": "fujifilm_fuji_fp_100c_1",
+"stats": [
+0.024,
+0.084,
+1.058,
+0.0,
+0.137
+]
+},
+{
+"label": "−1",
+"lut": "fujifilm_fuji_fp_100c_2",
+"stats": [
+0.023,
+0.096,
+1.066,
+0.015,
+0.128
+]
+},
+{
+"label": "Normal",
+"lut": "fujifilm_fuji_fp_100c_3",
+"stats": [
+0.012,
+0.088,
+1.014,
+0.05,
+0.128
+]
+},
+{
+"label": "Normal alt",
+"lut": "fujifilm_fuji_fp_100c_4_alt",
+"stats": [
+0.001,
+0.123,
+0.916,
+0.0,
+0.004
+]
+},
+{
+"label": "+1",
+"lut": "fujifilm_fuji_fp_100c_5_plus",
+"stats": [
+0.034,
+0.109,
+1.053,
+0.062,
+0.12
+]
+},
+{
+"label": "+2",
+"lut": "fujifilm_fuji_fp_100c_6_plus_plus",
+"stats": [
+0.042,
+0.106,
+1.067,
+0.158,
+0.117
+]
+},
+{
+"label": "+2 alt",
+"lut": "fujifilm_fuji_fp_100c_7_plus_plus_alt",
+"stats": [
+0.057,
+0.003,
+0.81,
+0.218,
+0.072
+]
+},
+{
+"label": "+3",
+"lut": "fujifilm_fuji_fp_100c_8_plus_plus_plus",
+"stats": [
+-0.022,
+-0.005,
+0.834,
+0.272,
+0.085
+]
+}
+]
+},
+{
+"id": "fujifilm_fp_100c_cool",
+"brand": "Fujifilm",
+"name": "FP-100c Cool",
+"bw": false,
+"source": "rawtherapee",
+"variants": [
+{
+"label": "−2",
+"lut": "fujifilm_fuji_fp_100c_cool_1",
+"stats": [
+0.008,
+0.094,
+1.148,
+0.0,
+0.133
+]
+},
+{
+"label": "−1",
+"lut": "fujifilm_fuji_fp_100c_cool_2",
+"stats": [
+-0.015,
+0.092,
+1.061,
+0.015,
+0.122
+]
+},
+{
+"label": "Normal",
+"lut": "fujifilm_fuji_fp_100c_cool_3",
+"stats": [
+-0.04,
+0.082,
+0.974,
+0.05,
+0.125
+]
+},
+{
+"label": "+1",
+"lut": "fujifilm_fuji_fp_100c_cool_4_plus",
+"stats": [
+-0.041,
+0.112,
+1.025,
+0.062,
+0.119
+]
+},
+{
+"label": "+2",
+"lut": "fujifilm_fuji_fp_100c_cool_5_plus_plus",
+"stats": [
+-0.021,
+0.081,
+0.982,
+0.136,
+0.101
+]
+}
+]
+},
+{
+"id": "fujifilm_fp_100c_negative",
+"brand": "Fujifilm",
+"name": "FP-100c Negative",
+"bw": false,
+"source": "rawtherapee",
+"variants": [
+{
+"label": "−2",
+"lut": "fujifilm_fuji_fp_100c_negative_1",
+"stats": [
+0.054,
+0.064,
+0.821,
+0.053,
+0.13
+]
+},
+{
+"label": "−1",
+"lut": "fujifilm_fuji_fp_100c_negative_2",
+"stats": [
+0.047,
+0.096,
+0.717,
+0.082,
+0.087
+]
+},
+{
+"label": "Normal",
+"lut": "fujifilm_fuji_fp_100c_negative_3",
+"stats": [
+0.042,
+0.159,
+0.753,
+0.091,
+0.083
+]
+},
+{
+"label": "+1",
+"lut": "fujifilm_fuji_fp_100c_negative_4_plus",
+"stats": [
+0.04,
+0.166,
+0.758,
+0.079,
+0.09
+]
+},
+{
+"label": "+2",
+"lut": "fujifilm_fuji_fp_100c_negative_5_plus_plus",
+"stats": [
+0.113,
+0.098,
+0.763,
+0.166,
+0.084
+]
+},
+{
+"label": "+2 alt",
+"lut": "fujifilm_fuji_fp_100c_negative_6_plus_plus_alt",
+"stats": [
+0.101,
+0.087,
+0.758,
+0.152,
+0.082
+]
+},
+{
+"label": "+3",
+"lut": "fujifilm_fuji_fp_100c_negative_7_plus_plus_plus",
+"stats": [
+0.118,
+0.075,
+0.734,
+0.166,
+0.085
+]
+}
+]
+},
+{
+"id": "fujifilm_fp_3000b",
+"brand": "Fujifilm",
+"name": "FP-3000b",
+"bw": true,
+"source": "rawtherapee",
+"variants": [
+{
+"label": "−2",
+"lut": "fujifilm_fuji_fp_3000b_1",
+"stats": [
+0.0,
+0.014,
+0.0,
+0.0,
+0.079
+]
+},
+{
+"label": "−1",
+"lut": "fujifilm_fuji_fp_3000b_2",
+"stats": [
+0.0,
+0.053,
+0.0,
+0.031,
+0.057
+]
+},
+{
+"label": "Normal",
+"lut": "fujifilm_fuji_fp_3000b_3",
+"stats": [
+0.0,
+0.108,
+0.0,
+0.078,
+0.071
+]
+},
+{
+"label": "+1",
+"lut": "fujifilm_fuji_fp_3000b_4_plus",
+"stats": [
+0.0,
+0.14,
+0.0,
+0.098,
+0.075
+]
+},
+{
+"label": "+2",
+"lut": "fujifilm_fuji_fp_3000b_5_plus_plus",
+"stats": [
+0.0,
+0.067,
+0.0,
+0.212,
+0.065
+]
+},
+{
+"label": "+3",
+"lut": "fujifilm_fuji_fp_3000b_6_plus_plus_plus",
+"stats": [
+0.0,
+-0.023,
+0.0,
+0.314,
+0.079
+]
+}
+]
+},
+{
+"id": "fujifilm_fp_3000b_hc",
+"brand": "Fujifilm",
+"name": "FP-3000b HC",
+"bw": true,
+"source": "rawtherapee",
+"variants": [
+{
+"label": "Normal",
+"lut": "fujifilm_fuji_fp_3000b_hc",
+"stats": [
+0.0,
+0.176,
+0.0,
+0.067,
+0.069
+]
+}
+]
+},
+{
+"id": "fujifilm_fp_3000b_negative",
+"brand": "Fujifilm",
+"name": "FP-3000b Negative",
+"bw": true,
+"source": "rawtherapee",
+"variants": [
+{
+"label": "−2",
+"lut": "fujifilm_fuji_fp_3000b_negative_1",
+"stats": [
+0.0,
+0.051,
+0.0,
+0.02,
+0.085
+]
+},
+{
+"label": "−1",
+"lut": "fujifilm_fuji_fp_3000b_negative_2",
+"stats": [
+0.0,
+0.093,
+0.0,
+0.031,
+0.079
+]
+},
+{
+"label": "Normal",
+"lut": "fujifilm_fuji_fp_3000b_negative_3",
+"stats": [
+0.0,
+0.112,
+0.0,
+0.039,
+0.082
+]
+},
+{
+"label": "+1",
+"lut": "fujifilm_fuji_fp_3000b_negative_4_plus",
+"stats": [
+0.0,
+0.175,
+0.0,
+0.039,
+0.094
+]
+},
+{
+"label": "+2",
+"lut": "fujifilm_fuji_fp_3000b_negative_5_plus_plus",
+"stats": [
+0.0,
+0.096,
+0.0,
+0.11,
+0.066
+]
+},
+{
+"label": "+3",
+"lut": "fujifilm_fuji_fp_3000b_negative_6_plus_plus_plus",
+"stats": [
+0.0,
+-0.019,
+0.0,
+0.114,
+0.042
+]
+}
+]
+},
+{
+"id": "fujifilm_fp_3000b_negative_early",
+"brand": "Fujifilm",
+"name": "FP-3000b Negative Early",
+"bw": true,
+"source": "rawtherapee",
+"variants": [
+{
+"label": "Normal",
+"lut": "fujifilm_fuji_fp_3000b_negative_early",
+"stats": [
+0.0,
+0.084,
+0.0,
+0.204,
+0.08
+]
+}
+]
+},
+{
+"id": "fujifilm_neopan_1600",
+"brand": "Fujifilm",
+"name": "Neopan 1600",
+"bw": true,
+"source": "rawtherapee",
+"variants": [
+{
+"label": "−1",
+"lut": "fujifilm_fuji_neopan_1600_1",
+"stats": [
+0.0,
+0.169,
+0.0,
+0.039,
+0.053
+]
+},
+{
+"label": "Normal",
+"lut": "fujifilm_fuji_neopan_1600_2",
+"stats": [
+0.0,
+0.221,
+0.0,
+0.039,
+0.034
+]
+},
+{
+"label": "+1",
+"lut": "fujifilm_fuji_neopan_1600_3_plus",
+"stats": [
+0.0,
+0.179,
+0.0,
+0.094,
+0.05
+]
+},
+{
+"label": "+2",
+"lut": "fujifilm_fuji_neopan_1600_4_plus_plus",
+"stats": [
+0.0,
+0.166,
+0.0,
+0.145,
+0.057
+]
+}
+]
+},
+{
+"id": "fujifilm_neopan_acros_100",
+"brand": "Fujifilm",
+"name": "Neopan Acros 100",
+"bw": true,
+"source": "rawtherapee",
+"variants": [
+{
+"label": "Normal",
+"lut": "fujifilm_fuji_neopan_acros_100",
+"stats": [
+0.0,
+0.036,
+0.0,
+0.0,
+-0.055
+]
+}
+]
+},
+{
+"id": "fujifilm_provia_100_generic",
+"brand": "Fujifilm",
+"name": "Provia 100 Generic",
+"bw": false,
+"source": "rawtherapee",
+"variants": [
+{
+"label": "Normal",
+"lut": "fujifilm_fuji_provia_100_generic",
+"stats": [
+0.0,
+0.087,
+1.203,
+0.0,
+0.034
+]
+}
+]
+},
+{
+"id": "fujifilm_provia_100f",
+"brand": "Fujifilm",
+"name": "Provia 100F",
+"bw": false,
+"source": "rawtherapee",
+"variants": [
+{
+"label": "Normal",
+"lut": "fujifilm_fuji_provia_100f",
+"stats": [
+0.0,
+0.045,
+1.006,
+0.0,
+-0.026
+]
+}
+]
+},
+{
+"id": "fujifilm_provia_400f",
+"brand": "Fujifilm",
+"name": "Provia 400F",
+"bw": false,
+"source": "rawtherapee",
+"variants": [
+{
+"label": "Normal",
+"lut": "fujifilm_fuji_provia_400f",
+"stats": [
+0.0,
+0.048,
+0.753,
+0.0,
+0.011
+]
+}
+]
+},
+{
+"id": "fujifilm_provia_400x",
+"brand": "Fujifilm",
+"name": "Provia 400X",
+"bw": false,
+"source": "rawtherapee",
+"variants": [
+{
+"label": "Normal",
+"lut": "fujifilm_fuji_provia_400x",
+"stats": [
+0.001,
+-0.015,
+1.102,
+0.0,
+-0.009
+]
+}
+]
+},
+{
+"id": "fujifilm_sensia_100",
+"brand": "Fujifilm",
+"name": "Sensia 100",
+"bw": false,
+"source": "rawtherapee",
+"variants": [
+{
+"label": "Normal",
+"lut": "fujifilm_fuji_sensia_100",
+"stats": [
+0.0,
+0.083,
+0.921,
+0.0,
+0.065
+]
+}
+]
+},
+{
+"id": "fujifilm_superia_100",
+"brand": "Fujifilm",
+"name": "Superia 100",
+"bw": false,
+"source": "rawtherapee",
+"variants": [
+{
+"label": "−1",
+"lut": "fujifilm_fuji_superia_100_1",
+"stats": [
+-0.004,
+0.051,
+0.899,
+0.0,
+0.069
+]
+},
+{
+"label": "Normal",
+"lut": "fujifilm_fuji_superia_100_2",
+"stats": [
+-0.004,
+0.076,
+0.925,
+0.018,
+0.085
+]
+},
+{
+"label": "+1",
+"lut": "fujifilm_fuji_superia_100_3_plus",
+"stats": [
+0.006,
+0.095,
+0.987,
+0.028,
+0.086
+]
+},
+{
+"label": "+2",
+"lut": "fujifilm_fuji_superia_100_4_plus_plus",
+"stats": [
+-0.005,
+0.097,
+1.006,
+0.078,
+0.09
+]
+}
+]
+},
+{
+"id": "fujifilm_superia_1600",
+"brand": "Fujifilm",
+"name": "Superia 1600",
+"bw": false,
+"source": "rawtherapee",
+"variants": [
+{
+"label": "−1",
+"lut": "fujifilm_fuji_superia_1600_1",
+"stats": [
+0.012,
+0.073,
+0.816,
+0.036,
+0.065
+]
+},
+{
+"label": "Normal",
+"lut": "fujifilm_fuji_superia_1600_2",
+"stats": [
+0.011,
+0.077,
+0.818,
+0.091,
+0.07
+]
+},
+{
+"label": "+1",
+"lut": "fujifilm_fuji_superia_1600_3_plus",
+"stats": [
+0.032,
+0.032,
+0.748,
+0.119,
+0.063
+]
+},
+{
+"label": "+2",
+"lut": "fujifilm_fuji_superia_1600_4_plus_plus",
+"stats": [
+0.028,
+-0.002,
+0.688,
+0.195,
+0.042
+]
+}
+]
+},
+{
+"id": "fujifilm_superia_200",
+"brand": "Fujifilm",
+"name": "Superia 200",
+"bw": false,
+"source": "rawtherapee",
+"variants": [
+{
+"label": "Normal",
+"lut": "fujifilm_fuji_superia_200",
+"stats": [
+0.001,
+0.029,
+0.992,
+0.0,
+0.08
+]
+}
+]
+},
+{
+"id": "fujifilm_superia_200_xpro",
+"brand": "Fujifilm",
+"name": "Superia 200 XPRO",
+"bw": false,
+"source": "rawtherapee",
+"variants": [
+{
+"label": "Normal",
+"lut": "fujifilm_fuji_superia_200_xpro",
+"stats": [
+-0.574,
+-0.026,
+1.258,
+0.0,
+-0.063
+]
+}
+]
+},
+{
+"id": "fujifilm_superia_400",
+"brand": "Fujifilm",
+"name": "Superia 400",
+"bw": false,
+"source": "rawtherapee",
+"variants": [
+{
+"label": "−1",
+"lut": "fujifilm_fuji_superia_400_1",
+"stats": [
+0.001,
+0.086,
+0.806,
+0.01,
+0.111
+]
+},
+{
+"label": "Normal",
+"lut": "fujifilm_fuji_superia_400_2",
+"stats": [
+0.001,
+0.108,
+0.836,
+0.031,
+0.107
+]
+},
+{
+"label": "+1",
+"lut": "fujifilm_fuji_superia_400_3_plus",
+"stats": [
+0.004,
+0.102,
+0.826,
+0.045,
+0.106
+]
+},
+{
+"label": "+2",
+"lut": "fujifilm_fuji_superia_400_4_plus_plus",
+"stats": [
+0.004,
+0.123,
+0.858,
+0.058,
+0.124
+]
+}
+]
+},
+{
+"id": "fujifilm_superia_800",
+"brand": "Fujifilm",
+"name": "Superia 800",
+"bw": false,
+"source": "rawtherapee",
+"variants": [
+{
+"label": "−1",
+"lut": "fujifilm_fuji_superia_800_1",
+"stats": [
+0.011,
+0.11,
+0.929,
+0.01,
+0.031
+]
+},
+{
+"label": "Normal",
+"lut": "fujifilm_fuji_superia_800_2",
+"stats": [
+0.008,
+0.11,
+0.857,
+0.054,
+0.073
+]
+},
+{
+"label": "+1",
+"lut": "fujifilm_fuji_superia_800_3_plus",
+"stats": [
+0.011,
+0.095,
+0.892,
+0.076,
+0.059
+]
+},
+{
+"label": "+2",
+"lut": "fujifilm_fuji_superia_800_4_plus_plus",
+"stats": [
+0.008,
+0.04,
+0.776,
+0.159,
+0.073
+]
+}
+]
+},
+{
+"id": "fujifilm_superia_hg_1600",
+"brand": "Fujifilm",
+"name": "Superia HG 1600",
+"bw": false,
+"source": "rawtherapee",
+"variants": [
+{
+"label": "Normal",
+"lut": "fujifilm_fuji_superia_hg_1600",
+"stats": [
+0.0,
+-0.04,
+0.692,
+0.0,
+0.006
+]
+}
+]
+},
+{
+"id": "fujifilm_superia_reala_100",
+"brand": "Fujifilm",
+"name": "Superia Reala 100",
+"bw": false,
+"source": "rawtherapee",
+"variants": [
+{
+"label": "Normal",
+"lut": "fujifilm_fuji_superia_reala_100",
+"stats": [
+0.0,
+-0.015,
+0.997,
+0.0,
+0.034
+]
+}
+]
+},
+{
+"id": "fujifilm_superia_x_tra_800",
+"brand": "Fujifilm",
+"name": "Superia X-Tra 800",
+"bw": false,
+"source": "rawtherapee",
+"variants": [
+{
+"label": "Normal",
+"lut": "fujifilm_fuji_superia_x_tra_800",
+"stats": [
+0.001,
+-0.049,
+0.886,
+0.0,
+-0.013
+]
+}
+]
+},
+{
+"id": "fujifilm_velvia_100_generic",
+"brand": "Fujifilm",
+"name": "Velvia 100 Generic",
+"bw": false,
+"source": "rawtherapee",
+"variants": [
+{
+"label": "Normal",
+"lut": "fujifilm_fuji_velvia_100_generic",
+"stats": [
+-0.0,
+0.14,
+1.417,
+0.0,
+0.02
+]
+}
+]
+},
+{
+"id": "fujifilm_velvia_50",
+"brand": "Fujifilm",
+"name": "Velvia 50",
+"bw": false,
+"source": "rawtherapee",
+"variants": [
+{
+"label": "Normal",
+"lut": "fujifilm_fuji_velvia_50",
+"stats": [
+0.0,
+0.055,
+1.148,
+0.0,
+-0.044
+]
+}
+]
+},
+{
+"id": "ilford_delta_100",
+"brand": "Ilford",
+"name": "Delta 100",
+"bw": true,
+"source": "rawtherapee",
+"variants": [
+{
+"label": "Normal",
+"lut": "ilford_ilford_delta_100",
+"stats": [
+0.0,
+0.062,
+0.0,
+0.0,
+0.074
+]
+}
+]
+},
+{
+"id": "ilford_delta_3200",
+"brand": "Ilford",
+"name": "Delta 3200",
+"bw": true,
+"source": "rawtherapee",
+"variants": [
+{
+"label": "−1",
+"lut": "ilford_ilford_delta_3200_1",
+"stats": [
+0.0,
+0.112,
+0.0,
+0.055,
+0.025
+]
+},
+{
+"label": "Normal",
+"lut": "ilford_ilford_delta_3200_2",
+"stats": [
+0.0,
+0.139,
+0.0,
+0.071,
+0.032
+]
+},
+{
+"label": "+1",
+"lut": "ilford_ilford_delta_3200_3_plus",
+"stats": [
+0.0,
+0.141,
+0.0,
+0.098,
+0.024
+]
+},
+{
+"label": "+2",
+"lut": "ilford_ilford_delta_3200_4_plus_plus",
+"stats": [
+0.0,
+0.063,
+0.0,
+0.141,
+0.005
+]
+}
+]
+},
+{
+"id": "ilford_delta_400",
+"brand": "Ilford",
+"name": "Delta 400",
+"bw": true,
+"source": "rawtherapee",
+"variants": [
+{
+"label": "Normal",
+"lut": "ilford_ilford_delta_400",
+"stats": [
+0.0,
+0.06,
+0.0,
+0.0,
+-0.03
+]
+}
+]
+},
+{
+"id": "ilford_fp4_plus_125",
+"brand": "Ilford",
+"name": "FP4 Plus 125",
+"bw": true,
+"source": "rawtherapee",
+"variants": [
+{
+"label": "Normal",
+"lut": "ilford_ilford_fp4_plus_125",
+"stats": [
+0.0,
+0.029,
+0.0,
+0.0,
+0.069
+]
+}
+]
+},
+{
+"id": "ilford_hp5",
+"brand": "Ilford",
+"name": "HP5",
+"bw": true,
+"source": "rawtherapee",
+"variants": [
+{
+"label": "−1",
+"lut": "ilford_ilford_hp5_1",
+"stats": [
+0.0,
+0.057,
+0.0,
+0.0,
+0.05
+]
+},
+{
+"label": "Normal",
+"lut": "ilford_ilford_hp5_2",
+"stats": [
+0.0,
+0.101,
+0.0,
+0.039,
+0.077
+]
+},
+{
+"label": "+1",
+"lut": "ilford_ilford_hp5_3_plus",
+"stats": [
+0.0,
+0.051,
+0.0,
+0.133,
+0.098
+]
+},
+{
+"label": "+2",
+"lut": "ilford_ilford_hp5_4_plus_plus",
+"stats": [
+0.0,
+0.066,
+0.0,
+0.188,
+0.105
+]
+}
+]
+},
+{
+"id": "ilford_hp5_plus_400",
+"brand": "Ilford",
+"name": "HP5 Plus 400",
+"bw": true,
+"source": "rawtherapee",
+"variants": [
+{
+"label": "Normal",
+"lut": "ilford_ilford_hp5_plus_400",
+"stats": [
+0.0,
+0.155,
+0.0,
+0.0,
+0.012
+]
+}
+]
+},
+{
+"id": "ilford_hps_800",
+"brand": "Ilford",
+"name": "HPS 800",
+"bw": true,
+"source": "rawtherapee",
+"variants": [
+{
+"label": "Normal",
+"lut": "ilford_ilford_hps_800",
+"stats": [
+0.0,
+0.155,
+0.0,
+0.0,
+0.012
+]
+}
+]
+},
+{
+"id": "ilford_pan_f_plus_50",
+"brand": "Ilford",
+"name": "Pan F Plus 50",
+"bw": true,
+"source": "rawtherapee",
+"variants": [
+{
+"label": "Normal",
+"lut": "ilford_ilford_pan_f_plus_50",
+"stats": [
+0.0,
+0.086,
+0.0,
+0.0,
+0.073
+]
+}
+]
+},
+{
+"id": "ilford_xp2",
+"brand": "Ilford",
+"name": "XP2",
+"bw": true,
+"source": "rawtherapee",
+"variants": [
+{
+"label": "Normal",
+"lut": "ilford_ilford_xp2",
+"stats": [
+0.0,
+0.066,
+0.0,
+0.0,
+-0.041
+]
+}
+]
+},
+{
+"id": "kodak_bw_400_cn",
+"brand": "Kodak",
+"name": "BW 400 CN",
+"bw": true,
+"source": "rawtherapee",
+"variants": [
+{
+"label": "Normal",
+"lut": "kodak_kodak_bw_400_cn",
+"stats": [
+0.0,
+0.039,
+0.0,
+0.0,
+-0.021
+]
+}
+]
+},
+{
+"id": "kodak_e_100_gx_ektachrome_100",
+"brand": "Kodak",
+"name": "E-100 GX Ektachrome 100",
+"bw": false,
+"source": "rawtherapee",
+"variants": [
+{
+"label": "Normal",
+"lut": "kodak_kodak_e_100_gx_ektachrome_100",
+"stats": [
+-0.024,
+0.054,
+0.853,
+0.0,
+0.002
+]
+}
+]
+},
+{
+"id": "kodak_ektachrome_100_vs",
+"brand": "Kodak",
+"name": "Ektachrome 100 VS",
+"bw": false,
+"source": "rawtherapee",
+"variants": [
+{
+"label": "Normal",
+"lut": "kodak_kodak_ektachrome_100_vs",
+"stats": [
+-0.002,
+0.059,
+1.004,
+0.0,
+-0.039
+]
+}
+]
+},
+{
+"id": "kodak_ektachrome_100_vs_generic",
+"brand": "Kodak",
+"name": "Ektachrome 100 VS Generic",
+"bw": false,
+"source": "rawtherapee",
+"variants": [
+{
+"label": "Normal",
+"lut": "kodak_kodak_ektachrome_100_vs_generic",
+"stats": [
+0.048,
+0.126,
+1.31,
+0.0,
+-0.004
+]
+}
+]
+},
+{
+"id": "kodak_ektar_100",
+"brand": "Kodak",
+"name": "Ektar 100",
+"bw": false,
+"source": "rawtherapee",
+"variants": [
+{
+"label": "Normal",
+"lut": "kodak_kodak_ektar_100",
+"stats": [
+0.0,
+-0.004,
+0.897,
+0.0,
+-0.004
+]
+}
+]
+},
+{
+"id": "kodak_elite_100_xpro",
+"brand": "Kodak",
+"name": "Elite 100 XPRO",
+"bw": false,
+"source": "rawtherapee",
+"variants": [
+{
+"label": "Normal",
+"lut": "kodak_kodak_elite_100_xpro",
+"stats": [
+0.046,
+0.192,
+1.189,
+0.0,
+0.011
+]
+}
+]
+},
+{
+"id": "kodak_elite_chrome_200",
+"brand": "Kodak",
+"name": "Elite Chrome 200",
+"bw": false,
+"source": "rawtherapee",
+"variants": [
+{
+"label": "Normal",
+"lut": "kodak_kodak_elite_chrome_200",
+"stats": [
+0.0,
+0.057,
+0.911,
+0.0,
+-0.009
+]
+}
+]
+},
+{
+"id": "kodak_elite_chrome_400",
+"brand": "Kodak",
+"name": "Elite Chrome 400",
+"bw": false,
+"source": "rawtherapee",
+"variants": [
+{
+"label": "Normal",
+"lut": "kodak_kodak_elite_chrome_400",
+"stats": [
+0.001,
+0.064,
+0.879,
+0.0,
+-0.002
+]
+}
+]
+},
+{
+"id": "kodak_elite_color_200",
+"brand": "Kodak",
+"name": "Elite Color 200",
+"bw": false,
+"source": "rawtherapee",
+"variants": [
+{
+"label": "Normal",
+"lut": "kodak_kodak_elite_color_200",
+"stats": [
+0.0,
+0.088,
+0.901,
+0.0,
+-0.042
+]
+}
+]
+},
+{
+"id": "kodak_elite_color_400",
+"brand": "Kodak",
+"name": "Elite Color 400",
+"bw": false,
+"source": "rawtherapee",
+"variants": [
+{
+"label": "Normal",
+"lut": "kodak_kodak_elite_color_400",
+"stats": [
+0.0,
+0.048,
+0.989,
+0.0,
+-0.054
+]
+}
+]
+},
+{
+"id": "kodak_elite_extracolor_100",
+"brand": "Kodak",
+"name": "Elite ExtraColor 100",
+"bw": false,
+"source": "rawtherapee",
+"variants": [
+{
+"label": "Normal",
+"lut": "kodak_kodak_elite_extracolor_100",
+"stats": [
+0.0,
+0.082,
+1.126,
+0.0,
+-0.023
+]
+}
+]
+},
+{
+"id": "kodak_hie_hs_infra",
+"brand": "Kodak",
+"name": "HIE (HS Infra)",
+"bw": true,
+"source": "rawtherapee",
+"variants": [
+{
+"label": "Normal",
+"lut": "kodak_kodak_hie_hs_infra",
+"stats": [
+0.0,
+0.131,
+0.0,
+0.0,
+0.168
+]
+}
+]
+},
+{
+"id": "kodak_kodachrome_200",
+"brand": "Kodak",
+"name": "Kodachrome 200",
+"bw": false,
+"source": "rawtherapee",
+"variants": [
+{
+"label": "Normal",
+"lut": "kodak_kodak_kodachrome_200",
+"stats": [
+0.005,
+0.04,
+0.758,
+0.0,
+0.032
+]
+}
+]
+},
+{
+"id": "kodak_kodachrome_25",
+"brand": "Kodak",
+"name": "Kodachrome 25",
+"bw": false,
+"source": "rawtherapee",
+"variants": [
+{
+"label": "Normal",
+"lut": "kodak_kodak_kodachrome_25",
+"stats": [
+-0.045,
+0.068,
+0.869,
+0.0,
+0.076
+]
+}
+]
+},
+{
+"id": "kodak_kodachrome_64",
+"brand": "Kodak",
+"name": "Kodachrome 64",
+"bw": false,
+"source": "rawtherapee",
+"variants": [
+{
+"label": "Normal",
+"lut": "kodak_kodak_kodachrome_64",
+"stats": [
+-0.009,
+0.062,
+0.802,
+0.0,
+0.04
+]
+}
+]
+},
+{
+"id": "kodak_kodachrome_64_generic",
+"brand": "Kodak",
+"name": "Kodachrome 64 Generic",
+"bw": false,
+"source": "rawtherapee",
+"variants": [
+{
+"label": "Normal",
+"lut": "kodak_kodak_kodachrome_64_generic",
+"stats": [
+0.0,
+0.146,
+1.224,
+0.0,
+-0.002
+]
+}
+]
+},
+{
+"id": "kodak_portra_160",
+"brand": "Kodak",
+"name": "Portra 160",
+"bw": false,
+"source": "rawtherapee",
+"variants": [
+{
+"label": "−1",
+"lut": "kodak_kodak_portra_160_1",
+"stats": [
+0.002,
+-0.022,
+0.762,
+0.0,
+0.082
+]
+},
+{
+"label": "Normal",
+"lut": "kodak_kodak_portra_160_2",
+"stats": [
+0.008,
+0.049,
+0.85,
+0.007,
+0.091
+]
+},
+{
+"label": "+1",
+"lut": "kodak_kodak_portra_160_3_plus",
+"stats": [
+0.017,
+0.053,
+0.86,
+0.033,
+0.099
+]
+},
+{
+"label": "+2",
+"lut": "kodak_kodak_portra_160_4_plus_plus",
+"stats": [
+0.005,
+0.049,
+0.833,
+0.085,
+0.108
+]
+}
+]
+},
+{
+"id": "kodak_portra_160_nc",
+"brand": "Kodak",
+"name": "Portra 160 NC",
+"bw": false,
+"source": "rawtherapee",
+"variants": [
+{
+"label": "−1",
+"lut": "kodak_kodak_portra_160_nc_1",
+"stats": [
+-0.004,
+0.039,
+0.755,
+0.0,
+0.079
+]
+},
+{
+"label": "Normal",
+"lut": "kodak_kodak_portra_160_nc_2",
+"stats": [
+-0.005,
+0.061,
+0.786,
+0.022,
+0.086
+]
+},
+{
+"label": "+1",
+"lut": "kodak_kodak_portra_160_nc_3_plus",
+"stats": [
+0.006,
+0.081,
+0.767,
+0.072,
+0.113
+]
+},
+{
+"label": "+2",
+"lut": "kodak_kodak_portra_160_nc_4_plus_plus",
+"stats": [
+0.003,
+0.034,
+0.746,
+0.06,
+0.081
+]
+}
+]
+},
+{
+"id": "kodak_portra_160_vc",
+"brand": "Kodak",
+"name": "Portra 160 VC",
+"bw": false,
+"source": "rawtherapee",
+"variants": [
+{
+"label": "−1",
+"lut": "kodak_kodak_portra_160_vc_1",
+"stats": [
+0.001,
+0.054,
+0.77,
+0.0,
+0.073
+]
+},
+{
+"label": "Normal",
+"lut": "kodak_kodak_portra_160_vc_2",
+"stats": [
+0.004,
+0.083,
+0.797,
+0.019,
+0.065
+]
+},
+{
+"label": "+1",
+"lut": "kodak_kodak_portra_160_vc_3_plus",
+"stats": [
+0.028,
+0.056,
+0.751,
+0.051,
+0.084
+]
+},
+{
+"label": "+2",
+"lut": "kodak_kodak_portra_160_vc_4_plus_plus",
+"stats": [
+0.026,
+0.049,
+0.766,
+0.097,
+0.082
+]
+}
+]
+},
+{
+"id": "kodak_portra_400",
+"brand": "Kodak",
+"name": "Portra 400",
+"bw": false,
+"source": "rawtherapee",
+"variants": [
+{
+"label": "−1",
+"lut": "kodak_kodak_portra_400_1",
+"stats": [
+-0.01,
+0.02,
+0.912,
+0.0,
+0.106
+]
+},
+{
+"label": "Normal",
+"lut": "kodak_kodak_portra_400_2",
+"stats": [
+-0.009,
+0.076,
+0.993,
+0.016,
+0.123
+]
+},
+{
+"label": "+1",
+"lut": "kodak_kodak_portra_400_3_plus",
+"stats": [
+0.007,
+0.044,
+0.933,
+0.048,
+0.124
+]
+},
+{
+"label": "+2",
+"lut": "kodak_kodak_portra_400_4_plus_plus",
+"stats": [
+0.002,
+0.057,
+0.961,
+0.076,
+0.123
+]
+}
+]
+},
+{
+"id": "kodak_portra_400_nc",
+"brand": "Kodak",
+"name": "Portra 400 NC",
+"bw": false,
+"source": "rawtherapee",
+"variants": [
+{
+"label": "−1",
+"lut": "kodak_kodak_portra_400_nc_1",
+"stats": [
+0.005,
+0.059,
+0.764,
+0.0,
+0.126
+]
+},
+{
+"label": "Normal",
+"lut": "kodak_kodak_portra_400_nc_2",
+"stats": [
+0.004,
+0.07,
+0.757,
+0.042,
+0.109
+]
+},
+{
+"label": "+1",
+"lut": "kodak_kodak_portra_400_nc_3_plus",
+"stats": [
+0.006,
+0.081,
+0.767,
+0.072,
+0.113
+]
+},
+{
+"label": "+2",
+"lut": "kodak_kodak_portra_400_nc_4_plus_plus",
+"stats": [
+0.007,
+0.115,
+0.83,
+0.1,
+0.127
+]
+}
+]
+},
+{
+"id": "kodak_portra_400_uc",
+"brand": "Kodak",
+"name": "Portra 400 UC",
+"bw": false,
+"source": "rawtherapee",
+"variants": [
+{
+"label": "−1",
+"lut": "kodak_kodak_portra_400_uc_1",
+"stats": [
+0.018,
+0.057,
+0.932,
+0.0,
+0.11
+]
+},
+{
+"label": "Normal",
+"lut": "kodak_kodak_portra_400_uc_2",
+"stats": [
+0.016,
+0.077,
+0.959,
+0.038,
+0.116
+]
+},
+{
+"label": "+1",
+"lut": "kodak_kodak_portra_400_uc_3_plus",
+"stats": [
+0.019,
+0.041,
+0.907,
+0.064,
+0.104
+]
+},
+{
+"label": "+2",
+"lut": "kodak_kodak_portra_400_uc_4_plus_plus",
+"stats": [
+0.032,
+0.072,
+0.941,
+0.093,
+0.126
+]
+}
+]
+},
+{
+"id": "kodak_portra_400_vc",
+"brand": "Kodak",
+"name": "Portra 400 VC",
+"bw": false,
+"source": "rawtherapee",
+"variants": [
+{
+"label": "−1",
+"lut": "kodak_kodak_portra_400_vc_1",
+"stats": [
+-0.003,
+0.038,
+0.823,
+0.0,
+0.085
+]
+},
+{
+"label": "Normal",
+"lut": "kodak_kodak_portra_400_vc_2",
+"stats": [
+-0.002,
+0.049,
+0.818,
+0.036,
+0.105
+]
+},
+{
+"label": "+1",
+"lut": "kodak_kodak_portra_400_vc_3_plus",
+"stats": [
+0.014,
+0.017,
+0.765,
+0.083,
+0.088
+]
+},
+{
+"label": "+2",
+"lut": "kodak_kodak_portra_400_vc_4_plus_plus",
+"stats": [
+0.023,
+0.05,
+0.788,
+0.082,
+0.115
+]
+}
+]
+},
+{
+"id": "kodak_portra_800",
+"brand": "Kodak",
+"name": "Portra 800",
+"bw": false,
+"source": "rawtherapee",
+"variants": [
+{
+"label": "−1",
+"lut": "kodak_kodak_portra_800_1",
+"stats": [
+0.017,
+0.055,
+1.097,
+0.0,
+0.058
+]
+},
+{
+"label": "Normal",
+"lut": "kodak_kodak_portra_800_2",
+"stats": [
+0.0,
+0.104,
+1.179,
+0.019,
+0.078
+]
+},
+{
+"label": "+1",
+"lut": "kodak_kodak_portra_800_3_plus",
+"stats": [
+0.005,
+0.082,
+1.144,
+0.079,
+0.079
+]
+},
+{
+"label": "+2",
+"lut": "kodak_kodak_portra_800_4_plus_plus",
+"stats": [
+-0.024,
+0.081,
+1.104,
+0.115,
+0.083
+]
+}
+]
+},
+{
+"id": "kodak_portra_800_hc",
+"brand": "Kodak",
+"name": "Portra 800 HC",
+"bw": false,
+"source": "rawtherapee",
+"variants": [
+{
+"label": "Normal",
+"lut": "kodak_kodak_portra_800_hc",
+"stats": [
+-0.007,
+0.126,
+1.158,
+0.007,
+0.106
+]
+}
+]
+},
+{
+"id": "kodak_t_max_100",
+"brand": "Kodak",
+"name": "T-Max 100",
+"bw": true,
+"source": "rawtherapee",
+"variants": [
+{
+"label": "Normal",
+"lut": "kodak_kodak_t_max_100",
+"stats": [
+0.0,
+0.049,
+0.0,
+0.0,
+-0.025
+]
+}
+]
+},
+{
+"id": "kodak_t_max_400",
+"brand": "Kodak",
+"name": "T-Max 400",
+"bw": true,
+"source": "rawtherapee",
+"variants": [
+{
+"label": "Normal",
+"lut": "kodak_kodak_t_max_400",
+"stats": [
+0.0,
+0.1,
+0.0,
+0.0,
+0.017
+]
+}
+]
+},
+{
+"id": "kodak_tmax_3200",
+"brand": "Kodak",
+"name": "TMAX 3200",
+"bw": true,
+"source": "rawtherapee",
+"variants": [
+{
+"label": "−1",
+"lut": "kodak_kodak_tmax_3200_1",
+"stats": [
+0.0,
+0.064,
+0.0,
+0.0,
+0.024
+]
+},
+{
+"label": "Normal",
+"lut": "kodak_kodak_tmax_3200_2",
+"stats": [
+0.0,
+0.106,
+0.0,
+0.106,
+0.07
+]
+},
+{
+"label": "Normal alt",
+"lut": "kodak_kodak_tmax_3200_3_alt",
+"stats": [
+0.0,
+0.134,
+0.0,
+0.0,
+0.072
+]
+},
+{
+"label": "+1",
+"lut": "kodak_kodak_tmax_3200_4_plus",
+"stats": [
+0.0,
+0.065,
+0.0,
+0.22,
+0.06
+]
+},
+{
+"label": "+2",
+"lut": "kodak_kodak_tmax_3200_5_plus_plus",
+"stats": [
+0.0,
+0.004,
+0.0,
+0.294,
+0.055
+]
+}
+]
+},
+{
+"id": "kodak_tri_x_400",
+"brand": "Kodak",
+"name": "TRI-X 400",
+"bw": true,
+"source": "rawtherapee",
+"variants": [
+{
+"label": "−1",
+"lut": "kodak_kodak_tri_x_400_1",
+"stats": [
+0.0,
+0.091,
+0.0,
+0.0,
+0.06
+]
+},
+{
+"label": "Normal",
+"lut": "kodak_kodak_tri_x_400_2",
+"stats": [
+0.0,
+0.123,
+0.0,
+0.043,
+0.075
+]
+},
+{
+"label": "Normal alt",
+"lut": "kodak_kodak_tri_x_400_3_alt",
+"stats": [
+0.0,
+0.044,
+0.0,
+0.0,
+0.029
+]
+},
+{
+"label": "+1",
+"lut": "kodak_kodak_tri_x_400_4_plus",
+"stats": [
+0.0,
+0.159,
+0.0,
+0.055,
+0.023
+]
+},
+{
+"label": "+2",
+"lut": "kodak_kodak_tri_x_400_5_plus_plus",
+"stats": [
+0.0,
+0.139,
+0.0,
+0.133,
+0.012
+]
+}
+]
+},
+{
+"id": "lomography_redscale_100",
+"brand": "Lomography",
+"name": "Redscale 100",
+"bw": false,
+"source": "rawtherapee",
+"variants": [
+{
+"label": "Normal",
+"lut": "lomography_lomography_redscale_100",
+"stats": [
+0.095,
+0.097,
+0.797,
+0.0,
+-0.107
+]
+}
+]
+},
+{
+"id": "lomography_x_pro_slide_200",
+"brand": "Lomography",
+"name": "X-Pro Slide 200",
+"bw": false,
+"source": "rawtherapee",
+"variants": [
+{
+"label": "Normal",
+"lut": "lomography_lomography_x_pro_slide_200",
+"stats": [
+0.0,
+0.134,
+0.91,
+0.0,
+0.024
+]
+}
+]
+},
+{
+"id": "picturefx_anno_1870_color",
+"brand": "PictureFX",
+"name": "Anno 1870 Color",
+"bw": false,
+"source": "roovers",
+"variants": [
+{
+"label": "Normal",
+"lut": "picturefx_analogfx_anno_1870_color",
+"stats": [
+0.141,
+0.227,
+0.342,
+0.008,
+-0.1
+]
+}
+]
+},
+{
+"id": "picturefx_bright_spring_breeze",
+"brand": "PictureFX",
+"name": "Bright Spring Breeze",
+"bw": false,
+"source": "roovers",
+"variants": [
+{
+"label": "Normal",
+"lut": "picturefx_goldfx_bright_spring_breeze",
+"stats": [
+-0.023,
+0.117,
+1.005,
+0.011,
+0.131
+]
+}
+]
+},
+{
+"id": "picturefx_bright_summer_heat",
+"brand": "PictureFX",
+"name": "Bright Summer Heat",
+"bw": false,
+"source": "roovers",
+"variants": [
+{
+"label": "Normal",
+"lut": "picturefx_goldfx_bright_summer_heat",
+"stats": [
+0.199,
+0.151,
+0.806,
+0.004,
+0.168
+]
+}
+]
+},
+{
+"id": "picturefx_hot_summer_heat",
+"brand": "PictureFX",
+"name": "Hot Summer Heat",
+"bw": false,
+"source": "roovers",
+"variants": [
+{
+"label": "Normal",
+"lut": "picturefx_goldfx_hot_summer_heat",
+"stats": [
+0.194,
+0.16,
+0.915,
+0.003,
+0.118
+]
+}
+]
+},
+{
+"id": "picturefx_infrared",
+"brand": "PictureFX",
+"name": "Infrared",
+"bw": true,
+"source": "roovers",
+"variants": [
+{
+"label": "Normal",
+"lut": "picturefx_zilverfx_infrared",
+"stats": [
+0.0,
+0.281,
+0.004,
+0.059,
+0.07
+]
+}
+]
+},
+{
+"id": "picturefx_sepia_color",
+"brand": "PictureFX",
+"name": "Sepia Color",
+"bw": false,
+"source": "roovers",
+"variants": [
+{
+"label": "Normal",
+"lut": "picturefx_analogfx_sepia_color",
+"stats": [
+0.456,
+0.098,
+1.695,
+0.005,
+-0.125
+]
+}
+]
+},
+{
+"id": "picturefx_spring_breeze",
+"brand": "PictureFX",
+"name": "Spring Breeze",
+"bw": false,
+"source": "roovers",
+"variants": [
+{
+"label": "Normal",
+"lut": "picturefx_goldfx_spring_breeze",
+"stats": [
+-0.025,
+0.072,
+1.115,
+0.007,
+0.066
+]
+}
+]
+},
+{
+"id": "picturefx_summer_heat",
+"brand": "PictureFX",
+"name": "Summer Heat",
+"bw": false,
+"source": "roovers",
+"variants": [
+{
+"label": "Normal",
+"lut": "picturefx_goldfx_summer_heat",
+"stats": [
+0.196,
+0.132,
+0.844,
+0.025,
+0.117
+]
+}
+]
+},
+{
+"id": "picturefx_vintage_b_w",
+"brand": "PictureFX",
+"name": "Vintage B&W",
+"bw": true,
+"source": "roovers",
+"variants": [
+{
+"label": "Normal",
+"lut": "picturefx_zilverfx_vintage_b_w",
+"stats": [
+0.045,
+0.237,
+0.115,
+0.012,
+0.062
+]
+}
+]
+},
+{
+"id": "polaroid_664",
+"brand": "Polaroid",
+"name": "664",
+"bw": true,
+"source": "rawtherapee",
+"variants": [
+{
+"label": "Normal",
+"lut": "polaroid_polaroid_664",
+"stats": [
+0.0,
+-0.09,
+0.0,
+0.0,
+0.09
+]
+}
+]
+},
+{
+"id": "polaroid_665",
+"brand": "Polaroid",
+"name": "665",
+"bw": true,
+"source": "rawtherapee",
+"variants": [
+{
+"label": "−2",
+"lut": "polaroid_polaroid_665_1",
+"stats": [
+0.0,
+0.027,
+0.0,
+0.0,
+0.05
+]
+},
+{
+"label": "−1",
+"lut": "polaroid_polaroid_665_2",
+"stats": [
+0.0,
+0.038,
+0.0,
+0.039,
+0.031
+]
+},
+{
+"label": "Normal",
+"lut": "polaroid_polaroid_665_3",
+"stats": [
+0.0,
+0.115,
+0.0,
+0.051,
+0.014
+]
+},
+{
+"label": "+1",
+"lut": "polaroid_polaroid_665_4_plus",
+"stats": [
+0.0,
+0.169,
+0.0,
+0.063,
+0.042
+]
+},
+{
+"label": "+2",
+"lut": "polaroid_polaroid_665_5_plus_plus",
+"stats": [
+0.0,
+0.158,
+0.0,
+0.133,
+0.044
+]
+}
+]
+},
+{
+"id": "polaroid_665_negative",
+"brand": "Polaroid",
+"name": "665 Negative",
+"bw": true,
+"source": "rawtherapee",
+"variants": [
+{
+"label": "−1",
+"lut": "polaroid_polaroid_665_negative_1",
+"stats": [
+0.0,
+0.039,
+0.0,
+0.0,
+0.07
+]
+},
+{
+"label": "Normal",
+"lut": "polaroid_polaroid_665_negative_2",
+"stats": [
+0.0,
+0.067,
+0.0,
+0.012,
+0.075
+]
+},
+{
+"label": "+1",
+"lut": "polaroid_polaroid_665_negative_3_plus",
+"stats": [
+0.0,
+-0.072,
+0.0,
+0.2,
+0.059
+]
+}
+]
+},
+{
+"id": "polaroid_665_negative_hc",
+"brand": "Polaroid",
+"name": "665 Negative HC",
+"bw": true,
+"source": "rawtherapee",
+"variants": [
+{
+"label": "Normal",
+"lut": "polaroid_polaroid_665_negative_hc",
+"stats": [
+0.0,
+0.118,
+0.0,
+0.012,
+0.127
+]
+}
+]
+},
+{
+"id": "polaroid_667",
+"brand": "Polaroid",
+"name": "667",
+"bw": true,
+"source": "rawtherapee",
+"variants": [
+{
+"label": "Normal",
+"lut": "polaroid_polaroid_667",
+"stats": [
+0.0,
+0.063,
+0.0,
+0.0,
+0.088
+]
+}
+]
+},
+{
+"id": "polaroid_669",
+"brand": "Polaroid",
+"name": "669",
+"bw": false,
+"source": "rawtherapee",
+"variants": [
+{
+"label": "−2",
+"lut": "polaroid_polaroid_669_1",
+"stats": [
+-0.027,
+0.093,
+0.97,
+0.003,
+0.084
+]
+},
+{
+"label": "−1",
+"lut": "polaroid_polaroid_669_2",
+"stats": [
+-0.037,
+0.118,
+0.956,
+0.112,
+0.066
+]
+},
+{
+"label": "Normal",
+"lut": "polaroid_polaroid_669_3",
+"stats": [
+-0.062,
+0.093,
+0.892,
+0.109,
+0.051
+]
+},
+{
+"label": "+1",
+"lut": "polaroid_polaroid_669_4_plus",
+"stats": [
+-0.122,
+0.08,
+0.715,
+0.147,
+0.046
+]
+},
+{
+"label": "+2",
+"lut": "polaroid_polaroid_669_5_plus_plus",
+"stats": [
+-0.02,
+0.023,
+0.635,
+0.205,
+0.045
+]
+},
+{
+"label": "+3",
+"lut": "polaroid_polaroid_669_6_plus_plus_plus",
+"stats": [
+-0.019,
+-0.002,
+0.59,
+0.244,
+0.052
+]
+}
+]
+},
+{
+"id": "polaroid_669_cold",
+"brand": "Polaroid",
+"name": "669 Cold",
+"bw": false,
+"source": "rawtherapee",
+"variants": [
+{
+"label": "−2",
+"lut": "polaroid_polaroid_669_cold_1",
+"stats": [
+-0.147,
+0.095,
+0.715,
+0.0,
+0.054
+]
+},
+{
+"label": "−1",
+"lut": "polaroid_polaroid_669_cold_2",
+"stats": [
+-0.154,
+0.119,
+0.719,
+0.082,
+0.056
+]
+},
+{
+"label": "Normal",
+"lut": "polaroid_polaroid_669_cold_3",
+"stats": [
+-0.156,
+0.124,
+0.764,
+0.149,
+0.028
+]
+},
+{
+"label": "+1",
+"lut": "polaroid_polaroid_669_cold_4_plus",
+"stats": [
+-0.138,
+0.101,
+0.721,
+0.186,
+0.032
+]
+}
+]
+},
+{
+"id": "polaroid_672",
+"brand": "Polaroid",
+"name": "672",
+"bw": true,
+"source": "rawtherapee",
+"variants": [
+{
+"label": "Normal",
+"lut": "polaroid_polaroid_672",
+"stats": [
+0.0,
+0.067,
+0.0,
+0.0,
+-0.065
+]
+}
+]
+},
+{
+"id": "polaroid_690",
+"brand": "Polaroid",
+"name": "690",
+"bw": false,
+"source": "rawtherapee",
+"variants": [
+{
+"label": "−2",
+"lut": "polaroid_polaroid_690_1",
+"stats": [
+-0.016,
+0.107,
+1.157,
+0.0,
+0.106
+]
+},
+{
+"label": "−1",
+"lut": "polaroid_polaroid_690_2",
+"stats": [
+-0.016,
+0.13,
+1.132,
+0.022,
+0.094
+]
+},
+{
+"label": "Normal",
+"lut": "polaroid_polaroid_690_3",
+"stats": [
+-0.024,
+0.129,
+1.149,
+0.045,
+0.102
+]
+},
+{
+"label": "+1",
+"lut": "polaroid_polaroid_690_4_plus",
+"stats": [
+-0.021,
+0.098,
+1.1,
+0.078,
+0.099
+]
+},
+{
+"label": "+2",
+"lut": "polaroid_polaroid_690_5_plus_plus",
+"stats": [
+0.042,
+-0.012,
+0.876,
+0.276,
+0.106
+]
+}
+]
+},
+{
+"id": "polaroid_690_cold",
+"brand": "Polaroid",
+"name": "690 Cold",
+"bw": false,
+"source": "rawtherapee",
+"variants": [
+{
+"label": "−2",
+"lut": "polaroid_polaroid_690_cold_1",
+"stats": [
+-0.089,
+0.029,
+1.065,
+0.0,
+0.103
+]
+},
+{
+"label": "−1",
+"lut": "polaroid_polaroid_690_cold_2",
+"stats": [
+-0.089,
+0.065,
+1.061,
+0.051,
+0.089
+]
+},
+{
+"label": "Normal",
+"lut": "polaroid_polaroid_690_cold_3",
+"stats": [
+-0.085,
+0.105,
+1.152,
+0.098,
+0.097
+]
+},
+{
+"label": "+1",
+"lut": "polaroid_polaroid_690_cold_4_plus",
+"stats": [
+-0.114,
+0.091,
+1.09,
+0.164,
+0.093
+]
+},
+{
+"label": "+2",
+"lut": "polaroid_polaroid_690_cold_5_plus_plus",
+"stats": [
+-0.108,
+-0.016,
+0.889,
+0.289,
+0.083
+]
+}
+]
+},
+{
+"id": "polaroid_690_warm",
+"brand": "Polaroid",
+"name": "690 Warm",
+"bw": false,
+"source": "rawtherapee",
+"variants": [
+{
+"label": "−2",
+"lut": "polaroid_polaroid_690_warm_1",
+"stats": [
+0.038,
+0.038,
+1.076,
+0.0,
+0.104
+]
+},
+{
+"label": "−1",
+"lut": "polaroid_polaroid_690_warm_2",
+"stats": [
+0.039,
+0.105,
+1.091,
+0.029,
+0.089
+]
+},
+{
+"label": "Normal",
+"lut": "polaroid_polaroid_690_warm_3",
+"stats": [
+0.037,
+0.121,
+1.137,
+0.075,
+0.096
+]
+},
+{
+"label": "+1",
+"lut": "polaroid_polaroid_690_warm_4_plus",
+"stats": [
+0.06,
+0.125,
+1.083,
+0.161,
+0.095
+]
+},
+{
+"label": "+2",
+"lut": "polaroid_polaroid_690_warm_5_plus_plus",
+"stats": [
+0.096,
+0.02,
+0.928,
+0.303,
+0.087
+]
+}
+]
+},
+{
+"id": "polaroid_px_100uv_plus_cold",
+"brand": "Polaroid",
+"name": "PX-100UV+ Cold",
+"bw": false,
+"source": "rawtherapee",
+"variants": [
+{
+"label": "−2",
+"lut": "polaroid_polaroid_px_100uv_plus_cold_1",
+"stats": [
+-0.0,
+-0.037,
+0.07,
+0.0,
+0.073
+]
+},
+{
+"label": "−1",
+"lut": "polaroid_polaroid_px_100uv_plus_cold_2",
+"stats": [
+-0.002,
+-0.016,
+0.069,
+0.096,
+0.062
+]
+},
+{
+"label": "Normal",
+"lut": "polaroid_polaroid_px_100uv_plus_cold_3",
+"stats": [
+-0.009,
+-0.083,
+0.087,
+0.236,
+0.063
+]
+},
+{
+"label": "+1",
+"lut": "polaroid_polaroid_px_100uv_plus_cold_4_plus",
+"stats": [
+-0.009,
+-0.1,
+0.087,
+0.285,
+0.065
+]
+},
+{
+"label": "+2",
+"lut": "polaroid_polaroid_px_100uv_plus_cold_5_plus_plus",
+"stats": [
+-0.003,
+-0.155,
+0.083,
+0.402,
+0.066
+]
+},
+{
+"label": "+3",
+"lut": "polaroid_polaroid_px_100uv_plus_cold_6_plus_plus_plus",
+"stats": [
+0.031,
+-0.156,
+0.152,
+0.402,
+0.066
+]
+}
+]
+},
+{
+"id": "polaroid_px_100uv_plus_warm",
+"brand": "Polaroid",
+"name": "PX-100UV+ Warm",
+"bw": false,
+"source": "rawtherapee",
+"variants": [
+{
+"label": "−2",
+"lut": "polaroid_polaroid_px_100uv_plus_warm_1",
+"stats": [
+0.027,
+-0.027,
+0.068,
+0.001,
+0.078
+]
+},
+{
+"label": "−1",
+"lut": "polaroid_polaroid_px_100uv_plus_warm_2",
+"stats": [
+0.023,
+-0.018,
+0.061,
+0.1,
+0.065
+]
+},
+{
+"label": "Normal",
+"lut": "polaroid_polaroid_px_100uv_plus_warm_3",
+"stats": [
+0.022,
+-0.093,
+0.069,
+0.248,
+0.067
+]
+},
+{
+"label": "+1",
+"lut": "polaroid_polaroid_px_100uv_plus_warm_4_plus",
+"stats": [
+0.019,
+-0.101,
+0.058,
+0.303,
+0.069
+]
+},
+{
+"label": "+2",
+"lut": "polaroid_polaroid_px_100uv_plus_warm_5_plus_plus",
+"stats": [
+0.03,
+-0.187,
+0.074,
+0.393,
+0.071
+]
+},
+{
+"label": "+3",
+"lut": "polaroid_polaroid_px_100uv_plus_warm_6_plus_plus_plus",
+"stats": [
+0.078,
+-0.187,
+0.204,
+0.392,
+0.07
+]
+}
+]
+},
+{
+"id": "polaroid_px_680",
+"brand": "Polaroid",
+"name": "PX-680",
+"bw": false,
+"source": "rawtherapee",
+"variants": [
+{
+"label": "−2",
+"lut": "polaroid_polaroid_px_680_1",
+"stats": [
+0.177,
+0.036,
+0.733,
+0.071,
+0.14
+]
+},
+{
+"label": "−1",
+"lut": "polaroid_polaroid_px_680_2",
+"stats": [
+0.075,
+0.086,
+0.655,
+0.081,
+0.12
+]
+},
+{
+"label": "Normal",
+"lut": "polaroid_polaroid_px_680_3",
+"stats": [
+0.169,
+0.065,
+0.661,
+0.149,
+0.126
+]
+},
+{
+"label": "+1",
+"lut": "polaroid_polaroid_px_680_4_plus",
+"stats": [
+0.172,
+0.029,
+0.651,
+0.198,
+0.127
+]
+},
+{
+"label": "+2",
+"lut": "polaroid_polaroid_px_680_5_plus_plus",
+"stats": [
+0.172,
+-0.004,
+0.654,
+0.266,
+0.122
+]
+}
+]
+},
+{
+"id": "polaroid_px_680_cold",
+"brand": "Polaroid",
+"name": "PX-680 Cold",
+"bw": false,
+"source": "rawtherapee",
+"variants": [
+{
+"label": "−2",
+"lut": "polaroid_polaroid_px_680_cold_1",
+"stats": [
+0.093,
+0.042,
+0.685,
+0.0,
+0.094
+]
+},
+{
+"label": "−1",
+"lut": "polaroid_polaroid_px_680_cold_2",
+"stats": [
+0.072,
+0.075,
+0.652,
+0.081,
+0.1
+]
+},
+{
+"label": "Normal",
+"lut": "polaroid_polaroid_px_680_cold_3",
+"stats": [
+0.061,
+0.073,
+0.618,
+0.205,
+0.09
+]
+},
+{
+"label": "+1",
+"lut": "polaroid_polaroid_px_680_cold_4_plus",
+"stats": [
+0.111,
+0.062,
+0.681,
+0.173,
+0.084
+]
+},
+{
+"label": "+2",
+"lut": "polaroid_polaroid_px_680_cold_5_plus_plus",
+"stats": [
+0.135,
+0.035,
+0.658,
+0.169,
+0.122
+]
+},
+{
+"label": "+2 alt",
+"lut": "polaroid_polaroid_px_680_cold_6_plus_plus_alt",
+"stats": [
+0.032,
+-0.043,
+0.495,
+0.255,
+-0.004
+]
+}
+]
+},
+{
+"id": "polaroid_px_680_warm",
+"brand": "Polaroid",
+"name": "PX-680 Warm",
+"bw": false,
+"source": "rawtherapee",
+"variants": [
+{
+"label": "−2",
+"lut": "polaroid_polaroid_px_680_warm_1",
+"stats": [
+0.211,
+0.074,
+0.757,
+0.008,
+0.075
+]
+},
+{
+"label": "−1",
+"lut": "polaroid_polaroid_px_680_warm_2",
+"stats": [
+0.222,
+0.044,
+0.773,
+0.135,
+0.083
+]
+},
+{
+"label": "Normal",
+"lut": "polaroid_polaroid_px_680_warm_3",
+"stats": [
+0.225,
+0.014,
+0.696,
+0.209,
+0.088
+]
+},
+{
+"label": "+1",
+"lut": "polaroid_polaroid_px_680_warm_4_plus",
+"stats": [
+0.213,
+-0.018,
+0.658,
+0.238,
+0.081
+]
+},
+{
+"label": "+2",
+"lut": "polaroid_polaroid_px_680_warm_5_plus_plus",
+"stats": [
+0.243,
+-0.029,
+0.723,
+0.279,
+0.073
+]
+}
+]
+},
+{
+"id": "polaroid_px_70",
+"brand": "Polaroid",
+"name": "PX-70",
+"bw": false,
+"source": "rawtherapee",
+"variants": [
+{
+"label": "−2",
+"lut": "polaroid_polaroid_px_70_1",
+"stats": [
+0.204,
+0.085,
+0.788,
+0.0,
+0.089
+]
+},
+{
+"label": "−1",
+"lut": "polaroid_polaroid_px_70_2",
+"stats": [
+0.202,
+0.13,
+0.844,
+0.062,
+0.133
+]
+},
+{
+"label": "Normal",
+"lut": "polaroid_polaroid_px_70_3",
+"stats": [
+0.181,
+0.132,
+0.793,
+0.121,
+0.11
+]
+},
+{
+"label": "+1",
+"lut": "polaroid_polaroid_px_70_4_plus",
+"stats": [
+0.189,
+0.085,
+0.782,
+0.22,
+0.093
+]
+},
+{
+"label": "+2",
+"lut": "polaroid_polaroid_px_70_5_plus_plus",
+"stats": [
+0.208,
+-0.003,
+0.755,
+0.29,
+0.095
+]
+},
+{
+"label": "+3",
+"lut": "polaroid_polaroid_px_70_6_plus_plus_plus",
+"stats": [
+0.289,
+-0.099,
+0.861,
+0.369,
+0.075
+]
+}
+]
+},
+{
+"id": "polaroid_px_70_cold",
+"brand": "Polaroid",
+"name": "PX-70 Cold",
+"bw": false,
+"source": "rawtherapee",
+"variants": [
+{
+"label": "−2",
+"lut": "polaroid_polaroid_px_70_cold_1",
+"stats": [
+0.106,
+0.111,
+0.812,
+0.0,
+0.091
+]
+},
+{
+"label": "−1",
+"lut": "polaroid_polaroid_px_70_cold_2",
+"stats": [
+0.103,
+0.118,
+0.752,
+0.083,
+0.109
+]
+},
+{
+"label": "Normal",
+"lut": "polaroid_polaroid_px_70_cold_3",
+"stats": [
+0.069,
+0.167,
+0.77,
+0.133,
+0.071
+]
+},
+{
+"label": "+1",
+"lut": "polaroid_polaroid_px_70_cold_4_plus",
+"stats": [
+-0.007,
+0.148,
+0.739,
+0.177,
+0.077
+]
+},
+{
+"label": "+2",
+"lut": "polaroid_polaroid_px_70_cold_5_plus_plus",
+"stats": [
+-0.125,
+-0.008,
+0.676,
+0.304,
+0.058
+]
+}
+]
+},
+{
+"id": "polaroid_px_70_warm",
+"brand": "Polaroid",
+"name": "PX-70 Warm",
+"bw": false,
+"source": "rawtherapee",
+"variants": [
+{
+"label": "−2",
+"lut": "polaroid_polaroid_px_70_warm_1",
+"stats": [
+0.201,
+0.155,
+0.783,
+0.0,
+0.133
+]
+},
+{
+"label": "−1",
+"lut": "polaroid_polaroid_px_70_warm_2",
+"stats": [
+0.253,
+0.126,
+0.851,
+0.067,
+0.135
+]
+},
+{
+"label": "Normal",
+"lut": "polaroid_polaroid_px_70_warm_3",
+"stats": [
+0.24,
+0.131,
+0.798,
+0.12,
+0.093
+]
+},
+{
+"label": "+1",
+"lut": "polaroid_polaroid_px_70_warm_4_plus",
+"stats": [
+0.249,
+0.14,
+0.838,
+0.168,
+0.08
+]
+},
+{
+"label": "+2",
+"lut": "polaroid_polaroid_px_70_warm_5_plus_plus",
+"stats": [
+0.302,
+0.028,
+0.87,
+0.29,
+0.059
+]
+}
+]
+},
+{
+"id": "polaroid_polachrome",
+"brand": "Polaroid",
+"name": "Polachrome",
+"bw": false,
+"source": "rawtherapee",
+"variants": [
+{
+"label": "Normal",
+"lut": "polaroid_polaroid_polachrome",
+"stats": [
+-0.002,
+0.066,
+0.535,
+0.0,
+0.067
+]
+}
+]
+},
+{
+"id": "polaroid_time_zero_expired",
+"brand": "Polaroid",
+"name": "Time Zero (Expired)",
+"bw": false,
+"source": "rawtherapee",
+"variants": [
+{
+"label": "−3",
+"lut": "polaroid_polaroid_time_zero_expired_1",
+"stats": [
+0.252,
+0.08,
+0.908,
+0.037,
+0.035
+]
+},
+{
+"label": "−2",
+"lut": "polaroid_polaroid_time_zero_expired_2",
+"stats": [
+0.318,
+0.066,
+0.997,
+0.108,
+0.012
+]
+},
+{
+"label": "−1",
+"lut": "polaroid_polaroid_time_zero_expired_3",
+"stats": [
+0.462,
+-0.067,
+1.182,
+0.215,
+0.028
+]
+},
+{
+"label": "Normal",
+"lut": "polaroid_polaroid_time_zero_expired_4",
+"stats": [
+0.485,
+-0.191,
+1.172,
+0.39,
+0.054
+]
+},
+{
+"label": "+1",
+"lut": "polaroid_polaroid_time_zero_expired_5_plus",
+"stats": [
+0.492,
+-0.325,
+1.103,
+0.566,
+0.138
+]
+},
+{
+"label": "+2",
+"lut": "polaroid_polaroid_time_zero_expired_6_plus_plus",
+"stats": [
+0.547,
+-0.3,
+1.241,
+0.531,
+0.112
+]
+}
+]
+},
+{
+"id": "polaroid_time_zero_expired_cold",
+"brand": "Polaroid",
+"name": "Time Zero (Expired) Cold",
+"bw": false,
+"source": "rawtherapee",
+"variants": [
+{
+"label": "−3",
+"lut": "polaroid_polaroid_time_zero_expired_cold_1",
+"stats": [
+0.141,
+0.077,
+0.793,
+0.038,
+0.028
+]
+},
+{
+"label": "−2",
+"lut": "polaroid_polaroid_time_zero_expired_cold_2",
+"stats": [
+0.27,
+0.063,
+0.919,
+0.114,
+0.013
+]
+},
+{
+"label": "−1",
+"lut": "polaroid_polaroid_time_zero_expired_cold_3",
+"stats": [
+0.337,
+-0.067,
+0.944,
+0.218,
+0.028
+]
+},
+{
+"label": "Normal",
+"lut": "polaroid_polaroid_time_zero_expired_cold_4",
+"stats": [
+0.384,
+-0.196,
+0.937,
+0.391,
+0.053
+]
+}
+]
+},
+{
+"id": "rollei_ir_400",
+"brand": "Rollei",
+"name": "IR 400",
+"bw": true,
+"source": "rawtherapee",
+"variants": [
+{
+"label": "Normal",
+"lut": "rollei_rollei_ir_400",
+"stats": [
+0.0,
+0.141,
+0.0,
+0.0,
+-0.079
+]
+}
+]
+},
+{
+"id": "rollei_ortho_25",
+"brand": "Rollei",
+"name": "Ortho 25",
+"bw": true,
+"source": "rawtherapee",
+"variants": [
+{
+"label": "Normal",
+"lut": "rollei_rollei_ortho_25",
+"stats": [
+0.0,
+0.205,
+0.0,
+0.0,
+0.124
+]
+}
+]
+},
+{
+"id": "rollei_retro_100_tonal",
+"brand": "Rollei",
+"name": "Retro 100 Tonal",
+"bw": true,
+"source": "rawtherapee",
+"variants": [
+{
+"label": "Normal",
+"lut": "rollei_rollei_retro_100_tonal",
+"stats": [
+0.0,
+0.069,
+0.0,
+0.0,
+0.057
+]
+}
+]
+},
+{
+"id": "rollei_retro_80s",
+"brand": "Rollei",
+"name": "Retro 80s",
+"bw": true,
+"source": "rawtherapee",
+"variants": [
+{
+"label": "Normal",
+"lut": "rollei_rollei_retro_80s",
+"stats": [
+0.0,
+0.258,
+0.0,
+0.0,
+-0.053
+]
+}
+]
+},
+{
+"id": "vintage_60s",
+"brand": "Vintage",
+"name": "60's",
+"bw": false,
+"source": "clut",
+"variants": [
+{
+"label": "Normal",
+"lut": "vintage_60s",
+"stats": [
+-0.05,
+0.09,
+0.873,
+0.205,
+0.287
+]
+}
+]
+},
+{
+"id": "vintage_60s_faded",
+"brand": "Vintage",
+"name": "60's faded",
+"bw": false,
+"source": "clut",
+"variants": [
+{
+"label": "Normal",
+"lut": "vintage_60s_faded",
+"stats": [
+0.141,
+-0.143,
+0.558,
+0.188,
+0.169
+]
+}
+]
+},
+{
+"id": "vintage_60s_faded_alt",
+"brand": "Vintage",
+"name": "60's faded alt",
+"bw": false,
+"source": "clut",
+"variants": [
+{
+"label": "Normal",
+"lut": "vintage_60s_faded_alt",
+"stats": [
+0.212,
+-0.042,
+0.585,
+0.164,
+0.268
+]
+}
+]
+},
+{
+"id": "vintage_alien_green",
+"brand": "Vintage",
+"name": "Alien green",
+"bw": false,
+"source": "clut",
+"variants": [
+{
+"label": "Normal",
+"lut": "vintage_alien_green",
+"stats": [
+-0.001,
+-0.007,
+0.864,
+0.018,
+-0.002
+]
+}
+]
+},
+{
+"id": "vintage_black_and_white",
+"brand": "Vintage",
+"name": "Black and white",
+"bw": true,
+"source": "clut",
+"variants": [
+{
+"label": "Normal",
+"lut": "vintage_black_and_white",
+"stats": [
+0.0,
+-0.013,
+0.0,
+0.031,
+-0.006
+]
+}
+]
+},
+{
+"id": "vintage_bleach_bypass",
+"brand": "Vintage",
+"name": "Bleach bypass",
+"bw": false,
+"source": "clut",
+"variants": [
+{
+"label": "Normal",
+"lut": "vintage_bleach_bypass",
+"stats": [
+-0.006,
+0.457,
+0.764,
+0.008,
+-0.214
+]
+}
+]
+},
+{
+"id": "vintage_blue_mono",
+"brand": "Vintage",
+"name": "Blue mono",
+"bw": false,
+"source": "clut",
+"variants": [
+{
+"label": "Normal",
+"lut": "vintage_blue_mono",
+"stats": [
+-0.429,
+-0.096,
+0.952,
+0.038,
+-0.159
+]
+}
+]
+},
+{
+"id": "vintage_color_rich",
+"brand": "Vintage",
+"name": "Color rich",
+"bw": false,
+"source": "clut",
+"variants": [
+{
+"label": "Normal",
+"lut": "vintage_color_rich",
+"stats": [
+-0.022,
+0.017,
+1.097,
+0.02,
+-0.009
+]
+}
+]
+},
+{
+"id": "vintage_expired_fade",
+"brand": "Vintage",
+"name": "Expired fade",
+"bw": false,
+"source": "clut",
+"variants": [
+{
+"label": "Normal",
+"lut": "vintage_expired_fade",
+"stats": [
+0.286,
+-0.103,
+0.771,
+0.134,
+-0.05
+]
+}
+]
+},
+{
+"id": "vintage_expired_polaroid",
+"brand": "Vintage",
+"name": "Expired polaroid",
+"bw": false,
+"source": "clut",
+"variants": [
+{
+"label": "Normal",
+"lut": "vintage_expired_polaroid",
+"stats": [
+0.324,
+-0.258,
+0.767,
+0.276,
+0.018
+]
+}
+]
+},
+{
+"id": "vintage_extreme",
+"brand": "Vintage",
+"name": "Extreme",
+"bw": false,
+"source": "clut",
+"variants": [
+{
+"label": "Normal",
+"lut": "vintage_extreme",
+"stats": [
+-0.078,
+0.13,
+1.212,
+0.011,
+-0.038
+]
+}
+]
+},
+{
+"id": "vintage_fade",
+"brand": "Vintage",
+"name": "Fade",
+"bw": false,
+"source": "clut",
+"variants": [
+{
+"label": "Normal",
+"lut": "vintage_fade",
+"stats": [
+-0.058,
+-0.069,
+0.644,
+0.297,
+0.215
+]
+}
+]
+},
+{
+"id": "vintage_faded",
+"brand": "Vintage",
+"name": "Faded",
+"bw": false,
+"source": "clut",
+"variants": [
+{
+"label": "Normal",
+"lut": "vintage_faded",
+"stats": [
+-0.004,
+0.093,
+0.462,
+0.013,
+0.083
+]
+}
+]
+},
+{
+"id": "vintage_faded_alt",
+"brand": "Vintage",
+"name": "Faded alt",
+"bw": false,
+"source": "clut",
+"variants": [
+{
+"label": "Normal",
+"lut": "vintage_faded_alt",
+"stats": [
+0.069,
+0.148,
+0.23,
+0.043,
+0.156
+]
+}
+]
+},
+{
+"id": "vintage_faded_analog",
+"brand": "Vintage",
+"name": "Faded analog",
+"bw": false,
+"source": "clut",
+"variants": [
+{
+"label": "Normal",
+"lut": "vintage_faded_analog",
+"stats": [
+-0.056,
+-0.059,
+0.816,
+0.1,
+-0.026
+]
+}
+]
+},
+{
+"id": "vintage_faded_extreme",
+"brand": "Vintage",
+"name": "Faded extreme",
+"bw": false,
+"source": "clut",
+"variants": [
+{
+"label": "Normal",
+"lut": "vintage_faded_extreme",
+"stats": [
+0.048,
+0.177,
+0.11,
+0.016,
+0.442
+]
+}
+]
+},
+{
+"id": "vintage_faded_vivid",
+"brand": "Vintage",
+"name": "Faded vivid",
+"bw": false,
+"source": "clut",
+"variants": [
+{
+"label": "Normal",
+"lut": "vintage_faded_vivid",
+"stats": [
+-0.091,
+-0.051,
+0.892,
+0.06,
+0.032
+]
+}
+]
+},
+{
+"id": "vintage_faux_infrared",
+"brand": "Vintage",
+"name": "Faux infrared",
+"bw": false,
+"source": "clut",
+"variants": [
+{
+"label": "Normal",
+"lut": "vintage_faux_infrared",
+"stats": [
+-0.009,
+-0.009,
+0.296,
+0.0,
+0.008
+]
+}
+]
+},
+{
+"id": "vintage_golden",
+"brand": "Vintage",
+"name": "Golden",
+"bw": false,
+"source": "clut",
+"variants": [
+{
+"label": "Normal",
+"lut": "vintage_golden",
+"stats": [
+0.167,
+0.304,
+1.115,
+0.032,
+0.034
+]
+}
+]
+},
+{
+"id": "vintage_golden_bright",
+"brand": "Vintage",
+"name": "Golden bright",
+"bw": false,
+"source": "clut",
+"variants": [
+{
+"label": "Normal",
+"lut": "vintage_golden_bright",
+"stats": [
+0.194,
+0.058,
+1.185,
+0.113,
+0.204
+]
+}
+]
+},
+{
+"id": "vintage_golden_fade",
+"brand": "Vintage",
+"name": "Golden fade",
+"bw": false,
+"source": "clut",
+"variants": [
+{
+"label": "Normal",
+"lut": "vintage_golden_fade",
+"stats": [
+0.214,
+-0.025,
+0.645,
+0.193,
+0.271
+]
+}
+]
+},
+{
+"id": "vintage_golden_mono",
+"brand": "Vintage",
+"name": "Golden mono",
+"bw": false,
+"source": "clut",
+"variants": [
+{
+"label": "Normal",
+"lut": "vintage_golden_mono",
+"stats": [
+0.44,
+0.154,
+1.028,
+0.0,
+0.11
+]
+}
+]
+},
+{
+"id": "vintage_golden_vibrant",
+"brand": "Vintage",
+"name": "Golden vibrant",
+"bw": false,
+"source": "clut",
+"variants": [
+{
+"label": "Normal",
+"lut": "vintage_golden_vibrant",
+"stats": [
+0.082,
+0.122,
+1.156,
+0.012,
+0.054
+]
+}
+]
+},
+{
+"id": "vintage_green_mono",
+"brand": "Vintage",
+"name": "Green mono",
+"bw": false,
+"source": "clut",
+"variants": [
+{
+"label": "Normal",
+"lut": "vintage_green_mono",
+"stats": [
+-0.07,
+0.136,
+0.473,
+0.011,
+-0.101
+]
+}
+]
+},
+{
+"id": "vintage_hong_kong",
+"brand": "Vintage",
+"name": "Hong kong",
+"bw": false,
+"source": "clut",
+"variants": [
+{
+"label": "Normal",
+"lut": "vintage_hong_kong",
+"stats": [
+0.109,
+0.188,
+1.293,
+0.001,
+0.003
+]
+}
+]
+},
+{
+"id": "vintage_light_blown",
+"brand": "Vintage",
+"name": "Light blown",
+"bw": false,
+"source": "clut",
+"variants": [
+{
+"label": "Normal",
+"lut": "vintage_light_blown",
+"stats": [
+0.149,
+0.176,
+0.679,
+0.041,
+0.164
+]
+}
+]
+},
+{
+"id": "vintage_lomo",
+"brand": "Vintage",
+"name": "Lomo",
+"bw": false,
+"source": "clut",
+"variants": [
+{
+"label": "Normal",
+"lut": "vintage_lomo",
+"stats": [
+0.073,
+0.208,
+1.255,
+0.008,
+-0.106
+]
+}
+]
+},
+{
+"id": "vintage_mono_tinted",
+"brand": "Vintage",
+"name": "Mono tinted",
+"bw": false,
+"source": "clut",
+"variants": [
+{
+"label": "Normal",
+"lut": "vintage_mono_tinted",
+"stats": [
+0.076,
+0.171,
+0.237,
+0.116,
+0.1
+]
+}
+]
+},
+{
+"id": "vintage_mute_shift",
+"brand": "Vintage",
+"name": "Mute shift",
+"bw": false,
+"source": "clut",
+"variants": [
+{
+"label": "Normal",
+"lut": "vintage_mute_shift",
+"stats": [
+-0.013,
+-0.007,
+0.757,
+0.018,
+-0.005
+]
+}
+]
+},
+{
+"id": "vintage_muted_fade",
+"brand": "Vintage",
+"name": "Muted fade",
+"bw": false,
+"source": "clut",
+"variants": [
+{
+"label": "Normal",
+"lut": "vintage_muted_fade",
+"stats": [
+0.006,
+-0.056,
+0.439,
+0.141,
+0.059
+]
+}
+]
+},
+{
+"id": "vintage_natural_vivid",
+"brand": "Vintage",
+"name": "Natural vivid",
+"bw": false,
+"source": "clut",
+"variants": [
+{
+"label": "Normal",
+"lut": "vintage_natural_vivid",
+"stats": [
+-0.036,
+-0.032,
+0.862,
+0.104,
+-0.023
+]
+}
+]
+},
+{
+"id": "vintage_nostalgic",
+"brand": "Vintage",
+"name": "Nostalgic",
+"bw": false,
+"source": "clut",
+"variants": [
+{
+"label": "Normal",
+"lut": "vintage_nostalgic",
+"stats": [
+0.087,
+0.122,
+1.109,
+0.038,
+0.114
+]
+}
+]
+},
+{
+"id": "vintage_orange_tone",
+"brand": "Vintage",
+"name": "Orange tone",
+"bw": false,
+"source": "clut",
+"variants": [
+{
+"label": "Normal",
+"lut": "vintage_orange_tone",
+"stats": [
+0.831,
+0.072,
+1.85,
+0.017,
+0.042
+]
+}
+]
+},
+{
+"id": "vintage_pink_fade",
+"brand": "Vintage",
+"name": "Pink fade",
+"bw": false,
+"source": "clut",
+"variants": [
+{
+"label": "Normal",
+"lut": "vintage_pink_fade",
+"stats": [
+0.034,
+-0.0,
+0.856,
+0.153,
+0.004
+]
+}
+]
+},
+{
+"id": "vintage_purple",
+"brand": "Vintage",
+"name": "Purple",
+"bw": false,
+"source": "clut",
+"variants": [
+{
+"label": "Normal",
+"lut": "vintage_purple",
+"stats": [
+0.161,
+-0.057,
+0.952,
+0.065,
+-0.051
+]
+}
+]
+},
+{
+"id": "vintage_retro",
+"brand": "Vintage",
+"name": "Retro",
+"bw": false,
+"source": "clut",
+"variants": [
+{
+"label": "Normal",
+"lut": "vintage_retro",
+"stats": [
+0.316,
+-0.256,
+0.763,
+0.279,
+0.02
+]
+}
+]
+},
+{
+"id": "vintage_rotate_muted",
+"brand": "Vintage",
+"name": "Rotate muted",
+"bw": false,
+"source": "clut",
+"variants": [
+{
+"label": "Normal",
+"lut": "vintage_rotate_muted",
+"stats": [
+-0.001,
+0.011,
+0.281,
+0.005,
+-0.003
+]
+}
+]
+},
+{
+"id": "vintage_rotate_vibrant",
+"brand": "Vintage",
+"name": "Rotate vibrant",
+"bw": false,
+"source": "clut",
+"variants": [
+{
+"label": "Normal",
+"lut": "vintage_rotate_vibrant",
+"stats": [
+-0.038,
+0.03,
+0.861,
+0.04,
+-0.014
+]
+}
+]
+},
+{
+"id": "vintage_smooth_cromeish",
+"brand": "Vintage",
+"name": "Smooth cromeish",
+"bw": false,
+"source": "clut",
+"variants": [
+{
+"label": "Normal",
+"lut": "vintage_smooth_cromeish",
+"stats": [
+-0.015,
+-0.001,
+1.041,
+0.049,
+0.14
+]
+}
+]
+},
+{
+"id": "vintage_smooth_fade",
+"brand": "Vintage",
+"name": "Smooth fade",
+"bw": false,
+"source": "clut",
+"variants": [
+{
+"label": "Normal",
+"lut": "vintage_smooth_fade",
+"stats": [
+0.01,
+-0.107,
+0.973,
+0.222,
+0.083
+]
+}
+]
+},
+{
+"id": "vintage_soft_fade",
+"brand": "Vintage",
+"name": "Soft fade",
+"bw": false,
+"source": "clut",
+"variants": [
+{
+"label": "Normal",
+"lut": "vintage_soft_fade",
+"stats": [
+-0.134,
+0.052,
+1.046,
+0.0,
+0.152
+]
+}
+]
+},
+{
+"id": "vintage_solarized_color",
+"brand": "Vintage",
+"name": "Solarized color",
+"bw": false,
+"source": "clut",
+"variants": [
+{
+"label": "Normal",
+"lut": "vintage_solarized_color",
+"stats": [
+-0.009,
+-0.169,
+0.969,
+0.0,
+-0.021
+]
+}
+]
+},
+{
+"id": "vintage_solarized_color2",
+"brand": "Vintage",
+"name": "Solarized color2",
+"bw": false,
+"source": "clut",
+"variants": [
+{
+"label": "Normal",
+"lut": "vintage_solarized_color2",
+"stats": [
+0.058,
+-0.037,
+1.001,
+0.005,
+0.049
+]
+}
+]
+},
+{
+"id": "vintage_summer",
+"brand": "Vintage",
+"name": "Summer",
+"bw": false,
+"source": "clut",
+"variants": [
+{
+"label": "Normal",
+"lut": "vintage_summer",
+"stats": [
+0.118,
+-0.056,
+0.828,
+0.073,
+0.02
+]
+}
+]
+},
+{
+"id": "vintage_summer_alt",
+"brand": "Vintage",
+"name": "Summer alt",
+"bw": false,
+"source": "clut",
+"variants": [
+{
+"label": "Normal",
+"lut": "vintage_summer_alt",
+"stats": [
+0.077,
+-0.033,
+0.9,
+0.054,
+-0.029
+]
+}
+]
+},
+{
+"id": "vintage_sunny",
+"brand": "Vintage",
+"name": "Sunny",
+"bw": false,
+"source": "clut",
+"variants": [
+{
+"label": "Normal",
+"lut": "vintage_sunny",
+"stats": [
+0.052,
+-0.028,
+0.96,
+0.031,
+-0.013
+]
+}
+]
+},
+{
+"id": "vintage_sunny_alt",
+"brand": "Vintage",
+"name": "Sunny alt",
+"bw": false,
+"source": "clut",
+"variants": [
+{
+"label": "Normal",
+"lut": "vintage_sunny_alt",
+"stats": [
+0.094,
+-0.055,
+0.827,
+0.049,
+-0.009
+]
+}
+]
+},
+{
+"id": "vintage_sunny_rich",
+"brand": "Vintage",
+"name": "Sunny rich",
+"bw": false,
+"source": "clut",
+"variants": [
+{
+"label": "Normal",
+"lut": "vintage_sunny_rich",
+"stats": [
+0.146,
+0.039,
+1.021,
+0.0,
+-0.07
+]
+}
+]
+},
+{
+"id": "vintage_sunny_warm",
+"brand": "Vintage",
+"name": "Sunny warm",
+"bw": false,
+"source": "clut",
+"variants": [
+{
+"label": "Normal",
+"lut": "vintage_sunny_warm",
+"stats": [
+0.224,
+-0.056,
+0.906,
+0.018,
+0.129
+]
+}
+]
+},
+{
+"id": "vintage_super_warm",
+"brand": "Vintage",
+"name": "Super warm",
+"bw": false,
+"source": "clut",
+"variants": [
+{
+"label": "Normal",
+"lut": "vintage_super_warm",
+"stats": [
+0.287,
+0.092,
+1.132,
+0.003,
+-0.128
+]
+}
+]
+},
+{
+"id": "vintage_super_warm_rich",
+"brand": "Vintage",
+"name": "Super warm rich",
+"bw": false,
+"source": "clut",
+"variants": [
+{
+"label": "Normal",
+"lut": "vintage_super_warm_rich",
+"stats": [
+0.474,
+-0.016,
+1.265,
+0.044,
+-0.034
+]
+}
+]
+},
+{
+"id": "vintage_sutro_fx",
+"brand": "Vintage",
+"name": "Sutro FX",
+"bw": false,
+"source": "clut",
+"variants": [
+{
+"label": "Normal",
+"lut": "vintage_sutro_fx",
+"stats": [
+0.201,
+0.055,
+0.561,
+0.032,
+0.039
+]
+}
+]
+},
+{
+"id": "vintage_vibrant",
+"brand": "Vintage",
+"name": "Vibrant",
+"bw": false,
+"source": "clut",
+"variants": [
+{
+"label": "Normal",
+"lut": "vintage_vibrant",
+"stats": [
+0.189,
+0.293,
+1.416,
+0.003,
+0.08
+]
+}
+]
+},
+{
+"id": "vintage_vibrant_alien",
+"brand": "Vintage",
+"name": "Vibrant alien",
+"bw": false,
+"source": "clut",
+"variants": [
+{
+"label": "Normal",
+"lut": "vintage_vibrant_alien",
+"stats": [
+-0.033,
+0.138,
+1.265,
+0.001,
+0.144
+]
+}
+]
+},
+{
+"id": "vintage_vibrant_contrast",
+"brand": "Vintage",
+"name": "Vibrant contrast",
+"bw": false,
+"source": "clut",
+"variants": [
+{
+"label": "Normal",
+"lut": "vintage_vibrant_contrast",
+"stats": [
+-0.042,
+0.237,
+1.283,
+0.002,
+-0.081
+]
+}
+]
+},
+{
+"id": "vintage_vibrant_cromeish",
+"brand": "Vintage",
+"name": "Vibrant cromeish",
+"bw": false,
+"source": "clut",
+"variants": [
+{
+"label": "Normal",
+"lut": "vintage_vibrant_cromeish",
+"stats": [
+-0.008,
+0.144,
+1.344,
+0.02,
+0.061
+]
+}
+]
+},
+{
+"id": "vintage_vintage",
+"brand": "Vintage",
+"name": "Vintage",
+"bw": false,
+"source": "clut",
+"variants": [
+{
+"label": "Normal",
+"lut": "vintage_vintage",
+"stats": [
+-0.011,
+0.182,
+1.166,
+0.047,
+0.023
+]
+}
+]
+},
+{
+"id": "vintage_vintage_alt",
+"brand": "Vintage",
+"name": "Vintage alt",
+"bw": false,
+"source": "clut",
+"variants": [
+{
+"label": "Normal",
+"lut": "vintage_vintage_alt",
+"stats": [
+0.063,
+-0.017,
+0.888,
+0.035,
+0.002
+]
+}
+]
+},
+{
+"id": "vintage_vintage_brighter",
+"brand": "Vintage",
+"name": "Vintage brighter",
+"bw": false,
+"source": "clut",
+"variants": [
+{
+"label": "Normal",
+"lut": "vintage_vintage_brighter",
+"stats": [
+-0.105,
+0.141,
+1.167,
+0.023,
+0.0
+]
+}
+]
+},
+{
+"id": "vintage_warm",
+"brand": "Vintage",
+"name": "Warm",
+"bw": false,
+"source": "clut",
+"variants": [
+{
+"label": "Normal",
+"lut": "vintage_warm",
+"stats": [
+0.135,
+0.056,
+0.576,
+0.006,
+0.02
+]
+}
+]
+},
+{
+"id": "vintage_warm_highlight",
+"brand": "Vintage",
+"name": "Warm highlight",
+"bw": false,
+"source": "clut",
+"variants": [
+{
+"label": "Normal",
+"lut": "vintage_warm_highlight",
+"stats": [
+0.189,
+0.148,
+1.228,
+0.037,
+0.206
+]
+}
+]
+},
+{
+"id": "vintage_warm_yellow",
+"brand": "Vintage",
+"name": "Warm yellow",
+"bw": false,
+"source": "clut",
+"variants": [
+{
+"label": "Normal",
+"lut": "vintage_warm_yellow",
+"stats": [
+0.24,
+0.142,
+1.152,
+0.025,
+0.102
+]
+}
+]
+}
+]

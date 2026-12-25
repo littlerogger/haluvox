@@ -1,0 +1,130 @@
+package com.littlerogger.lensphoto
+
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.Color
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.littlerogger.lensphoto.data.Exporter
+import com.littlerogger.lensphoto.data.Library
+import com.littlerogger.lensphoto.lut.Lut
+import com.littlerogger.lensphoto.model.Cameras
+import com.littlerogger.lensphoto.model.Crop
+import com.littlerogger.lensphoto.model.EditState
+import com.littlerogger.lensphoto.model.Geometry
+import com.littlerogger.lensphoto.model.Look
+import com.littlerogger.lensphoto.model.Param
+import com.littlerogger.lensphoto.render.GlRenderer
+import com.littlerogger.lensphoto.render.Photos
+import com.littlerogger.lensphoto.render.Source
+import com.littlerogger.lensphoto.smart.SceneDetector
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import java.io.File
+import kotlin.math.abs
+
+@RunWith(AndroidJUnit4::class)
+class RenderTest {
+    private val context = ApplicationProvider.getApplicationContext<Context>()
+    private val library = Library(context)
+
+    private fun gradient(w: Int, h: Int): Bitmap = Bitmap.createBitmap(
+        IntArray(w * h) { Color.rgb(it % w * 255 / w, it / w * 255 / h, 255 - it % w * 255 / w) }, w, h, Bitmap.Config.ARGB_8888,
+    )
+
+    private fun difference(a: Int, b: Int) =
+        maxOf(abs(Color.red(a) - Color.red(b)), abs(Color.green(a) - Color.green(b)), abs(Color.blue(a) - Color.blue(b)))
+
+    @Test fun semEdicaoDevolveAFotoIgual() = runBlocking {
+        val photo = gradient(300, 200)
+        val out = Photos.pixels(GlRenderer().render(Source(photo), Look(), null))
+        assertTrue(Photos.pixels(photo).zip(out.toList()).all { (a, b) -> difference(a, b) <= 2 })
+    }
+
+    /** O filme na GPU precisa bater com o LUT calculado na CPU, inclusive a ordem dos canais. */
+    @Test fun filmeAplicaAsCoresDoLut() = runBlocking {
+        val photo = gradient(200, 160)
+        val lut = library.lut(library.catalog.byId("kodak_portra_400")!!.normal.lut)!!
+        val out = GlRenderer().render(Source(photo), Look(lut = "x"), lut)
+        fun channel(x: Int, y: Int, c: Int): Float {
+            val p = photo.getPixel(x, y)
+            val at = listOf(Color.red(p), Color.green(p), Color.blue(p)).map { it / 255f * 32 }
+            var sum = 0f
+            for (k in 0..7) {
+                var w = 1f
+                val i = IntArray(3) { a -> val bit = (k shr a) and 1; val f = at[a] - at[a].toInt(); w *= if (bit == 1) f else 1 - f; minOf(32, at[a].toInt() + bit) }
+                sum += w * (lut.data[((i[2] * 33 + i[1]) * 33 + i[0]) * 3 + c].toInt() and 0xFF)
+            }
+            return sum
+        }
+        for (y in 3 until 160 step 13) for (x in 3 until 200 step 17) {
+            val p = out.getPixel(x, y)
+            listOf(Color.red(p), Color.green(p), Color.blue(p)).forEachIndexed { c, v -> assertEquals("($x,$y) canal $c", channel(x, y, c), v.toFloat(), 4f) }
+        }
+    }
+
+    /** Fotos grandes são feitas em blocos: nenhuma emenda pode aparecer. */
+    @Test fun blocosNaoDeixamEmenda() = runBlocking {
+        val photo = gradient(2600, 2100)
+        val look = Look(values = mapOf(Param.VIGNETTE to 0.6f, Param.HALATION to 0.8f, Param.BLOOM to 0.5f, Param.ABERRATION to 1f, Param.SHARPNESS to 0.6f, Param.LIGHT_LEAK to 0.5f))
+        val out = GlRenderer().render(Source(photo), look, null)
+        val seam = GlRenderer.MAX_TILE - 2 * GlRenderer.MARGIN
+        for (i in 0 until 2000 step 5) {
+            assertTrue("coluna, y=$i", difference(out.getPixel(seam - 1, i), out.getPixel(seam, i)) <= 5)
+            assertTrue("linha, x=$i", difference(out.getPixel(i, seam - 1), out.getPixel(i, seam)) <= 5)
+        }
+    }
+
+    @Test fun todasAsCamerasRenderizam() = runBlocking {
+        val renderer = GlRenderer()
+        val source = Source(gradient(160, 120))
+        val results = Cameras.all.map { c ->
+            val look = c.look(library.catalog)
+            val lut = library.lut(look.lut)
+            assertTrue(c.id, (look.lut == null) == (lut == null))
+            Photos.pixels(renderer.render(source, look, lut)).contentHashCode()
+        }
+        assertEquals("câmeras com resultado repetido", results.size, results.toSet().size)
+    }
+
+    @Test fun geometriaGiraERecorta() {
+        val photo = Bitmap.createBitmap(4, 2, Bitmap.Config.ARGB_8888).apply { eraseColor(Color.BLACK); setPixel(0, 0, Color.RED) }
+        val turned = Photos.transform(photo, Geometry(quarterTurns = 1))
+        assertEquals(listOf(2, 4, Color.RED), listOf(turned.width, turned.height, turned.getPixel(1, 0)))
+        val mirrored = Photos.transform(photo, Geometry(flip = true))
+        assertEquals(Color.RED, mirrored.getPixel(3, 0))
+        val cropped = Photos.transform(photo, Geometry(crop = Crop(0f, 0f, 0.5f, 0.5f)))
+        assertEquals(listOf(2, 1, Color.RED), listOf(cropped.width, cropped.height, cropped.getPixel(0, 0)))
+        val straight = Photos.transform(gradient(300, 200), Geometry(straighten = 12f))
+        for ((x, y) in listOf(1 to 1, 298 to 1, 1 to 198, 298 to 198)) assertEquals("canto vazio", 255, Color.alpha(straight.getPixel(x, y)))
+    }
+
+    @Test fun lutProprioEGravadoSemPerda() {
+        val lut = Lut.build { r, g, b, out -> out[0] = b; out[1] = r; out[2] = g * g }
+        val film = library.store(lut, "Teste")
+        val again = Library(context).lut(film.id)!!
+        library.delete(film)
+        assertTrue(lut.data.contentEquals(again.data))
+    }
+
+    @Test fun exportaEmAltaResolucao() = runBlocking {
+        val file = File(context.cacheDir, "teste.jpg")
+        file.outputStream().use { gradient(2400, 1800).compress(Bitmap.CompressFormat.JPEG, 95, it) }
+        val look = Cameras.all.first { it.id == "instant_70" }.look(library.catalog)
+        val uri = Exporter(context, GlRenderer()).shareable(file, EditState(look), library.lut(look.lut))
+        val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        context.contentResolver.openInputStream(uri).use { BitmapFactory.decodeStream(it, null, options) }
+        assertEquals(2640, options.outWidth) // 2400 + bordas de 5% de cada lado
+        assertEquals(2424, options.outHeight) // 1800 + 6% + 20%
+    }
+
+    /** Sem permissão de internet, os modelos embutidos têm de funcionar e não podem derrubar o app. */
+    @Test fun detectorRodaSemInternet() = runBlocking {
+        val scenes = SceneDetector().detect(gradient(320, 240))
+        assertTrue(scenes.values.all { it > 0f })
+    }
+}
