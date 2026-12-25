@@ -1,5 +1,6 @@
 package com.littlerogger.lensphoto.model
 
+import org.json.JSONArray
 import org.json.JSONObject
 
 enum class ParamGroup { ADJUST, EFFECT }
@@ -31,7 +32,14 @@ enum class Param(
     LIGHT_LEAK("Vazamento de luz", ParamGroup.EFFECT),
     ABERRATION("Aberração", ParamGroup.EFFECT),
     DUST("Poeira e riscos", ParamGroup.EFFECT),
+    EXPIRED("Filme vencido", ParamGroup.EFFECT),
+    BURN("Bordas queimadas", ParamGroup.EFFECT),
+    PAPER("Papel", ParamGroup.EFFECT),
+    VHS("VHS", ParamGroup.EFFECT),
 }
+
+/** Desenhos de vazamento de luz, na ordem usada pelo shader. */
+val LEAKS = listOf("Lateral", "Canto", "Base", "Faixa", "Duplo", "Fim de rolo", "Prisma", "Clarão", "Névoa")
 
 enum class FrameStyle(val label: String) {
     NONE("Sem moldura"),
@@ -53,6 +61,11 @@ data class Look(
     val leakStyle: Int = 0,
     val frame: FrameStyle = FrameStyle.NONE,
     val dateStamp: Boolean = false,
+    /** Segundo filme e quanto dele entra na mistura (0..1). */
+    val lut2: String? = null,
+    val mix: Float = 0.5f,
+    val grade: Grade = Grade(),
+    val backdrop: Backdrop = Backdrop(),
 ) {
     operator fun get(p: Param): Float = values[p] ?: p.default
 
@@ -67,7 +80,11 @@ data class Look(
      */
     fun restyled(previous: Look, style: Look): Look {
         val own = Param.entries.filter { it.group == ParamGroup.ADJUST }
-        return own.fold(style) { look, p ->
+        val base = style.copy(
+            grade = if (grade != previous.grade) grade else style.grade,
+            backdrop = if (backdrop != previous.backdrop) backdrop else style.backdrop,
+        )
+        return own.fold(base) { look, p ->
             val v = this[p] - previous[p] + style[p]
             look.with(p, Math.round(v * 1000) / 1000f)
         }
@@ -80,10 +97,13 @@ data class Look(
         put("leak", leakStyle)
         put("frame", frame.name)
         put("date", dateStamp)
+        lut2?.let { put("lut2", it); put("mix", mix.toDouble()) }
+        if (grade != Grade()) put("grade", grade.toJson())
+        if (backdrop != Backdrop()) put("backdrop", backdrop.toJson())
     }
 
     companion object {
-        const val LEAK_STYLES = 5
+        val LEAK_STYLES = LEAKS.size
 
         fun fromJson(o: JSONObject): Look {
             val v = o.optJSONObject("values") ?: JSONObject()
@@ -93,6 +113,10 @@ data class Look(
                 leakStyle = o.optInt("leak").coerceIn(0, LEAK_STYLES - 1),
                 frame = FrameStyle.entries.find { it.name == o.optString("frame") } ?: FrameStyle.NONE,
                 dateStamp = o.optBoolean("date"),
+                lut2 = if (o.has("lut2")) o.getString("lut2") else null,
+                mix = o.optDouble("mix", 0.5).toFloat().coerceIn(0f, 1f),
+                grade = o.optJSONObject("grade")?.let(Grade::fromJson) ?: Grade(),
+                backdrop = o.optJSONObject("backdrop")?.let(Backdrop::fromJson) ?: Backdrop(),
             )
             return Param.entries.fold(base) { look, p ->
                 if (v.has(p.name)) look.with(p, v.getDouble(p.name).toFloat()) else look
@@ -151,14 +175,24 @@ data class Geometry(
     }
 }
 
-/** [style] é a receita aplicada por último; serve para trocá-la sem perder os ajustes da pessoa. */
-data class EditState(val look: Look = Look(), val geometry: Geometry = Geometry(), val style: Look = Look()) {
+/**
+ * [style] é a receita aplicada por último; serve para trocá-la sem perder os ajustes da pessoa.
+ * [erased] fica nas coordenadas da foto original e [marks] nas da foto pronta, já com moldura.
+ */
+data class EditState(
+    val look: Look = Look(), val geometry: Geometry = Geometry(), val style: Look = Look(),
+    val erased: List<Stroke> = emptyList(), val marks: List<Mark> = emptyList(),
+) {
     fun toJson(): JSONObject = JSONObject()
         .put("look", look.toJson()).put("geometry", geometry.toJson()).put("style", style.toJson())
+        .put("erased", JSONArray(erased.map { it.toJson() })).put("marks", JSONArray(marks.map { it.toJson() }))
 
     companion object {
         fun fromJson(o: JSONObject) = EditState(
             Look.fromJson(o.getJSONObject("look")), Geometry.fromJson(o.getJSONObject("geometry")), Look.fromJson(o.getJSONObject("style")),
+            o.optJSONArray("erased").objects(Stroke::fromJson), o.optJSONArray("marks").objects(Mark::fromJson),
         )
     }
 }
+
+internal fun <T> JSONArray?.objects(parse: (JSONObject) -> T): List<T> = if (this == null) emptyList() else List(length()) { parse(getJSONObject(it)) }

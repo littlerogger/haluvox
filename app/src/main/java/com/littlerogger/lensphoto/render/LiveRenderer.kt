@@ -12,7 +12,7 @@ import android.os.SystemClock
 import android.util.Log
 import android.view.Surface
 import androidx.camera.core.SurfaceRequest
-import com.littlerogger.lensphoto.lut.Lut
+import com.littlerogger.lensphoto.lut.Stock
 import com.littlerogger.lensphoto.model.Look
 import kotlinx.coroutines.suspendCancellableCoroutine
 import java.nio.ByteBuffer
@@ -48,13 +48,16 @@ class LiveRenderer {
         val matrix = FloatArray(16)
     }
 
+    private class Tape(val window: EGLSurface, val width: Int, val height: Int)
+
+    private var tape: Tape? = null
     private var gl: Gl? = null
     private var window: EGLSurface? = null
     private var width = 0
     private var height = 0
     private var input: Input? = null
     private var look = Look()
-    private var lut: Lut? = null
+    private var stock = Stock.NONE
     private var count = 0
     private var hasFrame = false
 
@@ -70,8 +73,8 @@ class LiveRenderer {
     /** Chamado na thread do OpenGL a cada quadro desenhado na tela. */
     @Volatile var onFrame: (() -> Unit)? = null
 
-    fun setStyle(look: Look, lut: Lut?) {
-        handler.post { this.look = look; this.lut = lut; timed = 0; spent = 0 }
+    fun setStyle(look: Look, stock: Stock) {
+        handler.post { this.look = look; this.stock = stock; timed = 0; spent = 0 }
     }
 
     /** Superfície da tela. Ao receber null, só retorna depois de soltá-la, como o sistema exige. */
@@ -92,6 +95,20 @@ class LiveRenderer {
             done.countDown()
         }
         if (posted && surface == null) done.await(2, TimeUnit.SECONDS)
+    }
+
+    /** Começa a gravar em [surface]; null para. Só retorna quando a troca terminou. */
+    fun record(surface: Surface?, width: Int = 0, height: Int = 0) {
+        val done = CountDownLatch(1)
+        val posted = handler.post {
+            guarded {
+                tape?.let { gl?.state?.egl?.destroy(it.window) }
+                tape = null
+                if (surface != null) tape = Tape(ready().state.egl.windowSurface(surface), width, height)
+            }
+            done.countDown()
+        }
+        if (posted) done.await(2, TimeUnit.SECONDS)
     }
 
     /** Pedido de superfície do CameraX. */
@@ -143,6 +160,7 @@ class LiveRenderer {
         handler.post {
             guarded {
                 window?.let { gl?.state?.egl?.destroy(it) }
+                tape?.let { gl?.state?.egl?.destroy(it.window) }
                 gl?.state?.egl?.close()
             }
             window = null
@@ -157,7 +175,7 @@ class LiveRenderer {
     private inline fun guarded(block: () -> Unit) = try {
         block()
     } catch (e: RuntimeException) {
-        Log.e("LensPhoto", "câmera ao vivo", e)
+        Log.e("Haluvox", "câmera ao vivo", e)
         Unit
     }
 
@@ -200,7 +218,7 @@ class LiveRenderer {
         glBindFramebuffer(GL_DRAW_FRAMEBUFFER, g.small.fbo)
         glBlitFramebuffer(0, 0, w, h, 0, 0, sw, sh, GL_COLOR_BUFFER_BIT, GL_LINEAR)
 
-        val p = g.state.develop(g.small.texture, sw, sh, w, h, look, lut)
+        val p = g.state.develop(g.small.texture, sw, sh, w, h, look, stock)
         p.set("uFlipY", 1f)
         p.setInt("uGrainSeed", 100 + (count++ / 2 % 500) * 2)  // o grão dança como em um filme projetado
         glBindTexture(GL_TEXTURE_2D, g.frame.texture)
@@ -209,6 +227,16 @@ class LiveRenderer {
         glDrawArrays(GL_TRIANGLE_STRIP, 0, 4)
         checkGl("live")
         g.state.egl.swap(screen)
+        tape?.let { t ->
+            // O mesmo quadro, com o shader ainda pronto, vai também para o codificador.
+            g.state.egl.makeCurrent(t.window)
+            glBindFramebuffer(GL_FRAMEBUFFER, 0)
+            glViewport(0, 0, t.width, t.height)
+            glDrawArrays(GL_TRIANGLE_STRIP, 0, 4)
+            g.state.egl.stamp(t.window, System.nanoTime())
+            g.state.egl.swap(t.window)
+            g.state.egl.makeCurrent(screen)
+        }
         hasFrame = true
         if (timed < CALIBRATION) glFinish()
         lastEnd = SystemClock.uptimeMillis()

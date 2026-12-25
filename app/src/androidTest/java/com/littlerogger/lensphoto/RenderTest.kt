@@ -6,6 +6,7 @@ import android.graphics.BitmapFactory
 import android.graphics.Color
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.littlerogger.lensphoto.data.Darkroom
 import com.littlerogger.lensphoto.data.Exporter
 import com.littlerogger.lensphoto.data.Library
 import com.littlerogger.lensphoto.lut.Lut
@@ -136,7 +137,7 @@ class RenderTest {
         val file = File(context.cacheDir, "teste.jpg")
         file.outputStream().use { gradient(2400, 1800).compress(Bitmap.CompressFormat.JPEG, 95, it) }
         val look = Cameras.all.first { it.id == "instant_70" }.look(library.catalog)
-        val uri = Exporter(context, GlRenderer()).shareable(file, EditState(look), library.lut(look.lut))
+        val uri = Exporter(context, Darkroom(context, GlRenderer(), library)).shareable(file, EditState(look))
         val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         context.contentResolver.openInputStream(uri).use { BitmapFactory.decodeStream(it, null, options) }
         assertEquals(2640, options.outWidth) // 2400 + bordas de 5% de cada lado

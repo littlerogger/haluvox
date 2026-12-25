@@ -57,6 +57,7 @@ fun CropOverlay(crop: Crop, ratio: Float?, modifier: Modifier, onChange: (Crop) 
     val current by rememberUpdatedState(crop)
     val change by rememberUpdatedState(onChange)
     val done by rememberUpdatedState(onDone)
+    val colors = Tokens.colors
     Canvas(
         modifier.pointerInput(ratio) {
             var hx = 0
@@ -96,12 +97,12 @@ fun CropOverlay(crop: Crop, ratio: Float?, modifier: Modifier, onChange: (Crop) 
             drawLine(Color.White.copy(alpha = 0.4f), Offset(x, t), Offset(x, b), thin)
             drawLine(Color.White.copy(alpha = 0.4f), Offset(l, y), Offset(r, y), thin)
         }
-        drawRect(Color.White, Offset(l, t), Size(r - l, b - t), style = Stroke(1.5f * thin))
+        drawRect(Color.White, Offset(l, t), Size(r - l, b - t), style = Stroke(thin))
         val arm = 20.dp.toPx()
-        val thick = 4.dp.toPx()
+        val thick = 2.5.dp.toPx()
         for ((x, sx) in listOf(l to 1f, r to -1f)) for ((y, sy) in listOf(t to 1f, b to -1f)) {
-            drawLine(Amber, Offset(x, y), Offset(x + arm * sx, y), thick)
-            drawLine(Amber, Offset(x, y), Offset(x, y + arm * sy), thick)
+            drawLine(colors.accent, Offset(x, y), Offset(x + arm * sx, y), thick)
+            drawLine(colors.accent, Offset(x, y), Offset(x, y + arm * sy), thick)
         }
     }
 }

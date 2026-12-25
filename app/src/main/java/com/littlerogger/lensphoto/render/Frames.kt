@@ -20,6 +20,12 @@ object Frames {
     private const val PAPER = 0xFFF5F2EA.toInt()
     private const val EDGE_PRINT = 0xFFE8963A.toInt()
 
+    /** Tamanho final de uma foto de [w] x [h] pixels depois da moldura. */
+    fun size(w: Int, h: Int, frame: FrameStyle): Pair<Int, Int> {
+        val i = insets(frame, w.toFloat(), h.toFloat(), max(w, h) / 100f)
+        return (w + i.left + i.right).roundToInt() to (h + i.top + i.bottom).roundToInt()
+    }
+
     fun apply(photo: Bitmap, look: Look, date: LocalDate): Bitmap {
         if (look.frame == FrameStyle.NONE && !look.dateStamp) return photo
         val w = photo.width.toFloat()
@@ -106,7 +112,7 @@ object Frames {
             x += pitch
         }
         val text = edgeText(u, 2.1f)
-        canvas.drawText("LENSPHOTO 400", 6 * u, 2.5f * u, text)
+        canvas.drawText("HALUVOX 400", 6 * u, 2.5f * u, text)
         canvas.drawText("▷ 12", length * 0.55f, 2.5f * u, text)
         canvas.drawText("12A", length * 0.85f, 2.5f * u, text)
         canvas.drawText("SAFETY FILM", length * 0.3f, across - 1.0f * u, text)
@@ -140,7 +146,7 @@ object Frames {
         canvas.drawPath(path, fill(0xFF0B0A09.toInt()))
         val text = edgeText(u, 1.9f, 0xFFD9CDB4.toInt())
         canvas.drawText("▸ 6", area.left + 4 * u, area.bottom + 3.4f * u, text)
-        canvas.drawText("LP 160", area.right - 14 * u, area.bottom + 3.4f * u, text)
+        canvas.drawText("HX 160", area.right - 14 * u, area.bottom + 3.4f * u, text)
     }
 
     private fun slide(canvas: Canvas, area: RectF, u: Float, date: LocalDate) {
@@ -155,7 +161,7 @@ object Frames {
             style = Paint.Style.STROKE; strokeWidth = 0.6f * u; color = 0x40000000
         })
         val ink = edgeText(u, 2.6f, 0xFFB23A2A.toInt())
-        canvas.drawText("LENSPHOTO", 5 * u, 7.5f * u, ink)
+        canvas.drawText("HALUVOX", 5 * u, 7.5f * u, ink)
         val stamp = edgeText(u, 2.3f, 0xFF5B5548.toInt()).apply { textAlign = Paint.Align.RIGHT }
         canvas.drawText("%02d.%04d".format(date.monthValue, date.year), canvas.width - 5 * u, canvas.height - 5 * u, stamp)
     }

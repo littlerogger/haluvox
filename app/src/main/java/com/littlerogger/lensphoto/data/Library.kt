@@ -6,13 +6,20 @@ import android.graphics.BitmapFactory
 import android.net.Uri
 import android.util.LruCache
 import com.littlerogger.lensphoto.lut.FloatCube
+import com.littlerogger.lensphoto.lut.Grading
 import com.littlerogger.lensphoto.lut.Lut
+import com.littlerogger.lensphoto.lut.Stock
+import com.littlerogger.lensphoto.model.BackdropMode
+import com.littlerogger.lensphoto.model.Cameras
 import com.littlerogger.lensphoto.model.Film
 import com.littlerogger.lensphoto.model.FilmCatalog
 import com.littlerogger.lensphoto.model.Look
 import com.littlerogger.lensphoto.model.LutStats
 import com.littlerogger.lensphoto.model.Variant
 import com.littlerogger.lensphoto.render.Photos
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.update
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
@@ -44,13 +51,38 @@ class Library(private val context: Context) {
         get() = prefs.getString("camera", null)?.let { Look.fromJson(JSONObject(it)) } ?: Look()
         set(value) = prefs.edit().putString("camera", value.toJson().toString()).apply()
 
-    fun load(): LibraryState {
+    private val current = MutableStateFlow(LibraryState())
+    val state: StateFlow<LibraryState> = current
+
+    fun update(change: (LibraryState) -> LibraryState) {
+        current.update(change)
+        save(current.value)
+    }
+
+    fun filmOf(lut: String?): Film? = catalog.ofLut(lut) ?: current.value.customFilms.find { it.id == lut }
+
+    /** Nome curto do visual, para legendas: câmera, receita ou filme. */
+    fun nameOf(look: Look, style: Look = look): String {
+        val camera = Cameras.all.find { style != Look() && it.look(catalog) == style }
+        val recipe = current.value.recipes.find { style != Look() && it.look == style }
+        val film = filmOf(look.lut)
+        return when {
+            camera != null && look.lut == style.lut -> camera.name
+            recipe != null && look.lut == style.lut -> recipe.name
+            film != null -> film.fullName + (filmOf(look.lut2)?.let { " + ${it.name}" } ?: "")
+            else -> "Sem filme"
+        }
+    }
+
+    fun load() { current.value = read() }
+
+    private fun read(): LibraryState {
         val recipes = array("recipes") { Recipe(it.getString("id"), it.getString("name"), Look.fromJson(it.getJSONObject("look"))) }
         val films = array("luts") { customFilm(it.getString("id"), it.getString("name"), it.getBoolean("mono")) }
         return LibraryState(prefs.getStringSet("favorites", emptySet()).orEmpty().toSet(), recipes, films)
     }
 
-    fun save(state: LibraryState) {
+    private fun save(state: LibraryState) {
         prefs.edit()
             .putStringSet("favorites", state.favorites)
             .putString("recipes", JSONArray(state.recipes.map {
@@ -67,6 +99,26 @@ class Library(private val context: Context) {
         return List(array.length()) { parse(array.getJSONObject(it)) }
     }
 
+    private val stocks = LruCache<Any, Stock>(8)
+
+    /** Filme pronto para o shader, com mistura, curvas e cores já embutidas quando houver. */
+    fun stock(look: Look): Stock {
+        val back = look.backdrop.lut.takeIf { look.backdrop.mode == BackdropMode.FILM }
+        if (look.grade.isFlat && look.lut2 == null && back == null) return Stock.plain(lut(look.lut), look.strength)
+        val key = listOf(look.lut, look.lut2, look.mix, look.strength, look.grade, back)
+        stocks.get(key)?.let { return it }
+        val a = lut(look.lut)
+        val b = lut(look.lut2)
+        val mono = look.strength * ((if (a?.mono == true) 1 - (if (b == null) 0f else look.mix) else 0f) + if (b?.mono == true) look.mix else 0f)
+        val main = if (look.grade.isFlat && b == null) a else Grading.bake(look.grade, a, b, look.mix, look.strength)
+        val made = Stock(
+            main, if (main == null) 0f else if (main === a) look.strength else 1f, mono,
+            back?.let(::lut)?.let { Grading.bake(look.grade, it, null, 0f, 1f) },
+        )
+        stocks.put(key, made)
+        return made
+    }
+
     /** Devolve null se o LUT não existe mais (ex.: receita que usava um filme apagado). */
     fun lut(key: String?): Lut? {
         if (key == null) return null
@@ -77,7 +129,7 @@ class Library(private val context: Context) {
             return null
         }
         val bitmap = stream.use { BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inScaled = false }) } ?: return null
-        val mono = (catalog.ofLut(key) ?: load().customFilms.find { it.id == key })?.mono == true
+        val mono = (catalog.ofLut(key) ?: current.value.customFilms.find { it.id == key })?.mono == true
         return Lut.fromStrip(Photos.pixels(bitmap), mono).also { cache.put(key, it) }
     }
 

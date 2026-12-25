@@ -11,13 +11,12 @@ import android.os.Environment
 import android.provider.MediaStore
 import androidx.core.content.FileProvider
 import androidx.exifinterface.media.ExifInterface
-import com.littlerogger.lensphoto.lut.Lut
 import com.littlerogger.lensphoto.model.EditState
 import com.littlerogger.lensphoto.render.Frames
-import com.littlerogger.lensphoto.render.GlRenderer
 import com.littlerogger.lensphoto.render.Photos
-import com.littlerogger.lensphoto.render.Source
+import com.littlerogger.lensphoto.render.shrinkTo
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -26,8 +25,11 @@ import java.io.IOException
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
+import kotlin.coroutines.resume
+import kotlin.math.roundToInt
 
-class Exporter(private val context: Context, private val renderer: GlRenderer) {
+/** Aplica a edição na foto original em alta resolução e entrega o arquivo na galeria ou para compartilhar. */
+class Exporter(private val context: Context, private val darkroom: Darkroom) {
 
     /** Limite do lado maior conforme a memória do aparelho; a edição usa até três cópias da foto ao mesmo tempo. */
     private val maxSide: Int by lazy {
@@ -40,81 +42,113 @@ class Exporter(private val context: Context, private val renderer: GlRenderer) {
         }
     }
 
-    /** Aplica a edição na foto original em alta resolução e grava um JPEG temporário. */
-    private suspend fun export(photo: File, edit: EditState, lut: Lut?): File = withContext(Dispatchers.IO) {
-        var limit = maxSide
+    /** Uma exportação por vez: elas dividem a pasta temporária e a memória de uma foto inteira. */
+    private val turn = Mutex()
+
+    /** Largura e altura do arquivo final, sem decodificar a foto. */
+    suspend fun plannedSize(photo: File, edit: EditState, options: ExportOptions): Pair<Int, Int> = withContext(Dispatchers.IO) {
+        val (w0, h0) = Photos.size(photo)
+        val fit = minOf(1f, maxSide / maxOf(w0, h0).toFloat())
+        val turned = edit.geometry.quarterTurns % 2 != 0
+        val w = (if (turned) h0 else w0) * fit * edit.geometry.crop.width
+        val h = (if (turned) w0 else h0) * fit * edit.geometry.crop.height
+        val (fw, fh) = Frames.size(w.roundToInt(), h.roundToInt(), edit.look.frame)
+        val shrink = minOf(1f, options.resolution.limit / maxOf(fw, fh).toFloat())
+        (fw * shrink).roundToInt() to (fh * shrink).roundToInt()
+    }
+
+    private suspend fun develop(photo: File, edit: EditState, options: ExportOptions, onProgress: (Float) -> Unit): Bitmap {
+        val crop = edit.geometry.crop
+        val enough = (options.resolution.limit / maxOf(crop.width, crop.height).toDouble()).coerceAtMost(maxSide.toDouble())
+        var limit = enough.toInt()
         while (true) {
             try {
-                return@withContext exportAt(photo, edit, lut, limit)
+                return darkroom.develop(photo, edit, limit, onProgress).shrinkTo(options.resolution.limit)
             } catch (e: OutOfMemoryError) {
                 if (limit <= 2000) throw IOException("Memória insuficiente para salvar esta foto", e)
                 limit /= 2
             }
         }
-        @Suppress("UNREACHABLE_CODE") error("inalcançável")
     }
 
-    private suspend fun exportAt(photo: File, edit: EditState, lut: Lut?, limit: Int): File {
-        val original = Photos.decode(photo, limit)
-        val base = Photos.transform(original, edit.geometry)
-        if (base !== original) original.recycle()
-        val source = Source(base)
-        val rendered = try {
-            renderer.render(source, edit.look, lut)
-        } finally {
-            renderer.release(source)
-        }
-        base.recycle()
-        val framed = Frames.apply(rendered, edit.look, photoDate(photo))
-        if (framed !== rendered) rendered.recycle()
-        val name = "LensPhoto_" + LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss_SSS"))
+    private suspend fun export(photo: File, edit: EditState, options: ExportOptions, onProgress: (Float) -> Unit): File = withContext(Dispatchers.IO) {
+        val bitmap = develop(photo, edit, options, onProgress)
+        val file = write(bitmap, options)
+        bitmap.recycle()
+        onProgress(0.93f)
+        if (options.exif) copyExif(photo, file)
+        file
+    }
+
+    private fun temp(extension: String): File {
         val dir = File(context.cacheDir, "shared").apply { mkdirs() }
-        dir.listFiles()?.filter { it.name.startsWith("LensPhoto_") }?.forEach { it.delete() }
-        val out = File(dir, "$name.jpg")
+        dir.listFiles()?.filter { it.name.startsWith(PREFIX) }?.forEach { it.delete() }
+        return File(dir, PREFIX + LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss_SSS")) + "." + extension)
+    }
+
+    private fun write(bitmap: Bitmap, options: ExportOptions): File {
+        val out = temp(options.format.extension)
         out.outputStream().use {
-            if (!framed.compress(Bitmap.CompressFormat.JPEG, 95, it)) throw IOException("Falha ao gravar o JPEG")
+            if (!bitmap.compress(options.format.codec(), options.quality, it)) throw IOException("Falha ao gravar a imagem")
         }
-        framed.recycle()
-        copyExif(photo, out)
         return out
     }
 
-    /** Uma exportação por vez: elas dividem a pasta temporária e a memória de uma foto inteira. */
-    private val turn = Mutex()
+    suspend fun saveToGallery(photo: File, edit: EditState, options: ExportOptions = ExportOptions(), onProgress: (Float) -> Unit = {}): Uri = turn.withLock {
+        store(export(photo, edit, options, onProgress), options.format.mime).also { onProgress(1f) }
+    }
 
-    suspend fun saveToGallery(photo: File, edit: EditState, lut: Lut?): Uri = turn.withLock { store(photo, edit, lut) }
+    /** Uma imagem já montada (ex.: colagem). */
+    suspend fun saveToGallery(bitmap: Bitmap, options: ExportOptions = ExportOptions()): Uri =
+        turn.withLock { withContext(Dispatchers.IO) { store(write(bitmap, options), options.format.mime) } }
 
-    private suspend fun store(photo: File, edit: EditState, lut: Lut?): Uri = withContext(Dispatchers.IO) {
-        val file = export(photo, edit, lut)
+    suspend fun saveMovie(photo: File, edit: EditState, motion: Motion, onProgress: (Float) -> Unit): Uri = turn.withLock {
+        val file = withContext(Dispatchers.IO) { temp("mp4") }
+        darkroom.movie(photo, edit, motion, file, onProgress)
+        store(file, "video/mp4")
+    }
+
+    /** Vídeo gravado pela câmera. */
+    suspend fun saveMovie(file: File): Uri = store(file, "video/mp4")
+
+    private suspend fun store(file: File, mime: String): Uri = withContext(Dispatchers.IO) {
+        val movie = mime.startsWith("video")
+        val folder = if (movie) Environment.DIRECTORY_MOVIES else Environment.DIRECTORY_PICTURES
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             val resolver = context.contentResolver
             val values = ContentValues().apply {
-                put(MediaStore.Images.Media.DISPLAY_NAME, file.name)
-                put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg")
-                put(MediaStore.Images.Media.RELATIVE_PATH, "${Environment.DIRECTORY_PICTURES}/LensPhoto")
-                put(MediaStore.Images.Media.IS_PENDING, 1)
+                put(MediaStore.MediaColumns.DISPLAY_NAME, file.name)
+                put(MediaStore.MediaColumns.MIME_TYPE, mime)
+                put(MediaStore.MediaColumns.RELATIVE_PATH, "$folder/$ALBUM")
+                put(MediaStore.MediaColumns.IS_PENDING, 1)
             }
-            val uri = resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values) ?: throw IOException("Galeria indisponível")
+            val table = if (movie) MediaStore.Video.Media.EXTERNAL_CONTENT_URI else MediaStore.Images.Media.EXTERNAL_CONTENT_URI
+            val uri = resolver.insert(table, values) ?: throw IOException("Galeria indisponível")
             try {
                 (resolver.openOutputStream(uri) ?: throw IOException("Galeria indisponível")).use { out -> file.inputStream().use { it.copyTo(out) } }
             } catch (e: Exception) {
                 resolver.delete(uri, null, null)
                 throw e
             }
-            resolver.update(uri, ContentValues().apply { put(MediaStore.Images.Media.IS_PENDING, 0) }, null, null)
+            resolver.update(uri, ContentValues().apply { put(MediaStore.MediaColumns.IS_PENDING, 0) }, null, null)
             uri
         } else {
             @Suppress("DEPRECATION")
-            val dir = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES), "LensPhoto").apply { mkdirs() }
+            val dir = File(Environment.getExternalStoragePublicDirectory(folder), ALBUM).apply { mkdirs() }
             val target = file.copyTo(File(dir, file.name), overwrite = true)
-            MediaScannerConnection.scanFile(context, arrayOf(target.path), arrayOf("image/jpeg"), null)
-            Uri.fromFile(target)
+            suspendCancellableCoroutine { cont ->
+                MediaScannerConnection.scanFile(context, arrayOf(target.path), arrayOf(mime)) { _, uri -> cont.resume(uri ?: Uri.fromFile(target)) }
+            }
         }
     }
 
-    suspend fun shareable(photo: File, edit: EditState, lut: Lut?): Uri = turn.withLock {
-        FileProvider.getUriForFile(context, "${context.packageName}.files", export(photo, edit, lut))
-    }
+    suspend fun shareable(photo: File, edit: EditState, options: ExportOptions = ExportOptions(), onProgress: (Float) -> Unit = {}): Uri =
+        turn.withLock { provide(export(photo, edit, options, onProgress)) }
+
+    suspend fun shareable(bitmap: Bitmap, options: ExportOptions = ExportOptions()): Uri =
+        turn.withLock { withContext(Dispatchers.IO) { provide(write(bitmap, options)) } }
+
+    private fun provide(file: File): Uri = FileProvider.getUriForFile(context, "${context.packageName}.files", file)
 
     /** Copia data e câmera. A localização fica de fora de propósito, por privacidade. */
     private fun copyExif(from: File, to: File) {
@@ -122,7 +156,7 @@ class Exporter(private val context: Context, private val renderer: GlRenderer) {
             val source = ExifInterface(from.path)
             val target = ExifInterface(to.path)
             for (tag in TAGS) source.getAttribute(tag)?.let { target.setAttribute(tag, it) }
-            target.setAttribute(ExifInterface.TAG_SOFTWARE, "LensPhoto")
+            target.setAttribute(ExifInterface.TAG_SOFTWARE, "Haluvox")
             target.saveAttributes()
         } catch (_: IOException) {
             // Metadados são opcionais; a foto já está salva.
@@ -130,6 +164,9 @@ class Exporter(private val context: Context, private val renderer: GlRenderer) {
     }
 
     companion object {
+        const val ALBUM = "Haluvox"
+        private const val PREFIX = "Haluvox_"
+
         private val TAGS = listOf(
             ExifInterface.TAG_DATETIME, ExifInterface.TAG_DATETIME_ORIGINAL, ExifInterface.TAG_OFFSET_TIME_ORIGINAL,
             ExifInterface.TAG_MAKE, ExifInterface.TAG_MODEL, ExifInterface.TAG_F_NUMBER, ExifInterface.TAG_EXPOSURE_TIME,

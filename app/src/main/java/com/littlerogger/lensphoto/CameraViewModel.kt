@@ -1,0 +1,129 @@
+package com.littlerogger.lensphoto
+
+import android.app.Application
+import android.graphics.Bitmap
+import android.net.Uri
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import com.littlerogger.lensphoto.lut.Stock
+import com.littlerogger.lensphoto.model.Crop
+import com.littlerogger.lensphoto.model.EditState
+import com.littlerogger.lensphoto.model.FrameStyle
+import com.littlerogger.lensphoto.model.Geometry
+import com.littlerogger.lensphoto.model.Look
+import com.littlerogger.lensphoto.model.Scene
+import com.littlerogger.lensphoto.render.MovieWriter
+import com.littlerogger.lensphoto.render.Photos
+import com.littlerogger.lensphoto.render.ThumbLab
+import com.littlerogger.lensphoto.render.shrinkTo
+import com.littlerogger.lensphoto.smart.PhotoStats
+import com.littlerogger.lensphoto.smart.Recommender
+import com.littlerogger.lensphoto.smart.SceneDetector
+import com.littlerogger.lensphoto.smart.Suggestion
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.File
+
+/** Proporção da foto na câmera, sempre lado maior / lado menor. */
+enum class ShotRatio(val label: String, val value: Float) {
+    FOUR_THREE("4:3", 4 / 3f), THREE_TWO("3:2", 3 / 2f), WIDE("16:9", 16 / 9f), SQUARE("1:1", 1f);
+
+    fun crop(photoRatio: Float) = Crop.centered(if (photoRatio < 1) 1 / value else value, photoRatio)
+}
+
+/** Última captura: uma foto (com o negativo guardado em [project]) ou um vídeo. */
+data class Shot(val project: String?, val movie: Uri?, val thumb: Bitmap?)
+
+data class CameraUi(
+    val style: Look = Look(),
+    val ratio: ShotRatio = ShotRatio.FOUR_THREE,
+    /** Moldura e data da receita também entram na foto. */
+    val extras: Boolean = true,
+    val lastShot: Shot? = null,
+    val developing: Int = 0,
+    val suggestions: List<Suggestion> = emptyList(),
+    val scenes: List<Scene> = emptyList(),
+    val analyzing: Boolean = false,
+)
+
+class CameraViewModel(app: Application) : AndroidViewModel(app) {
+    private val core = app as Haluvox
+    private val library = core.library
+    private val detector = SceneDetector()
+    private val recommender by lazy { Recommender(library.catalog) }
+    private val folder = File(app.cacheDir, "shots")
+    val ui = MutableStateFlow(CameraUi(style = library.cameraStyle))
+    val thumbs = ThumbLab(core.renderer, library)
+
+    fun style(style: Look) {
+        ui.update { it.copy(style = style) }
+        library.cameraStyle = style
+    }
+
+    fun change(block: (CameraUi) -> CameraUi) = ui.update(block)
+
+    suspend fun stock(look: Look): Stock = withContext(Dispatchers.IO) { library.stock(look) }
+
+    /** Reconhece a cena à frente e sugere filmes; o primeiro já é aplicado. */
+    fun suggest(frame: Bitmap) {
+        if (ui.value.analyzing) return
+        ui.update { it.copy(analyzing = true) }
+        viewModelScope.launch(Dispatchers.Default) {
+            try {
+                val stats = PhotoStats.of(Photos.pixels(frame.shrinkTo(128)))
+                val found = detector.detect(frame)
+                val suggestions = recommender.suggest(stats, found)
+                ui.update { it.copy(suggestions = suggestions, scenes = (stats.scenes().keys + found.keys).toList()) }
+                suggestions.firstOrNull { library.catalog.byId(it.id) != null }?.let { style(it.look) }
+            } finally {
+                ui.update { it.copy(analyzing = false) }
+            }
+        }
+    }
+
+    fun newFile(extension: String): File = File(folder.apply { mkdirs() }, "shot_${System.currentTimeMillis()}.$extension")
+
+    /** Revela, salva na galeria e guarda o negativo, sem travar a câmera: dá para continuar fotografando. */
+    fun develop(raw: File, taken: CameraUi) = background("Não foi possível revelar a foto") {
+        val style = if (taken.extras) taken.style else taken.style.copy(frame = FrameStyle.NONE, dateStamp = false)
+        val crop = withContext(Dispatchers.IO) { taken.ratio.crop(Photos.ratio(raw)) }
+        val edit = EditState(style, Geometry(crop = crop), style)
+        val project = core.projects.create(raw)
+        raw.delete()
+        val uri = core.exporter.saveToGallery(core.projects.photo(project), edit, core.settings.state.value.export)
+        core.keep(project, edit, draft = false, output = uri)
+        val thumb = core.projects.list.value.find { it.id == project }?.let { core.projects.thumb(it) }
+        ui.update { it.copy(lastShot = Shot(project, null, thumb)) }
+    }
+
+    /** Fecha o arquivo do vídeo e o entrega à galeria. */
+    fun finish(movie: MovieWriter, cover: Bitmap?) = background("O vídeo não pôde ser salvo") {
+        val file = withContext(Dispatchers.IO) { movie.finish() }
+        val uri = core.exporter.saveMovie(file)
+        file.delete()
+        ui.update { it.copy(lastShot = Shot(null, uri, cover)) }
+        core.say("Vídeo salvo em Movies/Haluvox")
+    }
+
+    private fun background(failure: String, block: suspend () -> Unit) {
+        ui.update { it.copy(developing = it.developing + 1) }
+        viewModelScope.launch {
+            try {
+                block()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                core.say(core.explain(e, failure))
+            } finally {
+                ui.update { it.copy(developing = it.developing - 1) }
+            }
+        }
+    }
+
+    fun say(text: String) = core.say(text)
+    fun report(e: Exception, text: String) = core.say(text).also { core.explain(e, text) }
+}

@@ -5,10 +5,13 @@ import android.opengl.EGL14
 import android.opengl.EGLConfig
 import android.opengl.EGLContext
 import android.opengl.EGLDisplay
+import android.opengl.EGLExt
 import android.opengl.EGLSurface
 import android.opengl.GLES30.*
 import android.view.Surface
 import com.littlerogger.lensphoto.lut.Lut
+import com.littlerogger.lensphoto.lut.Stock
+import com.littlerogger.lensphoto.model.BackdropMode
 import com.littlerogger.lensphoto.model.Look
 import com.littlerogger.lensphoto.model.Param
 import java.nio.ByteBuffer
@@ -30,17 +33,27 @@ internal class Target(val texture: Int, val fbo: Int, var width: Int = 0, var he
     }
 }
 
+/** O que muda de um quadro para o outro quando a foto se move. */
+class Tick(val grain: Int = 0, val dust: Int = 0, val driftX: Float = 0f, val driftY: Float = 0f, val leak: Float = 1f) {
+    companion object { val STILL = Tick() }
+}
+
 internal class GlState(val egl: Egl) {
     val bright = Program(Shaders.BRIGHT)
     val blurProgram = Program(Shaders.BLUR)
+    val softProgram = Program(Shaders.SOFT)
+    val copy by lazy { Program(Shaders.COPY) }
     val main = Program(Shaders.MAIN)
     val blurA = target()
     val blurB = target()
     val near = target()
     val far = target()
+    val soft = target()
     val out = target()
     val lutTexture = newTexture(GL_TEXTURE_3D)
+    private val backTexture = newTexture(GL_TEXTURE_3D)
     private var lutKey: Lut? = null
+    private var backKey: Lut? = null
     private var pixels = ByteBuffer.allocateDirect(4)
 
     init {
@@ -54,6 +67,7 @@ internal class GlState(val egl: Egl) {
         glPixelStorei(GL_UNPACK_ALIGNMENT, 1)
         glPixelStorei(GL_PACK_ALIGNMENT, 1)
         uploadLut(Lut.IDENTITY)
+        uploadLut(Lut.IDENTITY, backTexture)
         checkGl("init")
     }
 
@@ -62,15 +76,11 @@ internal class GlState(val egl: Egl) {
         return Target(newTexture(GL_TEXTURE_2D), fbo)
     }
 
-    fun setLut(lut: Lut?) {
-        if (lut != null && lut !== lutKey) uploadLut(lut)
-    }
-
-    private fun uploadLut(lut: Lut) {
-        glBindTexture(GL_TEXTURE_3D, lutTexture)
+    private fun uploadLut(lut: Lut, texture: Int = lutTexture) {
+        glBindTexture(GL_TEXTURE_3D, texture)
         val n = Lut.SIZE
         glTexImage3D(GL_TEXTURE_3D, 0, GL_RGB8, n, n, n, 0, GL_RGB, GL_UNSIGNED_BYTE, lut.buffer())
-        lutKey = lut
+        if (texture == lutTexture) lutKey = lut else backKey = lut
     }
 
     fun pass(program: Program, input: Int, target: Target, w: Int, h: Int) {
@@ -94,15 +104,31 @@ internal class GlState(val egl: Egl) {
     /**
      * Faz os desfoques a partir da versão reduzida da foto e deixa o shader principal pronto para desenhar
      * uma imagem de [w] x [h]. Falta só ligar a foto na textura 0 e chamar o desenho.
+     * [mask] separa a pessoa do fundo; sem ela (0) o tratamento de fundo é ignorado.
      */
-    fun develop(small: Int, sw: Int, sh: Int, w: Int, h: Int, look: Look, lut: Lut?): Program {
-        setLut(lut)
+    fun develop(small: Int, sw: Int, sh: Int, w: Int, h: Int, look: Look, stock: Stock, mask: Int = 0, tick: Tick = Tick.STILL): Program {
+        glActiveTexture(GL_TEXTURE0)
+        stock.lut?.let { if (it !== lutKey) uploadLut(it) }
+        stock.back?.let { if (it !== backKey) uploadLut(it, backTexture) }
         val long = max(sw, sh).toFloat()
         bright.use()
         bright.exposure(look)
         pass(bright, small, blurA, sw, sh)
         blur(blurA, near, sw, sh, long * 0.022f)
         blur(near, far, sw, sh, long * 0.085f)
+
+        val back = look.backdrop
+        val mode = if (mask == 0 || back.mode == BackdropMode.FILM && stock.back == null) 0 else back.mode.ordinal
+        if (mode == BackdropMode.BLUR.ordinal) {
+            softProgram.use()
+            softProgram.setInt("uMask", 5)
+            glActiveTexture(GL_TEXTURE5); glBindTexture(GL_TEXTURE_2D, mask)
+            pass(softProgram, small, blurA, sw, sh)
+            // Duas passadas curtas dão um desfoque redondo, sem as cruzes de uma passada longa.
+            val reach = long * (0.008f + 0.05f * back.amount)
+            blur(blurA, soft, sw, sh, reach)
+            blur(soft, soft, sw, sh, reach * 0.7f)
+        }
 
         val p = main
         p.use()
@@ -121,22 +147,36 @@ internal class GlState(val egl: Egl) {
         p.set("uHalation", look[Param.HALATION])
         p.set("uBloom", look[Param.BLOOM])
         p.set("uVignette", look[Param.VIGNETTE])
-        p.set("uLeak", look[Param.LIGHT_LEAK])
+        p.set("uLeak", look[Param.LIGHT_LEAK] * tick.leak)
         p.set("uAberration", look[Param.ABERRATION])
         p.set("uDust", look[Param.DUST])
-        p.set("uStrength", if (lut == null) 0f else look.strength)
-        p.set("uMono", if (lut?.mono == true) look.strength else 0f)
+        p.set("uExpired", look[Param.EXPIRED])
+        p.set("uBurn", look[Param.BURN])
+        p.set("uPaper", look[Param.PAPER])
+        p.set("uVhs", look[Param.VHS])
+        p.set("uStrength", stock.strength)
+        p.set("uMono", stock.mono)
+        p.setInt("uBackMode", mode)
+        p.set("uBackAmount", back.amount)
         p.setInt("uLeakStyle", look.leakStyle)
         p.setInt("uImage", 0)
         p.setInt("uNear", 1)
         p.setInt("uFar", 2)
         p.setInt("uLut", 3)
+        p.setInt("uLutBack", 4)
+        p.setInt("uMask", 5)
+        p.setInt("uSoft", 6)
         glActiveTexture(GL_TEXTURE1); glBindTexture(GL_TEXTURE_2D, near.texture)
         glActiveTexture(GL_TEXTURE2); glBindTexture(GL_TEXTURE_2D, far.texture)
         glActiveTexture(GL_TEXTURE3); glBindTexture(GL_TEXTURE_3D, lutTexture)
+        glActiveTexture(GL_TEXTURE4); glBindTexture(GL_TEXTURE_3D, backTexture)
+        glActiveTexture(GL_TEXTURE5); glBindTexture(GL_TEXTURE_2D, mask)
+        glActiveTexture(GL_TEXTURE6); glBindTexture(GL_TEXTURE_2D, soft.texture)
         glActiveTexture(GL_TEXTURE0)
         p.set("uFlipY", 0f)
-        p.setInt("uGrainSeed", 0)
+        p.setInt("uGrainSeed", tick.grain)
+        p.setInt("uDustSeed", tick.dust)
+        p.set("uDrift", tick.driftX, tick.driftY)
         p.set("uSource", 0f, 0f, 1f, 1f)
         p.set("uTile", 0f, 0f, 1f, 1f)
         return p
@@ -215,7 +255,9 @@ internal class Egl(window: Boolean = false) {
             EGL14.EGL_SURFACE_TYPE, EGL14.EGL_PBUFFER_BIT or if (window) EGL14.EGL_WINDOW_BIT else 0,
             EGL14.EGL_RED_SIZE, 8, EGL14.EGL_GREEN_SIZE, 8, EGL14.EGL_BLUE_SIZE, 8, EGL14.EGL_NONE,
         )
-        EGL14.eglChooseConfig(display, attributes, 0, configs, 0, 1, IntArray(1), 0)
+        // Com janela, prefere uma configuração que também sirva para o codificador de vídeo.
+        if (window) EGL14.eglChooseConfig(display, attributes.dropLast(1).toIntArray() + intArrayOf(EGLExt.EGL_RECORDABLE_ANDROID, 1, EGL14.EGL_NONE), 0, configs, 0, 1, IntArray(1), 0)
+        if (configs[0] == null) EGL14.eglChooseConfig(display, attributes, 0, configs, 0, 1, IntArray(1), 0)
         config = configs[0] ?: throw GlRenderer.GlException("OpenGL ES 3.0 indisponível")
         context = EGL14.eglCreateContext(
             display, config, EGL14.EGL_NO_CONTEXT, intArrayOf(EGL14.EGL_CONTEXT_CLIENT_VERSION, 3, EGL14.EGL_NONE), 0,
@@ -241,6 +283,9 @@ internal class Egl(window: Boolean = false) {
     }
 
     fun swap(window: EGLSurface): Boolean = EGL14.eglSwapBuffers(display, window)
+
+    /** Marca o instante do quadro no vídeo, em nanossegundos. */
+    fun stamp(window: EGLSurface, nanos: Long) = EGLExt.eglPresentationTimeANDROID(display, window, nanos)
 
     fun destroy(window: EGLSurface) {
         makeCurrent()
