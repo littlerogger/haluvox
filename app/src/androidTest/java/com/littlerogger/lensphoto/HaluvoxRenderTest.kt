@@ -180,6 +180,16 @@ class HaluvoxRenderTest {
         assertNull(again.list.value.find { it.id == id })
     }
 
+    /** Foto compartilhada com o app fechado: a limpeza da abertura roda ao mesmo tempo e não pode levá-la. */
+    @Test fun limpezaNaoApagaFotoQueAcabouDeChegar() = runBlocking {
+        val projects = Projects(context)
+        val id = projects.create(jpeg(gradient(60, 40)))
+        projects.discardUnused(null)
+        assertTrue(projects.photo(id).exists())
+        Projects(context).discardUnused(null)
+        assertTrue("na próxima abertura a sobra sai", !projects.photo(id).exists())
+    }
+
     @Test fun molduraTemOTamanhoCalculado() {
         val photo = gradient(400, 300)
         for (f in FrameStyle.entries) {

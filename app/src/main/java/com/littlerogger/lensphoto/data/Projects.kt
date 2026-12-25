@@ -17,6 +17,7 @@ import org.json.JSONException
 import org.json.JSONObject
 import java.io.File
 import java.io.IOException
+import java.util.concurrent.ConcurrentHashMap
 
 /** Um negativo guardado: a foto original e a edição, para poder mudar tudo depois. */
 data class Project(
@@ -37,11 +38,16 @@ class Projects(private val context: Context) {
     val list: StateFlow<List<Project>> = current
     private val thumbs = LruCache<String, Bitmap>(60)
 
+    /** Criados desde que o app abriu: a limpeza não mexe neles, mesmo ainda sem edição. */
+    private val made = ConcurrentHashMap.newKeySet<String>()
+
     private fun folder(id: String) = File(dir, id)
     fun photo(id: String) = File(folder(id), "original")
 
     suspend fun load() = withContext(Dispatchers.IO) {
-        current.value = dir.listFiles().orEmpty().mapNotNull { read(it.name) }.sortedByDescending { it.updated }
+        val stored = dir.listFiles().orEmpty().mapNotNull { read(it.name) }
+        // Uma foto recebida de outro app pode ser salva antes de a leitura terminar.
+        current.update { now -> (now + stored.filter { s -> now.none { it.id == s.id } }).sortedByDescending { it.updated } }
     }
 
     private fun meta(id: String): JSONObject? = try {
@@ -72,6 +78,7 @@ class Projects(private val context: Context) {
 
     private fun create(write: (File) -> Unit): String {
         val id = System.currentTimeMillis().let { now -> generateSequence(now) { it + 1 }.first { !folder(it.toString()).exists() } }.toString()
+        made += id
         folder(id).mkdirs()
         try {
             write(photo(id))
@@ -120,9 +127,9 @@ class Projects(private val context: Context) {
         current.update { all -> all.filter { it.id !in ids } }
     }
 
-    /** Sobras de fotos abertas e fechadas sem edição. */
+    /** Sobras de fotos abertas e fechadas sem edição em outros usos do app. */
     suspend fun discardUnused(keep: String?) = withContext(Dispatchers.IO) {
-        dir.listFiles()?.filter { it.name != keep && !File(it, "edit.json").exists() }?.forEach { it.deleteRecursively() }
+        dir.listFiles()?.filter { it.name != keep && it.name !in made && !File(it, "edit.json").exists() }?.forEach { it.deleteRecursively() }
     }
 
     suspend fun bytes(): Long = withContext(Dispatchers.IO) { dir.walk().filter { it.isFile }.sumOf { it.length() } }
