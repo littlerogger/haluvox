@@ -1,0 +1,15 @@
+Os arquivos em luts/ e films.json são adaptações de coleções HaldCLUT publicadas sob
+Creative Commons Atribuição-CompartilhaIgual 4.0 Internacional (CC BY-SA 4.0)
+https://creativecommons.org/licenses/by-sa/4.0/
+
+Fontes e autores
+- RawTherapee Film Simulation Collection (2015-09-20): Pat David, Pavlov Dmitry, Michael Ezra
+  https://rawpedia.rawtherapee.com/Film_Simulation
+- cyangraphics/clut: PictureFX (Marc Roovers), Print films (Juan Melara) e a pasta "various"
+  https://github.com/cyangraphics/clut
+
+Mudanças: reamostrados para cubos de 33x33x33, 8 bits, e gravados como WebP sem perdas (tools/build_luts.py).
+As adaptações continuam sob a mesma licença CC BY-SA 4.0.
+
+Os nomes de marcas servem apenas para indicar o filme que cada LUT procura aproximar. Nem os autores nem este
+projeto têm vínculo com as empresas donas das marcas, nem são endossados por elas.

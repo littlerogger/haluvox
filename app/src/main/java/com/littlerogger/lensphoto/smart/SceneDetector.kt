@@ -4,6 +4,7 @@ import android.graphics.Bitmap
 import com.google.android.gms.tasks.Task
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.face.FaceDetection
+import com.google.mlkit.vision.face.FaceDetectorOptions
 import com.google.mlkit.vision.label.ImageLabeling
 import com.google.mlkit.vision.label.defaults.ImageLabelerOptions
 import com.littlerogger.lensphoto.model.Scene
@@ -15,18 +16,20 @@ import kotlin.coroutines.resumeWithException
 /** Detecção de cena com os modelos do ML Kit embutidos no APK: roda no aparelho, sem internet. */
 class SceneDetector {
     private val labeler by lazy {
-        ImageLabeling.getClient(ImageLabelerOptions.Builder().setConfidenceThreshold(0.55f).build())
+        ImageLabeling.getClient(ImageLabelerOptions.Builder().setConfidenceThreshold(0.35f).build())
     }
-    private val faces by lazy { FaceDetection.getClient() }
+
+    // O modo rápido deixa passar rostos frontais evidentes; como roda uma vez por foto, vale o modo preciso.
+    private val faces by lazy {
+        FaceDetection.getClient(FaceDetectorOptions.Builder().setPerformanceMode(FaceDetectorOptions.PERFORMANCE_MODE_ACCURATE).build())
+    }
 
     /** Se um dos modelos falhar, o resto do app segue só com a análise de cor. */
     suspend fun detect(bitmap: Bitmap): Map<Scene, Float> {
         val image = InputImage.fromBitmap(bitmap, 0)
         val result = HashMap<Scene, Float>()
         attempt {
-            for (label in labeler.process(image).await()) {
-                LABELS[label.text]?.let { result.merge(it, label.confidence, ::maxOf) }
-            }
+            result += scenesFrom(labeler.process(image).await().associate { it.text to it.confidence })
         }
         attempt {
             val area = faces.process(image).await().maxOfOrNull { it.boundingBox.width() * it.boundingBox.height() } ?: 0
@@ -51,21 +54,49 @@ class SceneDetector {
         addOnFailureListener { cont.resumeWithException(it) }
     }
 
-    private companion object {
-        val LABELS: Map<String, Scene> = buildMap {
-            fun map(scene: Scene, vararg names: String) = names.forEach { put(it, scene) }
-            map(Scene.PORTRAIT, "Person", "Selfie", "Smile", "Beard", "Eyelash", "Bride", "Baby", "Skin", "Moustache", "Hair", "Tuxedo", "Gown", "Bangs")
-            map(Scene.SUNSET, "Sunset")
-            map(Scene.BEACH, "Beach", "Surfboard", "Swimwear", "Lifeguard", "Pier", "Surfing", "Lagoon", "Swimming pool", "Pool", "Boat")
-            map(Scene.NATURE, "Mountain", "Forest", "Waterfall", "Lake", "Jungle", "River", "Cliff", "Rainbow", "Canyon", "Plant", "Prairie", "Desert", "Sky", "Farm")
-            map(Scene.FLOWERS, "Flower", "Petal", "Garden", "Flora", "Bouquet")
-            map(Scene.SNOW, "Snow", "Glacier", "Skiing", "Snowboarding", "Ice", "Iceberg", "Winter")
-            map(Scene.CITY, "Skyscraper", "Road", "Building", "Bridge", "Tower", "Car", "Bus", "Skyline", "Street", "Vehicle", "Train", "Castle", "Bicycle", "Motorcycle")
-            map(Scene.NIGHT, "Fireworks", "Nightclub", "Aurora", "Moon", "Neon", "Star", "Space")
-            map(Scene.PARTY, "Concert", "Party", "Event", "Musical instrument", "Christmas", "Carnival", "Stage")
-            map(Scene.FOOD, "Food", "Cuisine", "Fast food", "Cake", "Fruit", "Vegetable", "Pizza", "Coffee", "Cup", "Meal", "Bread", "Sushi", "Dessert", "Lunch", "Tableware", "Juice")
-            map(Scene.PET, "Dog", "Cat", "Pet", "Cat food", "Bird", "Horse", "Herd")
-            map(Scene.INDOOR, "Room", "Couch", "Bed", "Desk", "Chair", "Curtain", "Bathroom", "Kitchen", "Living room", "Museum", "Interior")
+    internal companion object {
+        /**
+         * Soma as evidências: "Tableware" sozinho não prova que é comida, mas junto com "Cup" e "Cuisine" prova.
+         * Ficam só as cenas com evidência suficiente e que não sejam muito mais fracas que a principal.
+         */
+        fun scenesFrom(labels: Map<String, Float>): Map<Scene, Float> {
+            val score = HashMap<Scene, Float>()
+            for ((text, confidence) in labels) {
+                STRONG[text]?.let { score.merge(it, confidence, Float::plus) }
+                WEAK[text]?.let { score.merge(it, confidence * 0.45f, Float::plus) }
+            }
+            val top = score.values.maxOrNull() ?: return emptyMap()
+            return score.filterValues { it >= 0.6f && it >= top * 0.45f }.mapValues { minOf(it.value, 1.2f) }
         }
+
+        private fun table(vararg rows: Pair<Scene, String>): Map<String, Scene> =
+            rows.flatMap { (scene, names) -> names.split(", ").map { it to scene } }.toMap()
+
+        private val STRONG = table(
+            Scene.PORTRAIT to "Person, Selfie, Smile, Beard, Bride, Baby, Moustache, Bangs",
+            Scene.SUNSET to "Sunset",
+            Scene.BEACH to "Beach, Surfboard, Swimwear, Surfing, Lagoon, Swimming pool, Pool",
+            Scene.NATURE to "Mountain, Forest, Waterfall, Lake, Jungle, River, Cliff, Rainbow, Canyon, Prairie, Desert, Farm",
+            Scene.FLOWERS to "Flower, Petal, Bouquet",
+            Scene.SNOW to "Snow, Glacier, Skiing, Snowboarding, Iceberg",
+            Scene.CITY to "Skyscraper, Skyline, Street, Building, Bridge, Tower, Bus, Castle",
+            Scene.NIGHT to "Fireworks, Nightclub, Aurora, Moon, Neon",
+            Scene.PARTY to "Concert, Party, Carnival, Christmas, Stage",
+            Scene.FOOD to "Food, Cuisine, Fast food, Cake, Pizza, Coffee, Meal, Bread, Sushi, Dessert, Lunch",
+            Scene.PET to "Dog, Cat, Pet, Bird, Horse",
+            Scene.INDOOR to "Room, Living room, Kitchen, Bathroom, Bed, Couch",
+        )
+        private val WEAK = table(
+            Scene.PORTRAIT to "Skin, Hair, Eyelash, Gown, Tuxedo, Jacket, Jersey, Hat, Sunglasses, Dress, Fun",
+            Scene.BEACH to "Boat, Pier, Lifeguard, Sand",
+            Scene.NATURE to "Plant, Sky, Flora",
+            Scene.FLOWERS to "Garden, Flora",
+            Scene.SNOW to "Ice, Winter",
+            Scene.CITY to "Road, Car, Vehicle, Train, Bicycle, Motorcycle",
+            Scene.PARTY to "Event, Musical instrument, Balloon",
+            Scene.FOOD to "Tableware, Cup, Fruit, Vegetable, Juice, Wine, Cutlery, Saucer",
+            Scene.PET to "Fur, Herd",
+            Scene.INDOOR to "Desk, Chair, Curtain, Shelf, Museum",
+        )
     }
 }

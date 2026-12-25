@@ -16,6 +16,7 @@ import com.littlerogger.lensphoto.model.Scene
 import com.littlerogger.lensphoto.render.tiles
 import com.littlerogger.lensphoto.smart.PhotoStats
 import com.littlerogger.lensphoto.smart.Recommender
+import com.littlerogger.lensphoto.smart.SceneDetector
 import com.littlerogger.lensphoto.smart.Wish
 import com.littlerogger.lensphoto.ui.dragCrop
 import org.junit.Assert.assertArrayEquals
@@ -167,6 +168,16 @@ class CoreTest {
         val named = recommender.suggest(grayPhoto, emptyMap(), Recommender.understand("velvia"))
         assertTrue(named.take(2).map { it.title }.toString(), named.take(2).all { "Velvia" in it.title })
         assertTrue(recommender.suggest(grayPhoto, emptyMap(), Recommender.understand("tri-x")).first().title.contains("TRI-X"))
+    }
+
+    /** Rótulos reais devolvidos pelo modelo para fotos de teste. */
+    @Test fun `cena sai da soma das evidencias`() {
+        val astronaut = mapOf("Tableware" to .66f, "Jacket" to .65f, "Flag" to .63f, "Helmet" to .58f, "Wine" to .54f, "Jersey" to .54f, "Smile" to .46f, "Hat" to .35f)
+        assertEquals(Scene.PORTRAIT, SceneDetector.scenesFrom(astronaut).maxBy { it.value }.key)
+        assertTrue(Scene.FOOD !in SceneDetector.scenesFrom(astronaut))
+        assertEquals(setOf(Scene.PET), SceneDetector.scenesFrom(mapOf("Cat" to 1f, "Pet" to .97f, "Eyelash" to .7f, "Fur" to .72f, "Dog" to .34f)).keys)
+        assertEquals(setOf(Scene.FOOD), SceneDetector.scenesFrom(mapOf("Cup" to .97f, "Coffee" to .96f, "Tableware" to .95f, "Food" to .89f, "Cuisine" to .82f, "Flower" to .65f, "Plant" to .48f)).keys)
+        assertTrue(SceneDetector.scenesFrom(mapOf("Tableware" to .7f)).isEmpty())
     }
 
     @Test fun `analise de cor`() {

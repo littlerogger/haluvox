@@ -74,7 +74,7 @@ object Frames {
         }
     }
 
-    private fun cinemaBar(w: Float, h: Float) = if (w >= h) min((h - w / 2.39f) / 2, h * 0.16f).coerceAtLeast(0f) else h * 0.1f
+    private fun cinemaBar(w: Float, h: Float) = if (w > h * 1.25f) min((h - w / 2.39f) / 2, h * 0.14f).coerceAtLeast(0f) else h * 0.07f
 
     private fun fill(color: Int) = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = color }
 

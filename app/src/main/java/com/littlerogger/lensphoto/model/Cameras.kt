@@ -80,7 +80,7 @@ object Cameras {
         ),
         camera(
             "instant_expired", "Instantânea vencida", "Química vencida, manchas e luz vazando", "polaroid_time_zero_expired",
-            look(null, FADE to .3f, LIGHT_LEAK to .5f, DUST to .5f, VIGNETTE to .35f, GRAIN to .25f, leakStyle = 1, frame = FrameStyle.INSTANT),
+            look(null, FADE to .3f, LIGHT_LEAK to .5f, DUST to .5f, VIGNETTE to .35f, GRAIN to .25f, leakStyle = 1, frame = FrameStyle.INSTANT, strength = .75f),
             setOf(Mood.AGED, Mood.NOSTALGIC),
         ),
         camera(
@@ -89,8 +89,8 @@ object Cameras {
             setOf(Mood.VIBRANT, Mood.NOSTALGIC), setOf(Scene.CITY, Scene.PARTY),
         ),
         camera(
-            "redscale", "Redscale", "Filme exposto ao contrário, tudo em brasa", "lomography_redscale_100",
-            look(null, VIGNETTE to .4f, GRAIN to .35f, HALATION to .3f),
+            "redscale", "Redscale", "Filme exposto ao contrário, tudo em brasa", "criativos_edgy_ember",
+            look(null, TEMPERATURE to .25f, VIGNETTE to .4f, GRAIN to .35f, HALATION to .3f, strength = .85f),
             setOf(Mood.WARM, Mood.DRAMATIC), setOf(Scene.SUNSET),
         ),
         camera(
@@ -164,8 +164,8 @@ object Cameras {
             setOf(Mood.MONO, Mood.NOSTALGIC), setOf(Scene.PORTRAIT, Scene.CITY),
         ),
         camera(
-            "anno_1900", "Daguerreótipo", "Sépia do começo da fotografia", "picturefx_anno_1870_color",
-            look(null, SATURATION to -.7f, SHARPNESS to -.4f, VIGNETTE to .9f, DUST to .8f, FADE to .35f, GRAIN to .3f, GRAIN_SIZE to .7f, TEMPERATURE to .3f),
+            "anno_1900", "Daguerreótipo", "Sépia do começo da fotografia", "picturefx_sepia_color",
+            look(null, SATURATION to -1f, SHARPNESS to -.4f, VIGNETTE to .9f, DUST to .8f, FADE to .35f, GRAIN to .3f, GRAIN_SIZE to .7f, strength = .5f),
             setOf(Mood.AGED), setOf(Scene.PORTRAIT),
         ),
         camera(

@@ -91,6 +91,26 @@ class RenderTest {
         assertEquals("câmeras com resultado repetido", results.size, results.toSet().size)
     }
 
+    /** Cada controle precisa mudar a imagem de forma perceptível (pega efeitos que somem em alguma GPU). */
+    @Test fun todoControleTemEfeito() = runBlocking {
+        val renderer = GlRenderer()
+        val photo = Bitmap.createBitmap(
+            IntArray(480 * 360) { i -> val x = i % 480; val y = i / 480; if ((x - 240) * (x - 240) + (y - 180) * (y - 180) < 900) Color.WHITE else (x / 8 % 2 * 50).let { Color.rgb(40 + x / 4 + it, 60 + y / 4 + it, 90 + it) } },
+            480, 360, Bitmap.Config.ARGB_8888,
+        )
+        val source = Source(photo)
+        val base = Photos.pixels(renderer.render(source, Look(), null))
+        fun changed(pixels: IntArray, other: IntArray) = pixels.indices.count { difference(pixels[it], other[it]) > 8 } / pixels.size.toFloat()
+        for (p in Param.entries.filter { it != Param.GRAIN_SIZE }) {
+            val share = changed(Photos.pixels(renderer.render(source, Look().with(p, 0.8f), null)), base)
+            assertTrue("$p mudou só ${share * 100}% dos pixels", share > if (p == Param.DUST) 0.001f else 0.01f)
+        }
+        for (style in 0 until Look.LEAK_STYLES) {
+            val leak = renderer.render(source, Look(leakStyle = style).with(Param.LIGHT_LEAK, 0.8f), null)
+            assertTrue("vazamento $style", changed(Photos.pixels(leak), base) > 0.05f)
+        }
+    }
+
     @Test fun geometriaGiraERecorta() {
         val photo = Bitmap.createBitmap(4, 2, Bitmap.Config.ARGB_8888).apply { eraseColor(Color.BLACK); setPixel(0, 0, Color.RED) }
         val turned = Photos.transform(photo, Geometry(quarterTurns = 1))

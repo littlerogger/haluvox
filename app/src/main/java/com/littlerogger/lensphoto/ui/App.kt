@@ -20,13 +20,14 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.littlerogger.lensphoto.EditorViewModel
+import kotlinx.coroutines.flow.mapNotNull
 
 @Composable
 fun App(model: EditorViewModel) {
     val ui by model.ui.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
-    LaunchedEffect(ui.message) {
-        ui.message?.let {
+    LaunchedEffect(Unit) {
+        model.ui.mapNotNull { it.message }.collect {
             model.message(null)
             snackbar.showSnackbar(it)
         }
