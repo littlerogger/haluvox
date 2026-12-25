@@ -5,35 +5,55 @@ import android.graphics.Bitmap
 import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.littlerogger.lensphoto.data.Exporter
 import com.littlerogger.lensphoto.data.LibraryState
+import com.littlerogger.lensphoto.model.Chance
 import com.littlerogger.lensphoto.model.EditState
 import com.littlerogger.lensphoto.model.FilmCatalog
 import com.littlerogger.lensphoto.model.Look
+import com.littlerogger.lensphoto.model.Param
 import com.littlerogger.lensphoto.render.CollageLayout
 import com.littlerogger.lensphoto.render.Collages
 import com.littlerogger.lensphoto.render.Photos
 import com.littlerogger.lensphoto.render.Source
 import com.littlerogger.lensphoto.render.ThumbLab
+import com.littlerogger.lensphoto.render.Tick
 import com.littlerogger.lensphoto.render.shrinkTo
 import com.littlerogger.lensphoto.smart.PhotoStats
+import java.time.LocalDate
+import kotlin.math.ceil
+import kotlin.math.sqrt
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import kotlin.math.ceil
-import kotlin.math.sqrt
+
+/** Correção de uma foto só, por cima do visual comum: luz (Exposição) e cor (Temperatura). */
+data class Tweak(val light: Float = 0f, val color: Float = 0f)
+
+/** Foto pronta que as outras acompanham. [key] é a dela no lote; null se veio de um negativo já guardado. */
+class Master(val key: String?, val look: Look, val style: Look, val stats: PhotoStats, val thumb: Bitmap?)
 
 data class BatchUi(
     val keys: List<String> = emptyList(),
     val pictures: Map<String, Bitmap> = emptyMap(),
     val style: Look = Look(),
-    /** Corrige a luz de cada foto antes do filme. */
+    val master: Master? = null,
+    /** O visual vem da foto-guia, e não de [style]. */
+    val guided: Boolean = false,
+    /** Corrige a luz de cada foto antes do filme; com guia, aproxima da luz dela. */
     val balance: Boolean = true,
+    val tweaks: Map<String, Tweak> = emptyMap(),
     val done: Int = 0,
     val running: Boolean = false,
     val finished: Boolean = false,
@@ -46,7 +66,11 @@ data class CollageUi(
 
 /** Várias fotos de uma vez: revelar todas com o mesmo filme ou montar uma colagem. */
 class BatchViewModel(app: Application) : AndroidViewModel(app) {
-    private class Item(val key: String, val source: Source, val stats: PhotoStats)
+    private class Item(val key: String, val source: Source, val stats: PhotoStats, val date: LocalDate) {
+        val chance = Chance.random()
+        /** Último visual aplicado: evita refazer o que não mudou. */
+        var shown: Look? = null
+    }
 
     private val core = app as Haluvox
     private val renderer = core.renderer
@@ -58,47 +82,113 @@ class BatchViewModel(app: Application) : AndroidViewModel(app) {
     private var items: List<Item> = emptyList()
     private var work: Job? = null
     private var saving: Job? = null
+    private var started: String? = null
 
     // region Lote
 
-    fun startBatch(keys: List<String>) {
-        if (batch.value.keys == keys && batch.value.pictures.isNotEmpty()) return
+    /** [guide] é um negativo já editado que as fotos devem acompanhar. */
+    fun startBatch(keys: List<String>, guide: String? = null) {
+        if (batch.value.keys == keys && batch.value.pictures.isNotEmpty() && guide == started) return
+        started = guide
         batch.value = BatchUi(keys)
         work?.cancel()
         work = viewModelScope.launch(Dispatchers.Default) {
+            guide?.let { load(it) }
             load(keys)
-            renderBatch()
+            batch.map { listOf(it.style, it.master, it.guided, it.balance, it.tweaks) }.distinctUntilChanged().collectLatest { renderBatch() }
         }
+    }
+
+    private suspend fun load(guide: String) {
+        val edit = core.projects.edit(guide)
+        val stats = withContext(Dispatchers.IO) { PhotoStats.of(Photos.pixels(Photos.decode(core.projects.photo(guide), 128))) }
+        val thumb = core.projects.list.value.find { it.id == guide }?.let { core.projects.thumb(it) }
+        batch.update { it.copy(master = Master(null, edit.look, edit.style, stats, thumb), guided = true) }
     }
 
     private suspend fun load(keys: List<String>) {
         items.forEach { renderer.release(it.source) }
         items = emptyList()
         for (key in keys) {
-            val picture = core.gallery.picture(Uri.parse(key), 520) ?: continue
-            items = items + Item(key, Source(picture), PhotoStats.of(Photos.pixels(picture.shrinkTo(128))))
+            val uri = Uri.parse(key)
+            val picture = core.gallery.picture(uri, 520) ?: continue
+            val date = withContext(Dispatchers.IO) { Exporter.photoDate(core, uri) }
+            items = items + Item(key, Source(picture), PhotoStats.of(Photos.pixels(picture.shrinkTo(128))), date)
             batch.update { it.copy(pictures = it.pictures + (key to picture)) }
             if (items.size == 1) thumbs.show(picture)
         }
     }
 
-    fun styleBatch(style: Look = batch.value.style, balance: Boolean = batch.value.balance) {
-        if (batch.value.running) return
-        batch.update { it.copy(style = style, balance = balance, finished = false) }
-        val loading = work
-        work = viewModelScope.launch(Dispatchers.Default) { loading?.join(); renderBatch() }
+    private fun change(block: (BatchUi) -> BatchUi) { if (!batch.value.running) batch.update { block(it).copy(finished = false) } }
+
+    fun style(style: Look) = change { it.copy(style = style, guided = false) }
+    fun balance(on: Boolean) = change { it.copy(balance = on) }
+    fun follow() = change { it.copy(guided = it.master != null) }
+    fun tweak(key: String, tweak: Tweak) = change { it.copy(tweaks = if (tweak == Tweak()) it.tweaks - key else it.tweaks + (key to tweak)) }
+
+    /** A foto [key], como está agora, vira a guia. As que já foram corrigidas à mão ficam como estão. */
+    fun lead(key: String) {
+        val item = items.find { it.key == key } ?: return
+        change { now ->
+            val master = Master(key, look(item, now), if (now.guided) now.master!!.style else core.library.recipeOf(now.style), item.stats, now.pictures[key])
+            val next = now.copy(master = master, guided = true, tweaks = emptyMap())
+            next.copy(tweaks = now.tweaks.keys.filter { it != key }.mapNotNull { k -> items.find { it.key == k } }.associate { other ->
+                val before = look(other, now)
+                val after = look(other, next)
+                other.key to Tweak(before[Param.EXPOSURE] - after[Param.EXPOSURE], before[Param.TEMPERATURE] - after[Param.TEMPERATURE])
+            })
+        }
     }
 
     private suspend fun renderBatch() {
         for (item in items) {
-            val state = batch.value
-            val look = look(item.stats, state)
-            val rendered = core.darkroom.finish(renderer.render(item.source, look, core.library.stock(look)), look, emptyList(), java.time.LocalDate.now())
+            val look = look(item, batch.value)
+            if (look == item.shown) continue
+            val rendered = develop(item.source, look, item)
+            item.shown = look
             batch.update { it.copy(pictures = it.pictures + (item.key to rendered)) }
         }
     }
 
-    private fun look(stats: PhotoStats, state: BatchUi) = if (state.balance) stats.autoAdjust(Look()).restyled(Look(), state.style) else state.style
+    private suspend fun develop(source: Source, look: Look, item: Item) =
+        core.darkroom.finish(renderer.render(source, look, core.library.stock(look), Tick(item.chance)), look, emptyList(), item.date, item.chance)
+
+    private fun look(item: Item, state: BatchUi): Look {
+        val master = state.master
+        val base = when {
+            state.guided && master != null -> if (!state.balance || item.key == master.key) master.look else item.stats.matching(master.stats, master.look)
+            state.balance -> item.stats.autoAdjust(Look()).restyled(Look(), state.style)
+            else -> state.style
+        }
+        val t = state.tweaks[item.key] ?: return base
+        fun Look.plus(p: Param, v: Float) = with(p, (Math.round((this[p] + v) * 1000) / 1000f).coerceIn(p.min, 1f))
+        return base.plus(Param.EXPOSURE, t.light).plus(Param.TEMPERATURE, t.color)
+    }
+
+    /** Foto aberta sozinha para corrigir, em tamanho de tela. */
+    private val open = MutableStateFlow<String?>(null)
+    val print = MutableStateFlow<Pair<String, Bitmap>?>(null)
+    private var printing: Job? = null
+
+    fun view(key: String?) {
+        open.value = key
+        if (printing?.isActive == true) return
+        printing = viewModelScope.launch(Dispatchers.Default) {
+            var held: Pair<String, Source>? = null
+            var shown: Look? = null
+            // Sem cancelar no meio: enquanto a régua anda, cada foto que fica pronta aparece.
+            combine(open, batch) { k, state -> k to state }.conflate().collect { (k, state) ->
+                if (held != null && held?.first != k) { held?.let { renderer.release(it.second) }; held = null; shown = null }
+                val item = items.find { it.key == k }
+                if (k == null || item == null) return@collect
+                val source = held?.second ?: Source(core.gallery.picture(Uri.parse(k), PRINT) ?: return@collect).also { held = k to it }
+                val look = look(item, state)
+                if (look == shown) return@collect
+                print.value = k to develop(source, look, item)
+                shown = look
+            }
+        }
+    }
 
     fun saveBatch() {
         if (batch.value.running) return
@@ -110,7 +200,8 @@ class BatchViewModel(app: Application) : AndroidViewModel(app) {
                 for (item in items) {
                     try {
                         val id = core.projects.create(Uri.parse(item.key))
-                        val edit = EditState(look(item.stats, state), style = state.style)
+                        val style = if (state.guided && state.master != null) state.master.style else core.library.recipeOf(state.style)
+                        val edit = EditState(look(item, state), style = style, chance = item.chance)
                         val uri = core.exporter.saveToGallery(core.projects.photo(id), edit, core.settings.state.value.export)
                         core.keep(id, edit, draft = false, output = uri)
                     } catch (e: CancellationException) {
@@ -123,7 +214,7 @@ class BatchViewModel(app: Application) : AndroidViewModel(app) {
                 }
                 batch.update { it.copy(finished = true) }
                 val good = items.size - failed
-                core.say(if (failed == 0) "$good fotos salvas na galeria" else "$good salvas, $failed não abriram")
+                core.say(if (failed > 0) "$good salvas, $failed não abriram" else if (good == 1) "1 foto salva na galeria" else "$good fotos salvas na galeria")
             } finally {
                 batch.update { it.copy(running = false) }
             }
@@ -136,6 +227,9 @@ class BatchViewModel(app: Application) : AndroidViewModel(app) {
     fun leave() {
         work?.cancel()
         saving?.cancel()
+        printing?.cancel()
+        open.value = null
+        print.value = null
         batch.value = BatchUi()
         collage.value = CollageUi()
     }
@@ -173,7 +267,7 @@ class BatchViewModel(app: Application) : AndroidViewModel(app) {
             val photo = core.gallery.picture(Uri.parse(key), each) ?: return@mapNotNull null
             if (state.style == Look()) return@mapNotNull photo
             val source = Source(photo)
-            try { renderer.render(source, state.style, core.library.stock(state.style)) } finally { renderer.release(source) }
+            try { renderer.render(source, state.style, core.library.stock(state.style), Tick(Chance(1 + key.hashCode().mod(8999)))) } finally { renderer.release(source) }
         }
         return Collages.render(state.layout, photos, side)
     }
@@ -202,4 +296,9 @@ class BatchViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     // endregion
+
+    private companion object {
+        /** Lado maior da foto aberta sozinha. */
+        const val PRINT = 1400
+    }
 }

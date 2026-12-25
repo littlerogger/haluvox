@@ -47,6 +47,18 @@ data class PhotoStats(
             .with(Param.VIBRANCE, round(((0.35f - saturation) * 0.8f).coerceIn(0f, 0.25f)))
     }
 
+    /**
+     * Aproxima esta foto da luz e da cor da foto-guia [other], somando a correção ao visual dela [look]. A diferença
+     * é tirada só em parte: uma cena mais escura continua um pouco mais escura.
+     */
+    fun matching(other: PhotoStats, look: Look): Look {
+        val stops = log2(linear(other.brightness.coerceIn(0.05f, 0.95f)) / linear(brightness.coerceIn(0.05f, 0.95f)))
+        return look
+            .with(Param.EXPOSURE, (look[Param.EXPOSURE] + round((stops * 0.6f / 2).coerceIn(-0.4f, 0.4f))).coerceIn(-1f, 1f))
+            .with(Param.TEMPERATURE, (look[Param.TEMPERATURE] + round(((other.castWarmth - castWarmth) * 1.3f).coerceIn(-0.3f, 0.3f))).coerceIn(-1f, 1f))
+            .with(Param.TINT, (look[Param.TINT] + round(((other.castTint - castTint) * 1.3f).coerceIn(-0.2f, 0.2f))).coerceIn(-1f, 1f))
+    }
+
     private fun round(v: Float) = if (abs(v) < 0.02f) 0f else Math.round(v * 100) / 100f
     private fun linear(v: Float) = Math.pow(v.toDouble(), 2.2).toFloat()
 

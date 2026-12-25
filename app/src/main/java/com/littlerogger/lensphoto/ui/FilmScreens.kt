@@ -171,11 +171,11 @@ private fun TraitLine(t: Trait) {
 
 /** Quatro ou nove filmes na mesma foto; tocar em um escolhe. */
 @Composable
-fun CompareScreen(model: EditorViewModel, ui: EditorUi, onClose: () -> Unit) {
+fun CompareScreen(model: EditorViewModel, ui: EditorUi, start: String, onClose: () -> Unit) {
     val c = Tokens.colors
     val haptics = rememberHaptics()
     var many by rememberSaveable { mutableStateOf(false) }
-    var group by rememberSaveable { mutableStateOf(if (ui.suggestions.isEmpty()) Groups.CAMERAS else Groups.FOR_YOU) }
+    var group by rememberSaveable { mutableStateOf(if (optionsOf(start, model.catalog, ui.library, ui.suggestions).isEmpty()) Groups.CAMERAS else start) }
     var page by rememberSaveable { mutableIntStateOf(0) }
     val count = if (many) 9 else 4
     val options = remember(group, ui.library, ui.suggestions) { optionsOf(group, model.catalog, ui.library, ui.suggestions) }
@@ -216,7 +216,7 @@ fun CompareScreen(model: EditorViewModel, ui: EditorUi, onClose: () -> Unit) {
 @Composable
 private fun rememberCompare(model: EditorViewModel, ui: EditorUi, o: StyleOption): Bitmap? {
     val look = remember(o.id, ui.edit) {
-        if (o.film != null) ui.edit.look.copy(lut = o.look.lut, strength = o.look.strength, lut2 = null) else ui.edit.look.restyled(ui.edit.style, o.look)
+        if (o.film != null) model.withFilm(ui.edit, o.film).look else ui.edit.look.restyled(ui.edit.style, o.look)
     }
     return rememberThumb(model.compare, look.copy(backdrop = com.littlerogger.lensphoto.model.Backdrop()))
 }

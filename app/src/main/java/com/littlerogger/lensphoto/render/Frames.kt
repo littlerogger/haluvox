@@ -18,6 +18,7 @@ import kotlin.random.Random
 /** Molduras e carimbo de data. Todas as medidas são proporcionais à foto, então preview e exportação saem iguais. */
 object Frames {
     private const val PAPER = 0xFFF5F2EA.toInt()
+    private const val EDGE = "HALUVOX 400"
     private const val EDGE_PRINT = 0xFFE8963A.toInt()
 
     /** Tamanho final de uma foto de [w] x [h] pixels depois da moldura. */
@@ -26,7 +27,11 @@ object Frames {
         return (w + i.left + i.right).roundToInt() to (h + i.top + i.bottom).roundToInt()
     }
 
-    fun apply(photo: Bitmap, look: Look, date: LocalDate): Bitmap {
+    /**
+     * [seed] é o acaso do negativo: muda o número do fotograma e a lixa do porta-negativo. [edge] é o que vem impresso
+     * na borda da película.
+     */
+    fun apply(photo: Bitmap, look: Look, date: LocalDate, seed: Int = 0, edge: String = EDGE): Bitmap {
         if (look.frame == FrameStyle.NONE && !look.dateStamp) return photo
         val w = photo.width.toFloat()
         val h = photo.height.toFloat()
@@ -49,8 +54,8 @@ object Frames {
         if (look.dateStamp) dateStamp(canvas, area, u, date, look.frame)
         when (look.frame) {
             FrameStyle.INSTANT -> innerEdge(canvas, area, u)
-            FrameStyle.FILM_STRIP -> filmStrip(canvas, out.width.toFloat(), out.height.toFloat(), w >= h, u)
-            FrameStyle.MEDIUM_FORMAT -> mediumFormat(canvas, area, u)
+            FrameStyle.FILM_STRIP -> filmStrip(canvas, out.width.toFloat(), out.height.toFloat(), w >= h, u, edge, if (seed == 0) 12 else 1 + seed % 36)
+            FrameStyle.MEDIUM_FORMAT -> mediumFormat(canvas, area, u, 7 + seed)
             FrameStyle.SLIDE -> slide(canvas, area, u, date)
             FrameStyle.CINEMA -> {
                 val bar = cinemaBar(w, h)
@@ -96,7 +101,7 @@ object Frames {
         letterSpacing = 0.08f
     }
 
-    private fun filmStrip(canvas: Canvas, width: Float, height: Float, landscape: Boolean, u: Float) {
+    private fun filmStrip(canvas: Canvas, width: Float, height: Float, landscape: Boolean, u: Float, edge: String, number: Int) {
         canvas.save()
         // Em fotos verticais a tira é desenhada deitada e girada, como no filme de verdade.
         val length = if (landscape) width else height
@@ -112,17 +117,17 @@ object Frames {
             x += pitch
         }
         val text = edgeText(u, 2.1f)
-        canvas.drawText("HALUVOX 400", 6 * u, 2.5f * u, text)
-        canvas.drawText("▷ 12", length * 0.55f, 2.5f * u, text)
-        canvas.drawText("12A", length * 0.85f, 2.5f * u, text)
+        canvas.drawText(edge, 6 * u, 2.5f * u, text)
+        canvas.drawText("▷ $number", length * 0.55f, 2.5f * u, text)
+        canvas.drawText("${number}A", length * 0.85f, 2.5f * u, text)
         canvas.drawText("SAFETY FILM", length * 0.3f, across - 1.0f * u, text)
-        canvas.drawText("▷ 13", length * 0.72f, across - 1.0f * u, text)
+        canvas.drawText("▷ ${number + 1}", length * 0.72f, across - 1.0f * u, text)
         canvas.restore()
     }
 
     /** Borda preta irregular do porta-negativo limado. */
-    private fun mediumFormat(canvas: Canvas, area: RectF, u: Float) {
-        val random = Random(7)
+    private fun mediumFormat(canvas: Canvas, area: RectF, u: Float, seed: Int) {
+        val random = Random(seed)
         val path = Path().apply { fillType = Path.FillType.EVEN_ODD }
         path.addRect(area.left - 2 * u, area.top - 2 * u, area.right + 2 * u, area.bottom + 2 * u, Path.Direction.CW)
         val inner = Path()

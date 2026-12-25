@@ -117,7 +117,7 @@ private fun rememberDelete(model: GalleryViewModel, ask: (List<GalleryPhoto>) ->
 @Composable
 fun GalleryScreen(
     model: GalleryViewModel, startAt: String?, onClose: () -> Unit, onEdit: (Uri) -> Unit, onReopen: (Project) -> Unit,
-    onBatch: (List<String>) -> Unit, onCollage: (List<String>) -> Unit,
+    onBatch: (List<String>) -> Unit, onCollage: (List<String>) -> Unit, guided: Boolean = false,
 ) {
     val context = LocalContext.current
     val ui by model.ui.collectAsStateWithLifecycle()
@@ -158,18 +158,21 @@ fun GalleryScreen(
             }
         }
         if (ui.access == GalleryAccess.PARTIAL) LimitedNotice(context)
+        if (guided && ui.access != GalleryAccess.NONE) Text("Escolha as fotos que vão acompanhar a guia.", Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), style = Tokens.Type.small, color = c.secondary, textAlign = TextAlign.Center)
         Box(Modifier.weight(1f)) {
             when {
                 ui.access == GalleryAccess.NONE -> AskAccess(model, onEdit)
                 ui.loading -> Skeletons(settings.columns)
                 photos.isEmpty() -> Text(if (album == FAVORITE) "NENHUMA FAVORITA AINDA" else "NENHUMA FOTO NESTE ÁLBUM", Modifier.align(Alignment.Center), style = Tokens.Type.micro, color = c.secondary)
-                else -> PhotoGrid(model, photos, settings.columns, settings.favorites, selection, grid, { selection = it }) { viewing = it.key }
+                else -> PhotoGrid(model, photos, settings.columns, settings.favorites, selection, grid, guided, { selection = it }) { viewing = it.key }
             }
         }
         if (selection.isNotEmpty()) {
             val chosen = selection.mapNotNull { key -> ui.photos.find { it.key == key } }
             Hairline()
-            Row(Modifier.fillMaxWidth().background(c.surface).padding(horizontal = 4.dp, vertical = 6.dp)) {
+            if (guided) Box(Modifier.background(c.surface).padding(16.dp)) {
+                PrimaryButton(if (selection.size == 1) "Revelar 1 foto" else "Revelar ${selection.size} fotos", Modifier.fillMaxWidth()) { onBatch(selection) }
+            } else Row(Modifier.fillMaxWidth().background(c.surface).padding(horizontal = 4.dp, vertical = 6.dp)) {
                 val allFavorites = selection.all { it in settings.favorites }
                 Act(if (allFavorites) Icons.HeartFull else Icons.Heart, "Favoritar") { model.favorite(selection, !allFavorites); selection = emptyList() }
                 Act(Icons.Layers, "Revelar") { onBatch(selection) }
@@ -208,7 +211,7 @@ private fun androidx.compose.foundation.layout.RowScope.Act(icon: ImageVector, l
 @Composable
 private fun PhotoGrid(
     model: GalleryViewModel, photos: List<GalleryPhoto>, columns: Int, favorites: Set<String>, selection: List<String>,
-    state: androidx.compose.foundation.lazy.grid.LazyGridState, onSelection: (List<String>) -> Unit, onView: (GalleryPhoto) -> Unit,
+    state: androidx.compose.foundation.lazy.grid.LazyGridState, choosing: Boolean, onSelection: (List<String>) -> Unit, onView: (GalleryPhoto) -> Unit,
 ) {
     val c = Tokens.colors
     val haptics = rememberHaptics()
@@ -226,7 +229,7 @@ private fun PhotoGrid(
                 fun toggle() = onSelection(if (at >= 0) selection - p.key else selection + p.key)
                 Box(
                     Modifier.aspectRatio(1f).graphicsLayer { scaleX = scale; scaleY = scale }
-                        .combinedClickable(source, null, onLongClickLabel = "Selecionar", onLongClick = { haptics.hold(); toggle() }) { haptics.tick(); if (selection.isEmpty()) onView(p) else toggle() }
+                        .combinedClickable(source, null, onLongClickLabel = "Selecionar", onLongClick = { haptics.hold(); toggle() }) { haptics.tick(); if (selection.isEmpty() && !choosing) onView(p) else toggle() }
                         .semantics { if (selection.isNotEmpty()) selected = at >= 0 },
                 ) {
                     GalleryThumb(model, p.uri, Modifier.fillMaxSize())

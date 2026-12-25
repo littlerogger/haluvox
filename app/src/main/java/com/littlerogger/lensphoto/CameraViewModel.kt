@@ -6,10 +6,12 @@ import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.littlerogger.lensphoto.lut.Stock
+import com.littlerogger.lensphoto.model.Chance
 import com.littlerogger.lensphoto.model.Crop
 import com.littlerogger.lensphoto.model.EditState
 import com.littlerogger.lensphoto.model.FrameStyle
 import com.littlerogger.lensphoto.model.Geometry
+import com.littlerogger.lensphoto.model.Glass
 import com.littlerogger.lensphoto.model.Look
 import com.littlerogger.lensphoto.model.Scene
 import com.littlerogger.lensphoto.render.MovieWriter
@@ -20,13 +22,13 @@ import com.littlerogger.lensphoto.smart.PhotoStats
 import com.littlerogger.lensphoto.smart.Recommender
 import com.littlerogger.lensphoto.smart.SceneDetector
 import com.littlerogger.lensphoto.smart.Suggestion
+import java.io.File
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.io.File
 
 /** Proporção da foto na câmera, sempre lado maior / lado menor. */
 enum class ShotRatio(val label: String, val value: Float) {
@@ -40,6 +42,8 @@ data class Shot(val project: String?, val movie: Uri?, val thumb: Bitmap?)
 
 data class CameraUi(
     val style: Look = Look(),
+    /** O acaso da próxima foto: o que aparece ao vivo é o que sai. */
+    val chance: Chance = Chance.random(),
     val ratio: ShotRatio = ShotRatio.FOUR_THREE,
     /** Moldura e data da receita também entram na foto. */
     val extras: Boolean = true,
@@ -62,6 +66,12 @@ class CameraViewModel(app: Application) : AndroidViewModel(app) {
     fun style(style: Look) {
         ui.update { it.copy(style = style) }
         library.cameraStyle = style
+    }
+
+    /** Filme e vidro são escolhas separadas: trocar de filme preto e branco mantém o vidro na lente. */
+    fun pick(look: Look) {
+        val glass = ui.value.style.glass
+        style(if (look.glass == Glass.NONE && library.filmOf(look.lut)?.mono == true) look.copy(glass = glass) else look)
     }
 
     fun change(block: (CameraUi) -> CameraUi) = ui.update(block)
@@ -91,7 +101,7 @@ class CameraViewModel(app: Application) : AndroidViewModel(app) {
     fun develop(raw: File, taken: CameraUi) = background("Não foi possível revelar a foto") {
         val style = if (taken.extras) taken.style else taken.style.copy(frame = FrameStyle.NONE, dateStamp = false)
         val crop = withContext(Dispatchers.IO) { taken.ratio.crop(Photos.ratio(raw)) }
-        val edit = EditState(style, Geometry(crop = crop), style)
+        val edit = EditState(style, Geometry(crop = crop), library.recipeOf(style), chance = taken.chance)
         val project = core.projects.create(raw)
         raw.delete()
         val uri = core.exporter.saveToGallery(core.projects.photo(project), edit, core.settings.state.value.export)

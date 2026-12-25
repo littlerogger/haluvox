@@ -12,6 +12,8 @@ import android.view.Surface
 import com.littlerogger.lensphoto.lut.Lut
 import com.littlerogger.lensphoto.lut.Stock
 import com.littlerogger.lensphoto.model.BackdropMode
+import com.littlerogger.lensphoto.model.Chance
+import com.littlerogger.lensphoto.model.Glass
 import com.littlerogger.lensphoto.model.Look
 import com.littlerogger.lensphoto.model.Param
 import java.nio.ByteBuffer
@@ -33,8 +35,10 @@ internal class Target(val texture: Int, val fbo: Int, var width: Int = 0, var he
     }
 }
 
-/** O que muda de um quadro para o outro quando a foto se move. */
-class Tick(val grain: Int = 0, val dust: Int = 0, val driftX: Float = 0f, val driftY: Float = 0f, val leak: Float = 1f) {
+/** Onde cai cada defeito ([chance]) e o que muda de um quadro para o outro quando a foto se move. */
+class Tick(val chance: Chance = Chance(), val grain: Int = 0, val dust: Int = 0, val driftX: Float = 0f, val driftY: Float = 0f, val leak: Float = 1f) {
+    /** Espaço de sobra entre dois sorteios: cada efeito usa várias sementes vizinhas. */
+    fun seed(p: Param) = chance.seed(p) * 100
     companion object { val STILL = Tick() }
 }
 
@@ -43,6 +47,7 @@ internal class GlState(val egl: Egl) {
     val blurProgram = Program(Shaders.BLUR)
     val softProgram = Program(Shaders.SOFT)
     val copy by lazy { Program(Shaders.COPY) }
+    val tray by lazy { Program(Shaders.TRAY) }
     val main = Program(Shaders.MAIN)
     val blurA = target()
     val blurB = target()
@@ -52,6 +57,8 @@ internal class GlState(val egl: Egl) {
     val out = target()
     val lutTexture = newTexture(GL_TEXTURE_3D)
     private val backTexture = newTexture(GL_TEXTURE_3D)
+    private val lightTexture = newTexture(GL_TEXTURE_2D)
+    private var lightKey: LightMap? = null
     private var lutKey: Lut? = null
     private var backKey: Lut? = null
     private var pixels = ByteBuffer.allocateDirect(4)
@@ -83,6 +90,14 @@ internal class GlState(val egl: Egl) {
         if (texture == lutTexture) lutKey = lut else backKey = lut
     }
 
+    private fun uploadLight(light: LightMap) {
+        val values = ByteBuffer.allocateDirect(light.stops.size * 4).order(ByteOrder.nativeOrder()).asFloatBuffer()
+        values.put(light.stops).position(0)
+        glBindTexture(GL_TEXTURE_2D, lightTexture)
+        glTexImage2D(GL_TEXTURE_2D, 0, GL_R16F, light.width, light.height, 0, GL_RED, GL_FLOAT, values)
+        lightKey = light
+    }
+
     fun pass(program: Program, input: Int, target: Target, w: Int, h: Int) {
         target.resize(w, h)
         glBindFramebuffer(GL_FRAMEBUFFER, target.fbo)
@@ -106,13 +121,13 @@ internal class GlState(val egl: Egl) {
      * uma imagem de [w] x [h]. Falta só ligar a foto na textura 0 e chamar o desenho.
      * [mask] separa a pessoa do fundo; sem ela (0) o tratamento de fundo é ignorado.
      */
-    fun develop(small: Int, sw: Int, sh: Int, w: Int, h: Int, look: Look, stock: Stock, mask: Int = 0, tick: Tick = Tick.STILL): Program {
+    fun develop(small: Int, sw: Int, sh: Int, w: Int, h: Int, look: Look, stock: Stock, mask: Int = 0, tick: Tick = Tick.STILL, light: LightMap? = null): Program {
         glActiveTexture(GL_TEXTURE0)
         stock.lut?.let { if (it !== lutKey) uploadLut(it) }
         stock.back?.let { if (it !== backKey) uploadLut(it, backTexture) }
         val long = max(sw, sh).toFloat()
         bright.use()
-        bright.exposure(look)
+        bright.exposure(look, stock)
         pass(bright, small, blurA, sw, sh)
         blur(blurA, near, sw, sh, long * 0.022f)
         blur(near, far, sw, sh, long * 0.085f)
@@ -132,7 +147,7 @@ internal class GlState(val egl: Egl) {
 
         val p = main
         p.use()
-        p.exposure(look)
+        p.exposure(look, stock)
         p.set("uSize", w.toFloat(), h.toFloat())
         p.set("uContrast", look[Param.CONTRAST])
         p.set("uHighlights", look[Param.HIGHLIGHTS])
@@ -166,16 +181,24 @@ internal class GlState(val egl: Egl) {
         p.setInt("uLutBack", 4)
         p.setInt("uMask", 5)
         p.setInt("uSoft", 6)
+        p.setInt("uLight", 7)
+        p.set("uLighted", if (light == null) 0f else 1f)
+        if (light != null && light !== lightKey) uploadLight(light)
         glActiveTexture(GL_TEXTURE1); glBindTexture(GL_TEXTURE_2D, near.texture)
         glActiveTexture(GL_TEXTURE2); glBindTexture(GL_TEXTURE_2D, far.texture)
         glActiveTexture(GL_TEXTURE3); glBindTexture(GL_TEXTURE_3D, lutTexture)
         glActiveTexture(GL_TEXTURE4); glBindTexture(GL_TEXTURE_3D, backTexture)
         glActiveTexture(GL_TEXTURE5); glBindTexture(GL_TEXTURE_2D, mask)
         glActiveTexture(GL_TEXTURE6); glBindTexture(GL_TEXTURE_2D, soft.texture)
+        glActiveTexture(GL_TEXTURE7); glBindTexture(GL_TEXTURE_2D, lightTexture)
         glActiveTexture(GL_TEXTURE0)
         p.set("uFlipY", 0f)
-        p.setInt("uGrainSeed", tick.grain)
-        p.setInt("uDustSeed", tick.dust)
+        p.setInt("uGrainSeed", tick.seed(Param.GRAIN) + tick.grain)
+        p.setInt("uDustSeed", tick.seed(Param.DUST) + tick.dust)
+        p.setInt("uLeakSeed", tick.seed(Param.LIGHT_LEAK))
+        p.setInt("uStainSeed", tick.seed(Param.EXPIRED))
+        p.setInt("uBurnSeed", tick.seed(Param.BURN))
+        p.setInt("uPaperSeed", tick.seed(Param.PAPER))
         p.set("uDrift", tick.driftX, tick.driftY)
         p.set("uSource", 0f, 0f, 1f, 1f)
         p.set("uTile", 0f, 0f, 1f, 1f)
@@ -232,7 +255,9 @@ internal class Program(fragment: String) {
     fun set(name: String, x: Float) = glUniform1f(at(name), x)
     fun set(name: String, x: Float, y: Float) = glUniform2f(at(name), x, y)
     fun set(name: String, x: Float, y: Float, z: Float, w: Float) = glUniform4f(at(name), x, y, z, w)
-    fun exposure(look: Look) {
+    fun exposure(look: Look, stock: Stock) {
+        val g = look.glass
+        set("uGlass", g.red, g.green, g.blue, if (g == Glass.NONE) 0f else stock.mono.coerceIn(0f, 1f))
         set("uExposure", look[Param.EXPOSURE])
         set("uTemperature", look[Param.TEMPERATURE])
         set("uTint", look[Param.TINT])

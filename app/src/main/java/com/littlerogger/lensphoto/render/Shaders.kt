@@ -19,6 +19,7 @@ precision highp sampler3D;
 in vec2 vPos;
 out vec4 outColor;
 uniform float uExposure, uTemperature, uTint;
+uniform vec4 uGlass;         // vidro colorido na lente: peso de cada cor e quanto do filme é preto e branco
 vec3 toLinear(vec3 c) { return mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(0.04045, c)); }
 vec3 toSrgb(vec3 c) { c = max(c, 0.0); return mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c)); }
 float luma(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
@@ -26,7 +27,29 @@ vec3 whiteBalance() {
     vec3 g = vec3(1.0 + 0.30 * uTemperature + 0.10 * uTint, 1.0 - 0.16 * uTint, 1.0 - 0.34 * uTemperature + 0.10 * uTint);
     return g / luma(g);
 }
-vec3 expose(vec3 linear) { return linear * exp2(uExposure * 2.0) * whiteBalance(); }
+vec3 expose(vec3 linear) {
+    vec3 c = linear * exp2(uExposure * 2.0) * whiteBalance();
+    return uGlass.a > 0.0 ? mix(c, vec3(max(dot(c, uGlass.rgb), 0.0)), uGlass.a) : c;
+}
+"""
+
+    private const val NOISE = """
+// Hash inteiro (PCG): dá o mesmo resultado em qualquer GPU, ao contrário do sin() clássico.
+uvec3 pcg(uvec3 v) {
+    v = v * 1664525u + 1013904223u;
+    v.x += v.y * v.z; v.y += v.z * v.x; v.z += v.x * v.y;
+    v ^= v >> 16u;
+    v.x += v.y * v.z; v.y += v.z * v.x; v.z += v.x * v.y;
+    return v;
+}
+vec3 hash(ivec2 p, int seed) { return vec3(pcg(uvec3(ivec3(p, seed) + 32768)) >> 8u) / 16777215.0; }
+vec3 noise(vec2 p, int seed) {
+    ivec2 i = ivec2(floor(p));
+    vec2 f = fract(p);
+    f = f * f * (3.0 - 2.0 * f);
+    return mix(mix(hash(i, seed), hash(i + ivec2(1, 0), seed), f.x),
+               mix(hash(i + ivec2(0, 1), seed), hash(i + ivec2(1, 1), seed), f.x), f.y);
+}
 """
 
     /** Copia o quadro da câmera já na posição certa; [uMatrix] junta rotação, espelho e recorte. */
@@ -87,7 +110,39 @@ void main() {
 }
 """
 
-    const val MAIN = COMMON + """
+    /**
+     * A cópia saindo do revelador. A densidade cresce com o tempo, mais devagar onde o líquido demora a chegar: as
+     * sombras aparecem primeiro e o branco do papel fica para o fim. No instantâneo não há bandeja nem luz vermelha,
+     * e a imagem sai de um véu esverdeado.
+     */
+    const val TRAY = COMMON + NOISE + """
+uniform sampler2D uImage;
+uniform float uTime;       // 0 no papel branco, 1 na foto pronta
+uniform float uInstant;
+uniform float uAspect;     // largura / altura
+void main() {
+    vec2 p = vPos * vec2(uAspect, 1.0) * 3.0;
+    float wet = (1.0 - uInstant) * (1.0 - smoothstep(0.80, 0.97, uTime));
+    float flow = noise(p + vec2(uTime * 2.2, -uTime), 91).x * 0.6 + noise(p * 2.3 - vec2(uTime, uTime * 2.6), 92).y * 0.4;
+    vec2 ripple = vec2(noise(p * 1.7 + uTime * 5.0, 93).x, noise(p * 1.7 - uTime * 4.0, 94).y) - 0.5;
+    vec3 c = texture(uImage, clamp(vPos + ripple * 0.012 * wet, 0.0, 1.0)).rgb;
+    float late = noise(p * 0.6, 95).x * 0.6 + noise(p * 1.9, 96).x * 0.4;
+    float light = dot(c, vec3(0.2126, 0.7152, 0.0722));
+    float k = smoothstep(0.0, 1.0, clamp((uTime - 0.04 - 0.16 * late - 0.18 * light) / 0.50, 0.0, 1.0));
+    vec3 paper = mix(vec3(0.965, 0.955, 0.93), vec3(0.70, 0.76, 0.73), uInstant * (1.0 - smoothstep(0.75, 1.0, light)));
+    vec3 image = uInstant > 0.5
+        ? mix(paper, mix(vec3(light), c, smoothstep(0.35, 0.95, k)), k)
+        : paper * pow(clamp(c / vec3(0.965, 0.955, 0.93), 0.004, 1.1), vec3(k * k));
+    c = mix(image, c, smoothstep(0.90, 1.0, uTime));
+    // Fios de luz na superfície do líquido, como no fundo de uma piscina.
+    float sheen = pow(1.0 - abs(flow * 2.0 - 1.0), 14.0);
+    c += sheen * 0.07 * wet;
+    vec3 safe = vec3(0.80, 0.13, 0.06) * (0.10 + 0.90 * dot(c, vec3(0.30, 0.50, 0.20)));
+    outColor = vec4(mix(c, safe, wet), 1.0);
+}
+"""
+
+    const val MAIN = COMMON + NOISE + """
 uniform sampler2D uImage;    // foto (ou um bloco dela)
 uniform sampler2D uNear;     // desfoque curto: halação e luz local
 uniform sampler2D uFar;      // desfoque longo: brilho difuso e claridade
@@ -99,7 +154,10 @@ uniform float uContrast, uHighlights, uShadows, uSaturation, uVibrance, uClarity
 uniform float uGrain, uGrainSize, uHalation, uBloom, uVignette, uLeak, uAberration, uDust;
 uniform float uExpired, uBurn, uPaper, uVhs;
 uniform float uStrength, uMono;
-uniform int uLeakStyle, uGrainSeed, uDustSeed;
+uniform int uLeakStyle;
+uniform int uGrainSeed, uDustSeed, uLeakSeed, uStainSeed, uBurnSeed, uPaperSeed;  // o acaso deste negativo
+uniform highp sampler2D uLight;  // pontos de luz a queimar ou segurar
+uniform float uLighted;
 uniform vec2 uDrift;         // movimento da luz na foto animada
 uniform sampler2D uMask;     // 1 na pessoa, 0 no fundo
 uniform sampler2D uSoft;     // fundo desfocado
@@ -111,25 +169,14 @@ uniform float uBackAmount;
 float falloff(float a, float b, float x) { return 1.0 - smoothstep(a, b, x); }
 vec3 fetch(vec2 uv) { return texture(uImage, (uv - uSource.xy) / uSource.zw).rgb; }
 
-// Hash inteiro (PCG): dá o mesmo resultado em qualquer GPU, ao contrário do sin() clássico.
-uvec3 pcg(uvec3 v) {
-    v = v * 1664525u + 1013904223u;
-    v.x += v.y * v.z; v.y += v.z * v.x; v.z += v.x * v.y;
-    v ^= v >> 16u;
-    v.x += v.y * v.z; v.y += v.z * v.x; v.z += v.x * v.y;
-    return v;
-}
-vec3 hash(ivec2 p, int seed) { return vec3(pcg(uvec3(ivec3(p, seed) + 32768)) >> 8u) / 16777215.0; }
-vec3 noise(vec2 p, int seed) {
-    ivec2 i = ivec2(floor(p));
-    vec2 f = fract(p);
-    f = f * f * (3.0 - 2.0 * f);
-    return mix(mix(hash(i, seed), hash(i + ivec2(1, 0), seed), f.x),
-               mix(hash(i + ivec2(0, 1), seed), hash(i + ivec2(1, 1), seed), f.x), f.y);
-}
-
 vec3 lightLeak(vec2 uv) {
-    float wobble = noise(uv * 2.3 + uDrift, 11 + uLeakStyle).x * 0.35 + noise(uv * 5.0 - uDrift, 12).y * 0.10;
+    if (uLeakSeed != 0) {                                   // cada negativo abre a tampa de um jeito
+        vec3 h = hash(ivec2(3, 7), 15 + uLeakSeed);
+        if (h.x > 0.5) uv.x = 1.0 - uv.x;
+        if (h.y > 0.5 && (uLeakStyle == 1 || uLeakStyle == 3 || uLeakStyle == 8)) uv.y = 1.0 - uv.y;
+        uv += (h.yz - 0.5) * vec2(0.14, 0.10);
+    }
+    float wobble = noise(uv * 2.3 + uDrift, 11 + uLeakStyle + uLeakSeed).x * 0.35 + noise(uv * 5.0 - uDrift, 12 + uLeakSeed).y * 0.10;
     float d;
     if (uLeakStyle == 5) {                                  // fim de rolo: tudo queimado depois de uma linha torta
         float e = uv.x - 0.20 - 0.05 * wobble * 3.0 - 0.02 * noise(uv * vec2(3.0, 26.0), 14).x;
@@ -182,7 +229,7 @@ float dust(vec2 p) {
 /** Borda comida pelo fogo: chamusco, brasa e carvão. */
 vec3 burn(vec3 c, vec2 p, vec2 unit) {
     float d = min(min(p.x, unit.x - p.x), min(p.y, unit.y - p.y));
-    float n = noise(p * 5.0, 61).x * 0.55 + noise(p * 16.0, 62).x * 0.3 + noise(p * 60.0, 63).x * 0.15;
+    float n = noise(p * 5.0, 61 + uBurnSeed).x * 0.55 + noise(p * 16.0, 62 + uBurnSeed).x * 0.3 + noise(p * 60.0, 63 + uBurnSeed).x * 0.15;
     float e = d - uBurn * (0.005 + 0.17 * n * n);
     float scorch = falloff(0.0, 0.02 + 0.07 * uBurn, e);
     c *= mix(vec3(1.0), vec3(0.42, 0.24, 0.11), scorch * scorch);
@@ -196,10 +243,10 @@ vec3 paper(vec3 c, vec2 p) {
     c = mix(c, c * vec3(0.97, 0.94, 0.86) + vec3(0.05, 0.042, 0.03), uPaper);
     c *= 1.0 + t * 0.5 * uPaper;
     for (int i = 0; i < 3; i++) {
-        vec3 h = hash(ivec2(i, 9), 74);
+        vec3 h = hash(ivec2(i, 9), 74 + uPaperSeed);
         float a = h.x * 3.14159;
-        float s = dot(p - vec2(0.2 + 0.6 * h.y, 0.2 + 0.6 * h.z), vec2(cos(a), sin(a))) + 0.012 * (noise(p * 9.0, 75 + i).x - 0.5);
-        float wear = smoothstep(0.35, 0.75, noise(p * 30.0, 78 + i).y);
+        float s = dot(p - vec2(0.2 + 0.6 * h.y, 0.2 + 0.6 * h.z), vec2(cos(a), sin(a))) + 0.012 * (noise(p * 9.0, 75 + i + uPaperSeed).x - 0.5);
+        float wear = smoothstep(0.35, 0.75, noise(p * 30.0, 78 + i + uPaperSeed).y);
         c += (exp(-abs(s) / 0.0012) * wear * 0.55 - exp(-abs(s + 0.004) / 0.004) * 0.10) * uPaper;
     }
     return c;
@@ -250,6 +297,7 @@ void main() {
     vec3 lin = expose(toLinear(c));
     float l = mix(near.a, luma(toSrgb(min(lin, 1.0))), 0.4);
     lin *= exp2(uShadows * 1.5 * (1.0 - smoothstep(0.0, 0.6, l)) + uHighlights * 1.3 * smoothstep(0.4, 1.0, l));
+    if (uLighted > 0.0) lin *= exp2(texture(uLight, uv).r);
     if (uBackMode == 3) lin *= 1.0 - 0.9 * uBackAmount * back;
     lin *= 1.0 - uVignette * 0.88 * smoothstep(0.25, 1.1, radius);
 
@@ -276,7 +324,7 @@ void main() {
     c = c * (1.0 - 0.26 * uFade) + 0.15 * uFade;
     if (uExpired > 0.0) {                                   // base velada, sombras magenta e manchas da química
         float dark = 1.0 - luma(c);
-        vec3 stain = noise(p * 2.6, 51) * 0.6 + noise(p * 7.0, 52) * 0.4 - 0.5;
+        vec3 stain = noise(p * 2.6, 51 + uStainSeed) * 0.6 + noise(p * 7.0, 52 + uStainSeed) * 0.4 - 0.5;
         c = mix(c, vec3(luma(c)), 0.22 * uExpired);
         c += uExpired * (stain * vec3(0.26, 0.20, 0.30) + vec3(0.12, 0.03, 0.09) * dark + vec3(0.02, 0.03, -0.05) * (1.0 - dark));
         c = clamp(c, 0.0, 1.0) * (1.0 - 0.14 * uExpired) + 0.08 * uExpired;

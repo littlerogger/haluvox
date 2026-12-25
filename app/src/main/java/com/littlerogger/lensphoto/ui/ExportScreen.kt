@@ -79,7 +79,7 @@ internal fun rememberStorageGate(onDenied: () -> Unit): (() -> Unit) -> Unit {
 
 /** Prova final: foto na proporção real, opções que o motor realmente usa e os estados da exportação. */
 @Composable
-fun ExportScreen(model: EditorViewModel, ui: EditorUi, options: ExportOptions, onOptions: (ExportOptions) -> Unit, onBack: () -> Unit, onHome: () -> Unit) {
+fun ExportScreen(model: EditorViewModel, ui: EditorUi, options: ExportOptions, onOptions: (ExportOptions) -> Unit, onBack: () -> Unit, onHome: () -> Unit, onMore: () -> Unit) {
     val context = LocalContext.current
     val c = Tokens.colors
     val proof by model.proof.collectAsStateWithLifecycle()
@@ -111,10 +111,10 @@ fun ExportScreen(model: EditorViewModel, ui: EditorUi, options: ExportOptions, o
                     }
                 }
             }
-            Text(summary(model, ui, export, options, moving), Modifier.padding(horizontal = 16.dp), style = Tokens.Type.code, color = c.secondary, textAlign = TextAlign.Center)
+            Text(summary(model, ui, export, options, motion.takeIf { moving }), Modifier.padding(horizontal = 16.dp), style = Tokens.Type.code, color = c.secondary, textAlign = TextAlign.Center)
             Column(Modifier.padding(top = 16.dp).fillMaxWidth(), Arrangement.spacedBy(14.dp)) {
                 Segmented(listOf(false, true), moving, Modifier.padding(horizontal = 16.dp), !export.running, { if (it) "Movimento" else "Foto" }) { moving = it }
-                if (moving) MotionOptions(motion, !export.running) { motion = it }
+                if (moving) MotionOptions(motion, ui.edit.look.frame == FrameStyle.INSTANT, !export.running) { motion = it }
                 else {
                     Segmented(Format.entries, options.format, Modifier.padding(horizontal = 16.dp), !export.running, { it.name }) { onOptions(options.copy(format = it)) }
                     if (options.format.hasQuality) PrecisionRulerSlider(
@@ -144,30 +144,30 @@ fun ExportScreen(model: EditorViewModel, ui: EditorUi, options: ExportOptions, o
             onSave = { gate { if (moving) model.saveMovie(motion) else model.save(options) } },
             onShare = { model.share(options) { share(context, listOf(it), options.format.mime) } },
             onShareDone = { export.done?.let { share(context, listOf(it), if (export.movie) "video/mp4" else options.format.mime) } },
-            onPlay = { export.done?.let { openMovie(context, it) } }, onBack = onBack, onHome = onHome,
+            onPlay = { export.done?.let { openMovie(context, it) } }, onBack = onBack, onHome = onHome, onMore = onMore,
         )
     }
 }
 
 @Composable
-private fun MotionOptions(motion: Motion, enabled: Boolean, onSelect: (Motion) -> Unit) = Column(Modifier.padding(horizontal = 16.dp)) {
+private fun MotionOptions(motion: Motion, instant: Boolean, enabled: Boolean, onSelect: (Motion) -> Unit) = Column(Modifier.padding(horizontal = 16.dp)) {
     Segmented(Motion.entries, motion, enabled = enabled, label = { it.label }, onSelect = onSelect)
     Text(
-        "${motion.detail}. Vídeo de 4 segundos, sem som, que recomeça sem emenda.", Modifier.padding(top = 10.dp),
+        (if (motion == Motion.TRAY && instant) "A foto instantânea vai aparecendo aos poucos." else motion.detail) + " Vídeo de ${motion.seconds} segundos, sem som.", Modifier.padding(top = 10.dp),
         style = Tokens.Type.small, color = Tokens.colors.secondary,
     )
 }
 
 @Composable
-private fun summary(model: EditorViewModel, ui: EditorUi, export: ExportUi, options: ExportOptions, moving: Boolean): String {
+private fun summary(model: EditorViewModel, ui: EditorUi, export: ExportUi, options: ExportOptions, motion: Motion?): String {
     val film = styleName(model, ui).uppercase()
-    if (moving) return "$film · 4 S · 24 QPS · MP4"
+    if (motion != null) return "$film · ${motion.seconds} S · 24 QPS · MP4"
     val size = export.size?.let { (w, h) -> " · $w\u00A0×\u00A0$h" }.orEmpty()
     return film + size + " · ${options.format.name}" + export.bytes?.let { " · ~${weight(it)}" }.orEmpty()
 }
 
 @Composable
-private fun Footer(export: ExportUi, moving: Boolean, onSave: () -> Unit, onShare: () -> Unit, onShareDone: () -> Unit, onPlay: () -> Unit, onBack: () -> Unit, onHome: () -> Unit) {
+private fun Footer(export: ExportUi, moving: Boolean, onSave: () -> Unit, onShare: () -> Unit, onShareDone: () -> Unit, onPlay: () -> Unit, onBack: () -> Unit, onHome: () -> Unit, onMore: () -> Unit) {
     val c = Tokens.colors
     Column(Modifier.fillMaxWidth().background(c.surface)) {
         if (export.running) ProgressLine(export.progress) else Hairline()
@@ -186,6 +186,7 @@ private fun Footer(export: ExportUi, moving: Boolean, onSave: () -> Unit, onShar
                         PrimaryButton("Compartilhar", Modifier.weight(1f), side = 8.dp, onClick = onShareDone)
                         if (export.movie) SecondaryButton("Assistir", Modifier.weight(1f), onClick = onPlay) else SecondaryButton("Nova foto", Modifier.weight(1f), onClick = onHome)
                     }
+                    if (!export.movie) SecondaryButton("Revelar outras iguais", Modifier.fillMaxWidth(), Icons.Layers, height = 44.dp, onClick = onMore)
                     SecondaryButton("Voltar à edição", Modifier.fillMaxWidth(), height = 44.dp, onClick = onBack)
                 }
                 else -> {

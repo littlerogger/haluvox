@@ -32,6 +32,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -67,12 +68,14 @@ import com.littlerogger.lensphoto.EditorViewModel
 import com.littlerogger.lensphoto.Person
 import com.littlerogger.lensphoto.data.Recipe
 import com.littlerogger.lensphoto.model.BackdropMode
+import com.littlerogger.lensphoto.model.Chance
 import com.littlerogger.lensphoto.model.Channel
 import com.littlerogger.lensphoto.model.Crop
 import com.littlerogger.lensphoto.model.Curve
 import com.littlerogger.lensphoto.model.EditState
 import com.littlerogger.lensphoto.model.Film
 import com.littlerogger.lensphoto.model.FrameStyle
+import com.littlerogger.lensphoto.model.Glass
 import com.littlerogger.lensphoto.model.Hue
 import com.littlerogger.lensphoto.model.LEAKS
 import com.littlerogger.lensphoto.model.Look
@@ -81,7 +84,6 @@ import com.littlerogger.lensphoto.model.MarkKind
 import com.littlerogger.lensphoto.model.Mood
 import com.littlerogger.lensphoto.model.Param
 import com.littlerogger.lensphoto.model.ParamGroup
-import com.littlerogger.lensphoto.render.Frames
 import com.littlerogger.lensphoto.render.Marks
 import com.littlerogger.lensphoto.ui.kit.ActionRow
 import com.littlerogger.lensphoto.ui.kit.ConfirmSheet
@@ -97,22 +99,23 @@ import com.littlerogger.lensphoto.ui.kit.RowGap
 import com.littlerogger.lensphoto.ui.kit.Sheet
 import com.littlerogger.lensphoto.ui.kit.TextTab
 import com.littlerogger.lensphoto.ui.kit.rememberHaptics
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import java.util.UUID
 import kotlin.math.abs
 import kotlin.math.exp
 import kotlin.math.ln
 import kotlin.math.roundToInt
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 // region Filmes
 
 internal fun isActive(o: StyleOption, edit: EditState): Boolean =
     if (o.film == null) o.look != Look() && edit.style == o.look && edit.look.lut == o.look.lut
-    else o.film.variants.any { it.lut == edit.look.lut } && edit.style.lut != edit.look.lut
+    // Nas fotos da câmera ao vivo da versão 3.0, o filme sozinho ficou guardado como se fosse uma receita.
+    else o.film.variants.any { it.lut == edit.look.lut } && (edit.style.lut != edit.look.lut || edit.style.copy(strength = 1f) == Look(lut = edit.style.lut))
 
 @Composable
-fun FilmsPanel(model: EditorViewModel, ui: EditorUi, onBrowse: () -> Unit, onCompare: () -> Unit, onGuide: (String) -> Unit, onSaveRecipe: () -> Unit) {
+fun FilmsPanel(model: EditorViewModel, ui: EditorUi, group: String, onGroup: (String) -> Unit, onBrowse: () -> Unit, onCompare: () -> Unit, onGuide: (String) -> Unit, onSaveRecipe: () -> Unit) {
     val context = LocalContext.current
     val look = ui.edit.look
     val film = model.filmOf(look.lut)
@@ -140,7 +143,7 @@ fun FilmsPanel(model: EditorViewModel, ui: EditorUi, onBrowse: () -> Unit, onCom
                     else -> model.chooseStyle(o.look)
                 }
             },
-            modifier = Modifier.padding(top = 2.dp, bottom = 8.dp), groups = groups, start = if (mixing) model.catalog.brands.first() else Groups.FOR_YOU,
+            modifier = Modifier.padding(top = 2.dp, bottom = 8.dp), groups = groups, start = if (mixing) model.catalog.brands.first() else group, onGroup = { if (!mixing) onGroup(it) },
             noneSelected = if (mixing) look.lut2 == null else look.lut == null && ui.edit.style == Look(),
             onNone = { if (mixing) model.mixWith(null) else model.chooseStyle(Look()) },
             beforeGroups = {
@@ -151,12 +154,11 @@ fun FilmsPanel(model: EditorViewModel, ui: EditorUi, onBrowse: () -> Unit, onCom
             },
             leading = { group ->
                 if (group == Groups.FOR_YOU && !mixing) {
-                    actionTile("Auto", "Escolher o filme por mim", Icons.Wand, model::chooseForMe)
+                    actionTile("Auto", "Escolher o filme por mim", Icons.Wand, "Sortear um filme", model::surprise, model::chooseForMe)
                     actionTile("Clima", "Pedir um clima", Icons.Sparkles) { wishing = true }
-                    actionTile("Surpresa", "Sortear um filme", Icons.Dice, model::surprise)
                 }
                 if (group == Groups.MINE && !mixing) {
-                    actionTile("Receita", "Salvar esta combinação como receita", Icons.Save, onSaveRecipe)
+                    actionTile("Receita", "Salvar esta combinação como receita", Icons.Save, onClick = onSaveRecipe)
                     actionTile("Copiar", "Copiar as cores de outra foto", Icons.Palette) { copyStyle.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
                     // Arquivos .cube não têm um tipo MIME padrão, por isso aceita qualquer um e o conteúdo é validado depois.
                     actionTile("Importar", "Importar filtro .cube ou HaldCLUT", Icons.Plus) { importLut.launch(arrayOf("*/*")) }
@@ -200,6 +202,10 @@ private fun FilmDetail(model: EditorViewModel, ui: EditorUi, film: Film, mixing:
                 item { Pill("Pronto", true, icon = Icons.Check) { onMixing(false) } }
                 if (second != null) item { Pill("Desfazer mistura", false) { model.mixWith(null); onMixing(false) } }
             } else {
+                // O vidro só faz diferença em filme preto e branco, que transforma cor em tom de cinza.
+                if (film.mono) items(Glass.entries.drop(1), key = { it.name }) { g ->
+                    Pill(g.label, look.glass == g, dot = Color(g.color)) { model.look { it.copy(glass = if (it.glass == g) Glass.NONE else g) } }
+                }
                 item { Pill(if (second != null) "Mistura: ${second.name}" else "Misturar", second != null, icon = Icons.Mix) { onMixing(true) } }
                 val fav = film.id in ui.library.favorites
                 item { Pill("Favorito", fav, icon = if (fav) Icons.HeartFull else Icons.Heart) { model.toggleFavorite(film.id) } }
@@ -244,7 +250,8 @@ private fun <T> SubTabs(options: List<T>, selected: T, label: (T) -> String, mar
 private enum class AdjustTab(val label: String) { LIGHT("Luz e cor"), CURVES("Curvas"), COLORS("Cores") }
 
 @Composable
-fun AdjustPanel(model: EditorViewModel, ui: EditorUi) {
+fun AdjustPanel(model: EditorViewModel, ui: EditorUi, onStrip: () -> Unit) {
+    LaunchedEffect(Unit) { model.hint("tira", "Segure a régua da Exposição para ver uma tira de teste") }
     var tab by rememberSaveable { mutableStateOf(AdjustTab.LIGHT) }
     val look = ui.edit.look
     Column(Modifier.padding(top = 2.dp, bottom = 6.dp)) {
@@ -255,10 +262,9 @@ fun AdjustPanel(model: EditorViewModel, ui: EditorUi) {
         ) {
             val touched = !look.grade.isFlat || look.values.keys.any { it.group == ParamGroup.ADJUST }
             IconTap(Icons.Reset, "Zerar ajustes", enabled = touched, tint = Tokens.colors.secondary, size = 18.dp, onClick = model::resetAdjustments)
-            Pill("Auto", false, Modifier.padding(end = 6.dp), Icons.Wand, model::autoAdjust)
         }
         when (tab) {
-            AdjustTab.LIGHT -> ParamPicker(model, look, ParamGroup.ADJUST)
+            AdjustTab.LIGHT -> ParamPicker(model, look, ADJUSTMENTS, leading = { item(key = "auto") { Pill("Acertar a luz", false, icon = Icons.Wand, onClick = model::autoAdjust) } }, onStrip = onStrip)
             AdjustTab.CURVES -> CurvePanel(model, look)
             AdjustTab.COLORS -> ColorPanel(model, look)
         }
@@ -266,17 +272,28 @@ fun AdjustPanel(model: EditorViewModel, ui: EditorUi) {
 }
 
 @Composable
-private fun ParamPicker(model: EditorViewModel, look: Look, group: ParamGroup, extra: @Composable (Param) -> Unit = {}) {
-    val params = remember(group) { Param.entries.filter { it.group == group } }
-    var param by rememberSaveable(group) { mutableStateOf(params.first()) }
+private fun ParamPicker(
+    model: EditorViewModel, look: Look, params: List<Param>, leading: LazyListScope.() -> Unit = {}, onStrip: (() -> Unit)? = null, extra: @Composable (Param) -> Unit = {},
+) {
+    var param by rememberSaveable(params.first()) { mutableStateOf(params.first()) }
+    val haptics = rememberHaptics()
+    val body = remember(look.lut) { model.catalog.body(look) }
     LazyRow(contentPadding = RowEdge, horizontalArrangement = RowGap) {
-        items(params, key = { it.name }) { p -> Pill(p.label, p == param, icon = if (look[p] != p.default) Icons.Check.takeIf { p != param } else null) { param = p } }
+        leading()
+        items(params, key = { it.name }) { p ->
+            // Tocar de novo em um defeito ligado sorteia outro desenho dele.
+            val redraws = p == param && p in Chance.DRAWN && look[p] > 0
+            Pill(p.label, p == param, icon = if (redraws) Icons.Dice else if (look[p] != p.default && p != param) Icons.Check else null) {
+                if (redraws) { haptics.detent(); model.redraw(p) } else param = p
+            }
+        }
     }
     extra(param)
     AnimatedContent(param, Modifier.padding(top = 8.dp), transitionSpec = { swap() }) { p ->
         PrecisionRulerSlider(
-            p.label, look[p], { v -> model.look(commit = false) { it.with(p, v) } }, model::settle, min = p.min, default = p.default,
+            p.label, look[p], { v -> model.look(commit = false) { it.with(p, v) } }, model::settle, min = p.min, default = body[p] ?: p.default,
             toneGradient = when (p) { Param.TEMPERATURE -> Tokens.Swatch.temperature; Param.TINT -> Tokens.Swatch.tint; else -> null },
+            onHold = onStrip.takeIf { p == Param.EXPOSURE }, holdLabel = "Ver tira de teste",
             format = { if (p.min < 0) signed(it) else "${(it * 100).roundToInt()}" },
         )
     }
@@ -392,19 +409,35 @@ private fun ColorPanel(model: EditorViewModel, look: Look) {
 
 // region Textura
 
+private val ADJUSTMENTS = Param.entries.filter { it.group == ParamGroup.ADJUST }
+
+internal enum class TextureTab(val label: String, val params: List<Param>) {
+    FILM("Filme", listOf(Param.GRAIN, Param.GRAIN_SIZE, Param.HALATION, Param.EXPIRED)),
+    LENS("Lente", listOf(Param.BLOOM, Param.VIGNETTE, Param.ABERRATION)),
+    FLAWS("Defeitos", listOf(Param.LIGHT_LEAK, Param.DUST, Param.PAPER, Param.BURN, Param.VHS)),
+}
+
 @Composable
-fun TexturePanel(model: EditorViewModel, ui: EditorUi) = Column(Modifier.padding(top = 12.dp, bottom = 8.dp)) {
-    ParamPicker(model, ui.edit.look, ParamGroup.EFFECT) { p ->
+fun TexturePanel(model: EditorViewModel, ui: EditorUi) = Column(Modifier.padding(top = 2.dp, bottom = 8.dp)) {
+    var tab by rememberSaveable { mutableStateOf(TextureTab.FILM) }
+    val look = ui.edit.look
+    val haptics = rememberHaptics()
+    val body = remember(look.lut) { model.catalog.body(look) }
+    SubTabs(TextureTab.entries, tab, { it.label }, { t -> t.params.any { look[it] != (body[it] ?: it.default) } }, { tab = it })
+    // Uma régua por aba, para cada uma lembrar do controle que estava aberto.
+    key(tab) { ParamPicker(model, look, tab.params) { p ->
         AnimatedVisibility(p == Param.LIGHT_LEAK) {
             LazyRow(Modifier.padding(top = 8.dp), contentPadding = RowEdge, horizontalArrangement = RowGap) {
                 items(LEAKS.indices.toList()) { i ->
-                    Pill(LEAKS[i], ui.edit.look.leakStyle == i && ui.edit.look[Param.LIGHT_LEAK] > 0) {
-                        model.look { it.copy(leakStyle = i).with(Param.LIGHT_LEAK, if (it[Param.LIGHT_LEAK] > 0) it[Param.LIGHT_LEAK] else 0.6f) }
+                    val on = look.leakStyle == i && look[Param.LIGHT_LEAK] > 0
+                    Pill(LEAKS[i], on) {
+                        if (on) { haptics.detent(); model.redraw(Param.LIGHT_LEAK) }
+                        else model.look { it.copy(leakStyle = i).with(Param.LIGHT_LEAK, if (it[Param.LIGHT_LEAK] > 0) it[Param.LIGHT_LEAK] else 0.6f) }
                     }
                 }
             }
         }
-    }
+    } }
 }
 
 // endregion
@@ -480,7 +513,7 @@ private fun BorderPanel(model: EditorViewModel, look: Look) {
         items(FrameStyle.entries, key = { it.name }) { f ->
             val framed by produceState<Bitmap?>(null, thumb) {
                 val base = thumb ?: return@produceState
-                value = withContext(Dispatchers.Default) { Frames.apply(base, Look(frame = f), model.photoDate) }
+                value = withContext(Dispatchers.Default) { model.framed(base, f) }
             }
             FrameTile(f.label, look.frame == f, framed) { model.look { it.copy(frame = f) } }
         }
@@ -568,15 +601,28 @@ private fun TextSheet(mark: Mark, onClose: () -> Unit, onDone: (String) -> Unit)
 // region Retoque
 
 @Composable
-fun RetouchPanel(model: EditorViewModel, ui: EditorUi, tab: RetouchTab, onTab: (RetouchTab) -> Unit, brush: Float, onBrush: (Float) -> Unit) = Column(Modifier.padding(top = 2.dp, bottom = 8.dp)) {
+fun RetouchPanel(model: EditorViewModel, ui: EditorUi, tab: RetouchTab, onTab: (RetouchTab) -> Unit, brush: Float, onBrush: (Float) -> Unit, lamp: Lamp, onLamp: (Lamp) -> Unit) = Column(Modifier.padding(top = 2.dp, bottom = 8.dp)) {
     val back = ui.edit.look.backdrop
-    SubTabs(RetouchTab.entries, tab, { it.label }, { t -> if (t == RetouchTab.ERASE) ui.edit.erased.isNotEmpty() else back.mode != BackdropMode.NONE }, onTab)
+    SubTabs(RetouchTab.entries, tab, { it.label }, { t -> when (t) { RetouchTab.ERASE -> ui.edit.erased.isNotEmpty(); RetouchTab.LIGHT -> ui.edit.lights.isNotEmpty(); RetouchTab.BACKDROP -> back.mode != BackdropMode.NONE } }, onTab)
     if (tab == RetouchTab.ERASE) {
         Text(
             "Passe o dedo sobre o que quer apagar. Dois dedos aproximam. Funciona melhor em coisas pequenas com fundo simples.",
             Modifier.padding(horizontal = 16.dp, vertical = 6.dp), style = Tokens.Type.small, color = Tokens.colors.secondary,
         )
         PrecisionRulerSlider("Pincel", brush, onBrush, {}, Modifier.padding(top = 4.dp), min = 0.01f, max = 0.1f, default = 0.03f, step = 0.001f, format = { "%.1f%%".format(it * 200) })
+        return@Column
+    }
+    if (tab == RetouchTab.LIGHT) {
+        LazyRow(contentPadding = RowEdge, horizontalArrangement = RowGap) {
+            item { Pill("Queimar", !lamp.dodge) { onLamp(lamp.copy(dodge = false)) } }
+            item { Pill("Segurar", lamp.dodge) { onLamp(lamp.copy(dodge = true)) } }
+            if (ui.edit.lights.isNotEmpty()) item { Pill("Tirar tudo", false, icon = Icons.Reset, onClick = model::clearLight) }
+        }
+        Text(
+            if (lamp.dodge) "Deixe o dedo na foto: ela clareia aos poucos. Solte para parar." else "Deixe o dedo na foto: ela escurece aos poucos. Solte para parar.",
+            Modifier.padding(horizontal = 16.dp, vertical = 8.dp), style = Tokens.Type.small, color = Tokens.colors.secondary,
+        )
+        PrecisionRulerSlider("Tamanho", lamp.size, { onLamp(lamp.copy(size = it)) }, {}, min = 0.04f, max = 0.4f, default = 0.12f, step = 0.005f, format = { "${(it * 200).roundToInt()}%" })
         return@Column
     }
     LazyRow(contentPadding = RowEdge, horizontalArrangement = RowGap) {

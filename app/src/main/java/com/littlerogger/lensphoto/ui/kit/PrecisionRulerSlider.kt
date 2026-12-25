@@ -43,6 +43,7 @@ import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
@@ -96,7 +97,8 @@ internal class RulerTravel(val min: Int, val max: Int, val default: Int, detents
 
 /**
  * Régua graduada que rola sob uma agulha fixa. O número e os traços se movem na hora, sem esperar a foto:
- * quem usa recebe [onValueChange] a cada passo e [onValueChangeFinished] quando a régua para.
+ * quem usa recebe [onValueChange] a cada passo e [onValueChangeFinished] quando a régua para. [onHold] é o toque
+ * demorado sem arrastar, descrito por [holdLabel] para o leitor de tela.
  */
 @Composable
 fun PrecisionRulerSlider(
@@ -112,6 +114,8 @@ fun PrecisionRulerSlider(
     snaps: List<Float> = emptyList(),
     toneGradient: List<Color>? = null,
     enabled: Boolean = true,
+    onHold: (() -> Unit)? = null,
+    holdLabel: String? = null,
     format: (Float) -> String,
 ) {
     val c = Tokens.colors
@@ -121,6 +125,7 @@ fun PrecisionRulerSlider(
     val travel = remember(min, max, default, step, snaps) { RulerTravel(steps(min), steps(max), steps(default), snaps.map(::steps)) }
     val change by rememberUpdatedState(onValueChange)
     val finished by rememberUpdatedState(onValueChangeFinished)
+    val held by rememberUpdatedState(onHold)
     val ruler = remember(travel) {
         Ruler(travel, value / step, haptics, scope, { change((it * step).coerceIn(min, max)) }, { finished() })
     }
@@ -136,6 +141,7 @@ fun PrecisionRulerSlider(
             stateDescription = text
             progressBarRangeInfo = ProgressBarRangeInfo(value, min..max, (travel.max - travel.min - 1).coerceAtLeast(0))
             setProgress { target -> ruler.jump(steps(target)); true }
+            if (onHold != null) onLongClick(holdLabel) { onHold(); true }
         },
     ) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -159,7 +165,17 @@ fun PrecisionRulerSlider(
                     val wasMoving = ruler.hold()
                     val tracker = VelocityTracker().apply { addPosition(down.uptimeMillis, down.position) }
                     var over = 0f
-                    val start = awaitHorizontalTouchSlopOrCancellation(down.id) { change, extra -> change.consume(); over = extra }
+                    var still = held != null && !wasMoving
+                    val start = if (!still) awaitHorizontalTouchSlopOrCancellation(down.id) { change, extra -> change.consume(); over = extra }
+                    else withTimeoutOrNull(HOLD) {
+                        awaitHorizontalTouchSlopOrCancellation(down.id) { change, extra -> change.consume(); over = extra }.also { still = false }
+                    }
+                    if (still) {
+                        haptics.hold()
+                        held?.invoke()
+                        while (currentEvent.changes.any { it.pressed }) awaitPointerEvent().changes.forEach { it.consume() }
+                        return@awaitEachGesture
+                    }
                     if (start == null) {
                         val now = SystemClock.uptimeMillis()
                         if (now - lastTap < 320 && !wasMoving) { lastTap = 0; ruler.reset() } else { lastTap = now; ruler.settle(0f) }
@@ -227,6 +243,7 @@ fun PrecisionRulerSlider(
 }
 
 private val SPACING = 4.dp
+private const val HOLD = 550L
 
 private fun tone(colors: List<Color>, t: Float): Color {
     val at = t.coerceIn(0f, 1f) * (colors.size - 1)

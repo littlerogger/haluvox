@@ -2,6 +2,7 @@ package com.littlerogger.lensphoto.model
 
 import org.json.JSONArray
 import org.json.JSONObject
+import kotlin.random.Random
 
 enum class ParamGroup { ADJUST, EFFECT }
 
@@ -53,6 +54,19 @@ enum class FrameStyle(val label: String) {
     CINEMA("Cinema"),
 }
 
+/**
+ * Filtro colorido rosqueado na lente, só para filme preto e branco. Os pesos dizem quanto cada cor da cena clareia o
+ * negativo e somam 1: um cinza continua no mesmo tom. O azul negativo do vermelho e do laranja compensa as cores do
+ * sRGB, menos puras que as da cena.
+ */
+enum class Glass(val label: String, val red: Float, val green: Float, val blue: Float, val color: Long) {
+    NONE("Sem vidro", 0f, 0f, 0f, 0),
+    YELLOW("Amarelo", 0.36f, 0.62f, 0.02f, 0xFFE8C22E),
+    ORANGE("Laranja", 0.68f, 0.40f, -0.08f, 0xFFE8842A),
+    RED("Vermelho", 1.06f, 0.08f, -0.14f, 0xFFD0342C),
+    GREEN("Verde", 0.10f, 0.86f, 0.04f, 0xFF4E9A4A),
+}
+
 /** Aparência completa de uma edição: filme + ajustes + efeitos + moldura. Imutável. */
 data class Look(
     val lut: String? = null,
@@ -66,12 +80,24 @@ data class Look(
     val mix: Float = 0.5f,
     val grade: Grade = Grade(),
     val backdrop: Backdrop = Backdrop(),
+    val glass: Glass = Glass.NONE,
 ) {
     operator fun get(p: Param): Float = values[p] ?: p.default
 
     fun with(p: Param, v: Float): Look {
         val clamped = v.coerceIn(p.min, 1f)
         return copy(values = if (clamped == p.default) values - p else values + (p to clamped))
+    }
+
+    /**
+     * Põe [film] na câmera com o corpo dele. [before] é o corpo do filme que estava: o que a pessoa mudou à mão
+     * (ou veio de uma câmera pronta) continua como está.
+     */
+    fun loaded(film: Film?, variant: Variant?, before: Map<Param, Float>): Look {
+        val chosen = variant ?: film?.normal
+        val body = if (film == null || chosen == null) emptyMap() else film.body(chosen)
+        val next = copy(lut = chosen?.lut, strength = film?.defaultStrength ?: 1f, lut2 = null)
+        return Film.BODY.fold(next) { l, p -> if (this[p] == (before[p] ?: p.default)) l.with(p, body[p] ?: p.default) else l }
     }
 
     /**
@@ -83,6 +109,7 @@ data class Look(
         val base = style.copy(
             grade = if (grade != previous.grade) grade else style.grade,
             backdrop = if (backdrop != previous.backdrop) backdrop else style.backdrop,
+            glass = if (glass != previous.glass) glass else style.glass,
         )
         return own.fold(base) { look, p ->
             val v = this[p] - previous[p] + style[p]
@@ -100,6 +127,7 @@ data class Look(
         lut2?.let { put("lut2", it); put("mix", mix.toDouble()) }
         if (grade != Grade()) put("grade", grade.toJson())
         if (backdrop != Backdrop()) put("backdrop", backdrop.toJson())
+        if (glass != Glass.NONE) put("glass", glass.name)
     }
 
     companion object {
@@ -117,6 +145,7 @@ data class Look(
                 mix = o.optDouble("mix", 0.5).toFloat().coerceIn(0f, 1f),
                 grade = o.optJSONObject("grade")?.let(Grade::fromJson) ?: Grade(),
                 backdrop = o.optJSONObject("backdrop")?.let(Backdrop::fromJson) ?: Backdrop(),
+                glass = Glass.entries.find { it.name == o.optString("glass") } ?: Glass.NONE,
             )
             return Param.entries.fold(base) { look, p ->
                 if (v.has(p.name)) look.with(p, v.getDouble(p.name).toFloat()) else look
@@ -176,21 +205,48 @@ data class Geometry(
 }
 
 /**
+ * O acaso de cada negativo: onde caem a poeira, a luz que vaza, as manchas e os vincos. [turns] conta quantas vezes a
+ * pessoa pediu outro desenho de um efeito. Base zero é o desenho fixo das edições feitas até a versão 3.0.
+ */
+data class Chance(val base: Int = 0, val turns: Map<Param, Int> = emptyMap()) {
+    fun seed(p: Param) = base + 1009 * (turns[p] ?: 0)
+    fun turned(p: Param) = copy(turns = turns + (p to (turns[p] ?: 0) + 1))
+
+    fun toJson(): JSONObject = JSONObject().put("base", base).put("turns", JSONObject().apply { turns.forEach { (p, n) -> put(p.name, n) } })
+
+    companion object {
+        /** Efeitos com desenho próprio, que dá para sortear de novo. */
+        val DRAWN = setOf(Param.LIGHT_LEAK, Param.DUST, Param.EXPIRED, Param.BURN, Param.PAPER)
+        fun random() = Chance(Random.nextInt(1, 9000))
+        fun fromJson(o: JSONObject): Chance {
+            val t = o.optJSONObject("turns") ?: JSONObject()
+            return Chance(o.optInt("base"), Param.entries.filter { t.has(it.name) }.associateWith { t.getInt(it.name) })
+        }
+    }
+}
+
+/**
  * [style] é a receita aplicada por último; serve para trocá-la sem perder os ajustes da pessoa.
- * [erased] fica nas coordenadas da foto original e [marks] nas da foto pronta, já com moldura.
+ * [erased] e [lights] ficam nas coordenadas da foto original e [marks] nas da foto pronta, já com moldura.
  */
 data class EditState(
     val look: Look = Look(), val geometry: Geometry = Geometry(), val style: Look = Look(),
     val erased: List<Stroke> = emptyList(), val marks: List<Mark> = emptyList(),
+    val lights: List<Light> = emptyList(), val chance: Chance = Chance(),
 ) {
+    /** Nada foi feito nesta foto. */
+    val isBlank get() = copy(chance = Chance()) == EditState()
+
     fun toJson(): JSONObject = JSONObject()
         .put("look", look.toJson()).put("geometry", geometry.toJson()).put("style", style.toJson())
         .put("erased", JSONArray(erased.map { it.toJson() })).put("marks", JSONArray(marks.map { it.toJson() }))
+        .put("lights", JSONArray(lights.map { it.toJson() })).put("chance", chance.toJson())
 
     companion object {
         fun fromJson(o: JSONObject) = EditState(
             Look.fromJson(o.getJSONObject("look")), Geometry.fromJson(o.getJSONObject("geometry")), Look.fromJson(o.getJSONObject("style")),
             o.optJSONArray("erased").objects(Stroke::fromJson), o.optJSONArray("marks").objects(Mark::fromJson),
+            o.optJSONArray("lights").objects(Light::fromJson), o.optJSONObject("chance")?.let(Chance::fromJson) ?: Chance(),
         )
     }
 }

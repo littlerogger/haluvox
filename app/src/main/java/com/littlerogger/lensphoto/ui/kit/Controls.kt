@@ -134,7 +134,7 @@ fun Dot(visible: Boolean, modifier: Modifier = Modifier, marked: Boolean = false
 }
 
 @Composable
-fun Pill(label: String, selected: Boolean, modifier: Modifier = Modifier, icon: ImageVector? = null, onClick: () -> Unit) {
+fun Pill(label: String, selected: Boolean, modifier: Modifier = Modifier, icon: ImageVector? = null, dot: Color? = null, onClick: () -> Unit) {
     val c = Tokens.colors
     Row(
         modifier.height(34.dp).clip(Tokens.Radius.control).background(if (selected) c.accentSoft else c.elevated)
@@ -142,6 +142,7 @@ fun Pill(label: String, selected: Boolean, modifier: Modifier = Modifier, icon: 
             .clickable(role = Role.Button, onClick = onClick).semantics { this.selected = selected }.padding(horizontal = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        if (dot != null) Box(Modifier.padding(end = 7.dp).size(12.dp).background(dot, CircleShape).border(1.dp, c.strong, CircleShape))
         if (icon != null) Icon(icon, null, Modifier.padding(end = 6.dp).size(15.dp), tint = if (selected) c.accent else c.secondary)
         Text(label, style = Tokens.Type.small, color = if (selected) c.text else c.secondary, maxLines = 1)
     }
@@ -191,7 +192,7 @@ fun Hairline(modifier: Modifier = Modifier) = Box(modifier.fillMaxWidth().height
 @Composable
 fun FrameTile(
     title: String, selected: Boolean, thumb: AndroidBitmap?, modifier: Modifier = Modifier, icon: ImageVector? = null, code: String? = null,
-    favorite: Boolean = false, description: String = title, onLongClick: (() -> Unit)? = null, onClick: () -> Unit,
+    favorite: Boolean = false, description: String = title, onLongClick: (() -> Unit)? = null, longClickLabel: String? = null, onClick: () -> Unit,
 ) {
     val c = Tokens.colors
     val source = remember { MutableInteractionSource() }
@@ -199,7 +200,7 @@ fun FrameTile(
     val scale by animateFloatAsState(if (pressed) 0.96f else 1f, tween(120))
     Column(
         modifier.width(68.dp).graphicsLayer { scaleX = scale; scaleY = scale }
-            .combinedClickable(source, null, role = Role.Button, onLongClick = onLongClick, onClick = onClick)
+            .combinedClickable(source, null, role = Role.Button, onLongClickLabel = longClickLabel, onLongClick = onLongClick, onClick = onClick)
             .semantics { this.selected = selected; contentDescription = description },
     ) {
         Box(
