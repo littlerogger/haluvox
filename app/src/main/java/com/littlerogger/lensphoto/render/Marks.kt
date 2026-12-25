@@ -44,8 +44,8 @@ class Marks(context: Context) {
             else -> 1.1f to 1.1f
         }.let { (x, y) -> m.size * x to m.size * y }
         val p = textPaint(m, 100f)
-        val lines = m.text.lines()
-        return m.size * (lines.maxOf { p.measureText(it) } / 200f + 0.4f) to m.size * (lines.size * 0.65f + 0.3f)
+        val lines = (if (m.kind == MarkKind.LABEL) m.text.uppercase() else m.text).lines() // a etiqueta sai em maiúsculas
+        return m.size * (lines.maxOf { p.measureText(it) } / 200f + (if (m.kind == MarkKind.LABEL) 0.5f else 0.4f)) to m.size * (lines.size * 0.65f + 0.3f)
     }
 
     private fun textPaint(m: Mark, size: Float) = Paint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG).apply {
