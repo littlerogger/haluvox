@@ -17,7 +17,6 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.calculateCentroid
 import androidx.compose.foundation.gestures.calculatePan
 import androidx.compose.foundation.gestures.calculateZoom
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -29,9 +28,6 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Redo
@@ -153,15 +149,15 @@ fun EditorScreen(model: EditorViewModel, ui: EditorUi) {
                 Tab.FRAMES -> FramesPanel(model, ui)
                 Tab.CROP -> CropPanel(model, ui, original, ratio) { ratio = it }
             }
-            LazyRow(Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.SpaceAround) {
-                items(Tab.entries) { t ->
+            Row(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+                Tab.entries.forEach { t ->
                     val color = if (t == tab) Amber else Muted
                     Column(
-                        Modifier.clip(RoundedCornerShape(12.dp)).clickable { tab = t }.widthIn(min = 64.dp).padding(horizontal = 6.dp, vertical = 8.dp),
+                        Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).clickable { tab = t }.padding(vertical = 8.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
                         Icon(t.icon, null, Modifier.size(22.dp), tint = color)
-                        Text(t.label, Modifier.padding(top = 3.dp), color = color, fontSize = 11.sp, maxLines = 1)
+                        Text(t.label, Modifier.padding(top = 3.dp), color = color, fontSize = 10.sp, letterSpacing = 0.sp, maxLines = 1, softWrap = false)
                     }
                 }
             }

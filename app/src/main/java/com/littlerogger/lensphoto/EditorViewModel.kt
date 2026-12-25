@@ -280,7 +280,10 @@ class EditorViewModel(app: Application, private val saved: SavedStateHandle) : A
     /** Um toque: corrige a luz e aplica a melhor sugestão. */
     fun chooseForMe() {
         val s = stats ?: return
-        val best = _ui.value.suggestions.firstOrNull() ?: return
+        val ui = _ui.value
+        // Sem um pedido explícito, prefere um filme: moldura e data são gosto pessoal.
+        val asked = ui.moods.isNotEmpty() || !Recommender.understand(ui.wishText).isEmpty
+        val best = (if (asked) null else ui.suggestions.firstOrNull { catalog.byId(it.id) != null }) ?: ui.suggestions.firstOrNull() ?: return
         edit {
             val film = catalog.byId(best.id)
             val style = if (film != null) Look() else best.look
@@ -408,7 +411,14 @@ class EditorViewModel(app: Application, private val saved: SavedStateHandle) : A
 
     private fun report(e: Exception, fallback: String) {
         android.util.Log.e("LensPhoto", fallback, e)
-        message(if (e is IOException || e is IllegalArgumentException) e.message ?: fallback else fallback)
+        message(
+            when (e) {
+                is java.io.FileNotFoundException -> "Arquivo não encontrado"
+                is SecurityException -> "Sem permissão para abrir esta foto"
+                is IOException, is IllegalArgumentException -> e.message ?: fallback
+                else -> fallback
+            },
+        )
     }
 
     companion object {

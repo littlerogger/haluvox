@@ -67,6 +67,8 @@ uniform float uGrain, uGrainSize, uHalation, uBloom, uVignette, uLeak, uAberrati
 uniform float uStrength, uMono;
 uniform int uLeakStyle;
 
+// 1 abaixo de a, 0 acima de b. (smoothstep com limites invertidos é indefinido no GLSL e falha em algumas GPUs.)
+float falloff(float a, float b, float x) { return 1.0 - smoothstep(a, b, x); }
 vec3 fetch(vec2 uv) { return texture(uImage, (uv - uSource.xy) / uSource.zw).rgb; }
 
 // Hash inteiro (PCG): dá o mesmo resultado em qualquer GPU, ao contrário do sin() clássico.
@@ -94,7 +96,7 @@ vec3 lightLeak(vec2 uv) {
     else if (uLeakStyle == 2) d = 1.0 - uv.y;
     else if (uLeakStyle == 3) d = abs(uv.x - 0.32 - 0.12 * uv.y) * 1.6;
     else d = min(uv.x, 1.0 - uv.x) * 1.5;
-    float f = smoothstep(0.62, 0.0, d + wobble);
+    float f = falloff(0.0, 0.62, d + wobble);
     vec3 hot = mix(vec3(0.85, 0.10, 0.06), vec3(1.0, 0.50, 0.12), smoothstep(0.15, 0.65, f));
     return mix(hot, vec3(1.0, 0.88, 0.62), smoothstep(0.65, 1.0, f)) * f;
 }
@@ -109,16 +111,16 @@ float dust(vec2 p) {
         vec2 d = g - vec2(cell) - h.xy;
         if (h.z < 0.45) {                                   // ciscos
             float r = 0.008 + 0.028 * k.x * k.x;
-            v += smoothstep(r, r * 0.4, length(d * vec2(1.0, 0.6 + k.y))) * 0.9;
+            v += falloff(r * 0.4, r, length(d * vec2(1.0, 0.6 + k.y))) * 0.9;
         } else if (h.z > 0.90) {                            // fiapos curvos
             float R = 0.25 + 0.4 * k.x, a = atan(d.y, d.x) + 3.14159 * k.y;
-            v += smoothstep(0.014, 0.004, abs(length(d) - R)) * smoothstep(0.75, 0.55, abs(a)) * 0.7;
+            v += falloff(0.004, 0.014, abs(length(d) - R)) * falloff(0.55, 0.75, abs(a)) * 0.7;
         }
     }
     for (int i = 0; i < 4; i++) {                           // riscos verticais do transporte do filme
         vec3 h = hash(ivec2(i, 5), 23);
         float x = h.x + 0.004 * noise(vec2(p.y * 3.0, float(i)), 24).x;
-        v += smoothstep(0.0011, 0.0003, abs(p.x - x)) * smoothstep(0.45, 0.8, noise(vec2(p.y * 6.0, float(i) * 7.0), 25).y) * 0.55;
+        v += falloff(0.0003, 0.0011, abs(p.x - x)) * smoothstep(0.45, 0.8, noise(vec2(p.y * 6.0, float(i) * 7.0), 25).y) * 0.55;
     }
     return min(v, 1.0);
 }
@@ -151,7 +153,8 @@ void main() {
 
     // Luz que se espalha na emulsão e na lente
     float glow = max(max(near.r, max(near.g, near.b)) - 0.6 * smoothstep(0.5, 1.0, l), 0.0);
-    lin += vec3(1.0, 0.26, 0.06) * glow * uHalation * 1.3;
+    glow = 1.0 - exp(-glow * 5.0);                          // luzes pequenas também precisam de halo
+    lin += vec3(0.80, 0.17, 0.035) * glow * uHalation * (1.0 - 0.7 * min(lin, 1.0));
     lin += far.rgb * uBloom * 0.75 * (1.0 - min(lin, 1.0));
 
     c = clamp(toSrgb(lin), 0.0, 1.0);

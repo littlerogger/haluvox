@@ -7,6 +7,7 @@ import android.provider.OpenableColumns
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -55,7 +56,9 @@ import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -75,6 +78,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
@@ -149,14 +155,21 @@ private fun ActionCard(icon: ImageVector, label: String, onClick: () -> Unit) {
 
 @Composable
 private fun Chip(label: String, selected: Boolean, onClick: () -> Unit) =
-    FilterChip(selected, onClick, label = { Text(label, fontSize = 13.sp) }, shape = CircleShape)
+    FilterChip(
+        selected, onClick, label = { Text(label, fontSize = 13.sp) }, shape = CircleShape,
+        colors = FilterChipDefaults.filterChipColors(selectedContainerColor = Amber, selectedLabelColor = Ink),
+    )
 
 /** Controle deslizante com valor de -100 a 100; toque no número para voltar ao padrão. */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ValueSlider(label: String, value: Float, min: Float, default: Float, onChange: (Float) -> Unit, onDone: () -> Unit) {
     Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(label, Modifier.width(104.dp), fontSize = 13.sp, lineHeight = 15.sp, maxLines = 2)
-        Slider(value, onChange, Modifier.weight(1f), valueRange = min..1f, onValueChangeFinished = onDone)
+        Slider(
+            value, onChange, Modifier.weight(1f), valueRange = min..1f, onValueChangeFinished = onDone,
+            track = { SliderTrack(it.value, min) },
+        )
         val shown = (value * 100).roundToInt()
         Text(
             if (min < 0 && shown > 0) "+$shown" else "$shown",
@@ -164,6 +177,17 @@ private fun ValueSlider(label: String, value: Float, min: Float, default: Float,
             style = EdgePrint, color = if (abs(value - default) > 0.005f) Amber else Muted, textAlign = TextAlign.End,
         )
     }
+}
+
+/** Trilho preenchido a partir do zero, para dar para ver de relance se o ajuste é positivo ou negativo. */
+@Composable
+private fun SliderTrack(value: Float, min: Float) = Canvas(Modifier.fillMaxWidth().height(4.dp)) {
+    fun x(v: Float) = (v - min) / (1f - min) * size.width
+    val radius = CornerRadius(size.height / 2)
+    drawRoundRect(PanelHigh, cornerRadius = radius)
+    val from = minOf(x(0f), x(value))
+    drawRoundRect(Amber, Offset(from, 0f), Size(maxOf(x(0f), x(value)) - from, size.height), radius)
+    if (min < 0) drawCircle(Muted, size.height * 0.75f, Offset(x(0f), center.y))
 }
 
 @Composable
@@ -183,7 +207,7 @@ fun ForYouPanel(model: EditorViewModel, ui: EditorUi) {
     var text by remember(ui.photo) { mutableStateOf(ui.wishText) }
     val keyboard = LocalSoftwareKeyboardController.current
     val list = rememberLazyListState()
-    LaunchedEffect(ui.suggestions) { list.scrollToItem(0) }
+    LaunchedEffect(ui.suggestions) { list.requestScrollToItem(0) }
     val copy = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { it?.let(model::copyStyle) }
 
     Column(Modifier.padding(top = 10.dp)) {
@@ -194,7 +218,7 @@ fun ForYouPanel(model: EditorViewModel, ui: EditorUi) {
         }
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(found, Modifier.weight(1f), color = Amber, style = EdgePrint, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Button(onClick = model::chooseForMe, enabled = ui.suggestions.isNotEmpty(), contentPadding = PaddingValues(horizontal = 14.dp), modifier = Modifier.height(36.dp)) {
+            Button(onClick = model::chooseForMe, enabled = ui.suggestions.isNotEmpty() && !ui.analyzing, contentPadding = PaddingValues(horizontal = 14.dp), modifier = Modifier.height(36.dp)) {
                 Icon(Icons.Outlined.AutoAwesome, null, Modifier.size(16.dp))
                 Text("Escolher por mim", Modifier.padding(start = 6.dp), fontSize = 13.sp)
             }
@@ -202,7 +226,7 @@ fun ForYouPanel(model: EditorViewModel, ui: EditorUi) {
         OutlinedTextField(
             text, { text = it; if (it.isEmpty()) model.wish(text = "") },
             Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-            placeholder = { Text("Que estilo você quer? Ex.: praia anos 70", fontSize = 14.sp, color = Muted) },
+            placeholder = { Text("Que estilo? Ex.: praia anos 70", fontSize = 14.sp, color = Muted, maxLines = 1, overflow = TextOverflow.Ellipsis) },
             singleLine = true, shape = RoundedCornerShape(14.dp),
             leadingIcon = { Icon(Icons.Outlined.Search, null, tint = Muted) },
             trailingIcon = if (text.isEmpty()) null else ({ IconButton(onClick = { text = ""; model.wish(text = "") }) { Icon(Icons.Outlined.Close, "Limpar") } }),
@@ -249,6 +273,8 @@ fun FilmsPanel(model: EditorViewModel, ui: EditorUi, onAll: () -> Unit) {
             else -> model.catalog.films.filter { it.brand == brand }
         }
     }
+    // Filme escolhido em outra tela (grade ou importação): mostra a marca dele.
+    LaunchedEffect(current?.id) { if (current != null && current !in films) brand = current.brand }
     val picker = rememberLutPicker(model)
     var deleting by remember { mutableStateOf<Film?>(null) }
 

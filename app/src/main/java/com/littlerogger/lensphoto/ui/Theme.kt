@@ -1,6 +1,7 @@
 package com.littlerogger.lensphoto.ui
 
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
@@ -23,7 +24,7 @@ private val colors = darkColorScheme(
     primary = Amber, onPrimary = Ink, secondary = Teal, onSecondary = Cream, tertiary = Red,
     background = Ink, onBackground = Cream, surface = Panel, onSurface = Cream, onSurfaceVariant = Muted,
     surfaceVariant = PanelHigh, surfaceContainer = Panel, surfaceContainerHigh = PanelHigh, surfaceContainerHighest = PanelHigh,
-    secondaryContainer = Amber, onSecondaryContainer = Ink, outline = Color(0xFF4A433B), outlineVariant = Color(0xFF332D27), error = Color(0xFFFF8A75),
+    secondaryContainer = Color(0xFF3A332B), onSecondaryContainer = Cream, outline = Color(0xFF4A433B), outlineVariant = Color(0xFF332D27), error = Color(0xFFFF8A75),
 )
 
 /** Letra de borda de filme, usada em números e nomes técnicos. */
@@ -31,4 +32,6 @@ val EdgePrint = TextStyle(fontFamily = FontFamily.Monospace, fontWeight = FontWe
 
 @Composable
 fun LensPhotoTheme(content: @Composable () -> Unit) =
-    MaterialTheme(colorScheme = colors, typography = Typography(), content = content)
+    MaterialTheme(colorScheme = colors, typography = Typography()) {
+        Surface(color = Ink, contentColor = Cream, content = content)
+    }

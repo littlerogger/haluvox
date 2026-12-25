@@ -44,7 +44,7 @@ class Recommender(private val catalog: FilmCatalog) {
             Cameras.all.map { camera ->
                 val scene = camera.scenes.filter { it in scenes }.maxByOrNull { scenes.getValue(it) }
                 val mood = wish.moods.firstOrNull { it in camera.moods }
-                var score = 0.15f + (scene?.let { scenes.getValue(it) * 0.8f } ?: 0f)
+                var score = 0.05f + (scene?.let { scenes.getValue(it) * 0.8f } ?: 0f)
                 if (wish.moods.isNotEmpty()) score += 1.5f * wish.moods.count { it in camera.moods } / wish.moods.size - 0.6f
                 if (wish.moods.isEmpty() && Mood.MONO in camera.moods) score -= 0.25f
                 Scored(score, camera.moods.contains(Mood.MONO), "camera", reason(scene, mood) ?: "", Suggestion("camera_${camera.id}", camera.name, camera.description, camera.look(catalog)))
