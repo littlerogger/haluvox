@@ -1,8 +1,6 @@
 package com.littlerogger.lensphoto.ui
 
 import android.Manifest
-import android.content.ClipData
-import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.os.Build
@@ -12,11 +10,6 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.gestures.calculateCentroid
-import androidx.compose.foundation.gestures.calculatePan
-import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -51,7 +44,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -59,13 +51,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.input.pointer.PointerEventTimeoutCancellationException
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
@@ -90,6 +77,7 @@ fun EditorScreen(model: EditorViewModel, ui: EditorUi) {
     val preview by model.preview.collectAsStateWithLifecycle()
     val original by model.original.collectAsStateWithLifecycle()
     var tab by rememberSaveable { mutableStateOf(Tab.FOR_YOU) }
+    var full by rememberSaveable { mutableStateOf(false) }
     var leaving by remember { mutableStateOf(false) }
     var allFilms by rememberSaveable { mutableStateOf(false) }
     var ratio by rememberSaveable { mutableStateOf<Float?>(null) }
@@ -122,12 +110,7 @@ fun EditorScreen(model: EditorViewModel, ui: EditorUi) {
             IconButton(onClick = model::redo, enabled = ui.canRedo) { Icon(Icons.AutoMirrored.Outlined.Redo, "Refazer") }
             Spacer(Modifier.weight(1f))
             IconButton(onClick = {
-                model.share { uri ->
-                    val send = Intent(Intent.ACTION_SEND).setType("image/jpeg").putExtra(Intent.EXTRA_STREAM, uri)
-                        .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                    send.clipData = ClipData.newRawUri(null, uri)
-                    context.startActivity(Intent.createChooser(send, "Compartilhar foto"))
-                }
+                model.share { sharePhoto(context, it) }
             }) { Icon(Icons.Outlined.Share, "Compartilhar") }
             Button(onClick = ::save, Modifier.padding(end = 8.dp)) { Text("Salvar") }
         }
@@ -136,7 +119,7 @@ fun EditorScreen(model: EditorViewModel, ui: EditorUi) {
             val image = preview
             if (image == null) CircularProgressIndicator(color = Amber)
             else if (tab == Tab.CROP) CropView(image, ui, ratio, model)
-            else Preview(image, original)
+            else ZoomableImage(image, Modifier.fillMaxSize(), original, padding = 8.dp) { full = true }
         }
 
         Column(Modifier.fillMaxWidth().background(Panel)) {
@@ -165,6 +148,12 @@ fun EditorScreen(model: EditorViewModel, ui: EditorUi) {
     }
 
     if (allFilms) AllFilmsScreen(model, ui) { allFilms = false }
+    preview?.takeIf { full }?.let { image ->
+        FullScreen(onClose = { full = false }) {
+            ZoomableImage(image, Modifier.fillMaxSize(), original, doubleTap = true) { full = false }
+            FadingHint("Toque para voltar · segure para ver o original", Modifier.align(Alignment.BottomCenter))
+        }
+    }
     if (leaving) AlertDialog(
         onDismissRequest = { leaving = false },
         title = { Text("Sair sem salvar?") },
@@ -172,66 +161,6 @@ fun EditorScreen(model: EditorViewModel, ui: EditorUi) {
         confirmButton = { TextButton(onClick = { leaving = false; model.close() }) { Text("Descartar") } },
         dismissButton = { TextButton(onClick = { leaving = false }) { Text("Continuar editando") } },
     )
-}
-
-/** Segure para ver o original; use dois dedos para ampliar. */
-@Composable
-private fun Preview(image: Bitmap, original: Bitmap?) {
-    var comparing by remember { mutableStateOf(false) }
-    var zoom by remember { mutableFloatStateOf(1f) }
-    var pan by remember { mutableStateOf(Offset.Zero) }
-    Box(
-        Modifier.fillMaxSize().clipToBounds().pointerInput(Unit) {
-            awaitEachGesture {
-                awaitFirstDown()
-                try {
-                    // Espera curta: se o dedo se mexer ou entrar um segundo dedo, é zoom e não comparação.
-                    withTimeout(180) {
-                        while (true) {
-                            val event = awaitPointerEvent()
-                            if (event.changes.none { it.pressed }) return@withTimeout
-                            if (event.changes.count { it.pressed } > 1 || event.calculatePan().getDistance() > 6f) break
-                        }
-                    }
-                } catch (_: PointerEventTimeoutCancellationException) {
-                    comparing = true
-                }
-                do {
-                    val event = awaitPointerEvent()
-                    val fingers = event.changes.count { it.pressed }
-                    if (fingers > 1) comparing = false
-                    if (!comparing && fingers > 0 && (fingers > 1 || zoom > 1f)) {
-                        val old = zoom
-                        zoom = (zoom * event.calculateZoom()).coerceIn(1f, 6f)
-                        val center = Offset(size.width / 2f, size.height / 2f)
-                        val focus = event.calculateCentroid() - center
-                        val moved = (pan - focus) * (zoom / old) + focus + event.calculatePan()
-                        val limit = (zoom - 1) / 2
-                        pan = Offset(
-                            moved.x.coerceIn(-size.width * limit, size.width * limit),
-                            moved.y.coerceIn(-size.height * limit, size.height * limit),
-                        )
-                        event.changes.forEach { it.consume() }
-                    }
-                } while (event.changes.any { it.pressed })
-                comparing = false
-            }
-        },
-        contentAlignment = Alignment.Center,
-    ) {
-        val shown = if (comparing && original != null) original else image
-        Image(
-            remember(shown) { shown.asImageBitmap() }, if (comparing) "Foto original" else "Foto editada",
-            Modifier.fillMaxSize().padding(horizontal = 8.dp).graphicsLayer {
-                scaleX = zoom; scaleY = zoom; translationX = pan.x; translationY = pan.y
-            },
-            contentScale = ContentScale.Fit,
-        )
-        if (comparing) Text(
-            "ORIGINAL", Modifier.align(Alignment.TopCenter).padding(12.dp).clip(RoundedCornerShape(6.dp)).background(Ink.copy(alpha = 0.7f)).padding(horizontal = 10.dp, vertical = 4.dp),
-            color = Amber, style = EdgePrint,
-        )
-    }
 }
 
 @Composable

@@ -1,5 +1,7 @@
 package com.littlerogger.lensphoto
 
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import com.littlerogger.lensphoto.lut.FloatCube
 import com.littlerogger.lensphoto.lut.Lut
 import com.littlerogger.lensphoto.lut.StyleTransfer
@@ -19,6 +21,8 @@ import com.littlerogger.lensphoto.smart.Recommender
 import com.littlerogger.lensphoto.smart.SceneDetector
 import com.littlerogger.lensphoto.smart.Wish
 import com.littlerogger.lensphoto.ui.dragCrop
+import com.littlerogger.lensphoto.ui.limitPan
+import com.littlerogger.lensphoto.ui.rotationFor
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
@@ -226,6 +230,29 @@ class CoreTest {
                 if (ratio != null) assertEquals(ratio, c.width / c.height, ratio * 0.02f)
             }
         }
+    }
+
+    // endregion
+
+    // region Câmera e tela cheia
+
+    @Test fun proporcaoDaCameraAcompanhaAPosicaoDoCelular() {
+        for (ratio in ShotRatio.entries) for (photo in listOf(4 / 3f, 3 / 4f)) {
+            val crop = ratio.crop(photo)
+            val result = crop.width * photo / crop.height
+            assertEquals(ratio.label, if (photo < 1) 1 / ratio.value else ratio.value, result, 1e-3f)
+            assertTrue(crop.left >= -1e-6f && crop.top >= -1e-6f && crop.right <= 1.000001f && crop.bottom <= 1.000001f)
+        }
+    }
+
+    @Test fun celularDeitadoGiraAFotoParaOLadoCerto() {
+        assertEquals(listOf(0, 3, 2, 1, 0), listOf(0, 90, 180, 270, 359).map(::rotationFor)) // Surface.ROTATION_*
+    }
+
+    @Test fun fotoAmpliadaNaoSaiDaTela() {
+        val size = Size(1000f, 2000f)
+        assertEquals(Offset(500f, -1000f), limitPan(Offset(9000f, -9000f), 2f, size))
+        assertEquals(Offset.Zero, limitPan(Offset(50f, 50f), 1f, size))
     }
 
     // endregion

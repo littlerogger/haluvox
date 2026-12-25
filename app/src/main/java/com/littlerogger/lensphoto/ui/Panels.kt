@@ -113,7 +113,7 @@ private val Gap = Arrangement.spacedBy(8.dp)
 // region Peças comuns
 
 @Composable
-private fun rememberThumb(model: EditorViewModel, ui: EditorUi, look: Look): Bitmap? =
+internal fun rememberThumb(model: EditorViewModel, ui: EditorUi, look: Look): Bitmap? =
     produceState<Bitmap?>(null, look, ui.thumbVersion) { value = model.thumb(look) }.value
 
 @OptIn(ExperimentalFoundationApi::class)
@@ -154,7 +154,7 @@ private fun ActionCard(icon: ImageVector, label: String, onClick: () -> Unit) {
 }
 
 @Composable
-private fun Chip(label: String, selected: Boolean, onClick: () -> Unit) =
+internal fun Chip(label: String, selected: Boolean, onClick: () -> Unit) =
     FilterChip(
         selected, onClick, label = { Text(label, fontSize = 13.sp) }, shape = CircleShape,
         colors = FilterChipDefaults.filterChipColors(selectedContainerColor = Amber, selectedLabelColor = Ink),
@@ -337,7 +337,7 @@ private fun displayName(context: Context, uri: Uri): String {
     return (name ?: "Filtro importado").substringBeforeLast('.').replace('_', ' ').trim().take(40).ifEmpty { "Filtro importado" }
 }
 
-private fun searchable(s: String) =
+internal fun searchable(s: String) =
     Normalizer.normalize(s.lowercase(), Normalizer.Form.NFD).replace(Regex("\\p{M}+|[^a-z0-9]"), "")
 
 @Composable

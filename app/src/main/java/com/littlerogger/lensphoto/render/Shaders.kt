@@ -8,7 +8,8 @@ internal object Shaders {
     const val VERTEX = """#version 300 es
 in vec2 aPos;
 out vec2 vPos;
-void main() { vPos = aPos; gl_Position = vec4(aPos * 2.0 - 1.0, 0.0, 1.0); }
+uniform float uFlipY;   // 1 ao desenhar na tela, cuja origem fica embaixo
+void main() { vPos = aPos; gl_Position = vec4((aPos * 2.0 - 1.0) * vec2(1.0, 1.0 - 2.0 * uFlipY), 0.0, 1.0); }
 """
 
     private const val COMMON = """#version 300 es
@@ -26,6 +27,17 @@ vec3 whiteBalance() {
     return g / luma(g);
 }
 vec3 expose(vec3 linear) { return linear * exp2(uExposure * 2.0) * whiteBalance(); }
+"""
+
+    /** Copia o quadro da câmera já na posição certa; [uMatrix] junta rotação, espelho e recorte. */
+    const val CAMERA = """#version 300 es
+#extension GL_OES_EGL_image_external_essl3 : require
+precision highp float;
+in vec2 vPos;
+out vec4 outColor;
+uniform samplerExternalOES uImage;
+uniform mat4 uMatrix;
+void main() { outColor = vec4(texture(uImage, (uMatrix * vec4(vPos, 0.0, 1.0)).xy).rgb, 1.0); }
 """
 
     /** Separa os realces (rgb) e a luminância (a) antes do desfoque. */
@@ -65,7 +77,7 @@ uniform vec2 uSize;          // tamanho total em pixels
 uniform float uContrast, uHighlights, uShadows, uSaturation, uVibrance, uClarity, uSharpness, uFade;
 uniform float uGrain, uGrainSize, uHalation, uBloom, uVignette, uLeak, uAberration, uDust;
 uniform float uStrength, uMono;
-uniform int uLeakStyle;
+uniform int uLeakStyle, uGrainSeed;
 
 // 1 abaixo de a, 0 acima de b. (smoothstep com limites invertidos é indefinido no GLSL e falha em algumas GPUs.)
 float falloff(float a, float b, float x) { return 1.0 - smoothstep(a, b, x); }
@@ -172,7 +184,7 @@ void main() {
     if (uLeak > 0.0) c = 1.0 - (1.0 - c) * (1.0 - lightLeak(uv) * uLeak);
     if (uGrain > 0.0) {
         vec2 g = p * mix(1500.0, 420.0, uGrainSize);
-        vec3 n = 0.62 * noise(g, 1) + 0.38 * noise(g * 2.03 + 17.0, 2) - 0.5;
+        vec3 n = 0.62 * noise(g, 1 + uGrainSeed) + 0.38 * noise(g * 2.03 + 17.0, 2 + uGrainSeed) - 0.5;
         n = mix(n, vec3(n.g), mix(0.65, 1.0, uMono));
         float tone = luma(c);
         c += n * uGrain * 0.55 * (0.25 + 3.0 * tone * (1.0 - tone));

@@ -16,6 +16,7 @@ import com.littlerogger.lensphoto.model.Geometry
 import com.littlerogger.lensphoto.model.Look
 import com.littlerogger.lensphoto.model.Param
 import com.littlerogger.lensphoto.render.GlRenderer
+import com.littlerogger.lensphoto.render.LiveRenderer
 import com.littlerogger.lensphoto.render.Photos
 import com.littlerogger.lensphoto.render.Source
 import com.littlerogger.lensphoto.smart.SceneDetector
@@ -146,5 +147,29 @@ class RenderTest {
     @Test fun detectorRodaSemInternet() = runBlocking {
         val scenes = SceneDetector().detect(gradient(320, 240))
         assertTrue(scenes.values.all { it > 0f })
+    }
+
+    /** A posição de cada canto da tela na textura da câmera, com o celular em pé e deitado. */
+    @Test fun cameraFicaEmPeECentralizada() {
+        val identity = FloatArray(16).also { android.opengl.Matrix.setIdentityM(it, 0) }
+        fun at(m: FloatArray, x: Float, y: Float): Pair<Float, Float> {
+            val out = FloatArray(4)
+            android.opengl.Matrix.multiplyMV(out, 0, m, 0, floatArrayOf(x, y, 0f, 1f), 0)
+            return out[0] to out[1]
+        }
+        fun check(expected: Pair<Float, Float>, actual: Pair<Float, Float>) {
+            assertEquals(expected.first, actual.first, 1e-4f)
+            assertEquals(expected.second, actual.second, 1e-4f)
+        }
+        // Sem giro: o alto da tela é o alto da imagem (v = 1 na textura).
+        val plain = LiveRenderer.placement(identity, 0, false, 0.75f, 0.75f)
+        check(0f to 1f, at(plain, 0f, 0f)); check(1f to 0f, at(plain, 1f, 1f))
+        // Girada 90 graus no sentido horário: o canto de baixo à esquerda da imagem sobe para o alto à esquerda.
+        check(0f to 0f, at(LiveRenderer.placement(identity, 90, false, 0.75f, 0.75f), 0f, 0f))
+        check(1f to 1f, at(LiveRenderer.placement(identity, -90, false, 0.75f, 0.75f), 0f, 0f))
+        // Quadrado de uma imagem 3:4: usa a largura toda e corta o alto e o pé por igual.
+        val square = LiveRenderer.placement(identity, 0, false, 0.75f, 1f)
+        check(0f to 0.875f, at(square, 0f, 0f)); check(1f to 0.125f, at(square, 1f, 1f))
+        check(1f to 1f, at(LiveRenderer.placement(identity, 0, true, 0.75f, 0.75f), 0f, 0f))
     }
 }
