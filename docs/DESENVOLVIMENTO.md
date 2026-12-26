@@ -1,6 +1,6 @@
 # Para quem programa
 
-Como compilar, lançar versões e achar cada coisa no código do [Haluvox](../README.md).
+Como compilar, lançar versões e achar cada coisa no código do [Haluvox](../README.pt-BR.md).
 
 ## Compilar
 
@@ -56,7 +56,7 @@ Os nomes que o app dá aos negativos ficam guardados em português e são traduz
 
 ## Site
 
-O site fica em `_site-propostas/movimento`. Os arquivos de trabalho estão em `fonte/`; `python3 fonte/montar.py` junta tudo em `index.html` e transforma o [PRIVACIDADE.md](../PRIVACIDADE.md) em `privacidade.html`. O mesmo site fica em três endereços:
+O site fica em `_site-propostas/movimento`. Os arquivos de trabalho estão em `fonte/`, com os textos em `fonte/textos.json`. `python3 fonte/montar.py` junta tudo em `index.html` (português) e `en.html` (inglês), e transforma o [PRIVACIDADE.md](../PRIVACIDADE.md) e o [PRIVACY.md](../PRIVACY.md) em `privacidade.html` e `privacy.html`. Quem abre o endereço com o navegador em outro idioma vai para o inglês; o botão PT volta. O mesmo site fica em três endereços:
 
 - **haluvox.web.app** (Firebase, o principal): publicado à mão, com `firebase deploy --only hosting` dentro de `_site-propostas/movimento`.
 - **haluvox.vercel.app** (Vercel, reserva): atualizado sozinho a cada envio para a `main`.

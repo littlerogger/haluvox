@@ -1,6 +1,6 @@
 # Suas fotos não saem do celular
 
-Política de privacidade do Haluvox, atualizada em 25 de dezembro de 2026.
+Política de privacidade do Haluvox, atualizada em 26 de dezembro de 2026.
 
 O Haluvox não tem conta, anúncio nem medição de uso. Ninguém recebe suas fotos, seus vídeos ou informações sobre você, nem quem fez o aplicativo.
 
@@ -46,7 +46,7 @@ Ao enviar uma foto para outro aplicativo, valem as regras de privacidade dele.
 
 ## Este site
 
-O site do Haluvox não usa cookies nem mede visitas. Ele fica hospedado no GitHub, que também recebe o endereço de internet de quem visita.
+O site do Haluvox não usa cookies nem mede visitas. Ele olha o idioma do navegador só para abrir em português ou em inglês. O endereço principal fica no Firebase, do Google, e há cópias na Vercel e no GitHub. Quem hospeda a página recebe o endereço de internet de quem visita.
 
 ## Dúvidas e mudanças
 

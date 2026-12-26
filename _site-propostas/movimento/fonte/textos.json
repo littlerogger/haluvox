@@ -1,0 +1,52 @@
+{
+  "pt": {
+    "arquivo": "index.html", "codigo": "pt-BR",
+    "titulo": "Haluvox: fotos com filme analógico",
+    "descricao": "Editor de fotos e câmera para Android com a cor, o grão e os defeitos de 105 filmes analógicos. Suas fotos não saem do celular.",
+    "outra": "en.html", "outra_codigo": "en", "outra_sigla": "EN", "outra_nome": "English",
+    "baixar": "Baixar", "partes": "Partes da página", "inicio": "Início", "grao": "Grão", "negativo": "Negativo", "filmes": "105 filmes", "bolso": "No bolso",
+    "filme_site": "Filme do site",
+    "fala_inicio": "Editor de fotos com filme analógico, para Android.",
+    "dica_mouse": "Mova o mouse para revelar.", "dica_dedo": "Passe o dedo para revelar.",
+    "titulo_grao": "Toda foto é feita de grãos", "fala_grao": "Cada filme do Haluvox tem o próprio grão. Você muda a quantidade e o tamanho.",
+    "titulo_negativo": "O negativo fica", "fala_negativo": "A foto original continua inteira. Reabra a edição, troque o filme e copie de novo.",
+    "filmes_mouse": "Arraste para girar. Clique em um e o site inteiro muda de filme.", "filmes_dedo": "Arraste de lado para girar. Toque em um e o site inteiro muda de filme.",
+    "titulo_bolso": "No seu bolso", "fala_bolso": "A luz passa pela lente, pela exposição, pelo filme e pelo papel. O aplicativo segue essa mesma ordem.",
+    "titulo_revele": "Revele a sua", "baixar_android": "Baixar para Android", "requisitos": "Para Android 8.0 ou mais novo. O celular vai pedir para permitir a instalação.",
+    "creditos": "Fotos do Unsplash: {{CREDITOS}}. As telas do celular são do aplicativo.",
+    "avisos": "Nomes de filmes e marcas são só descritivos, sem vínculo com os fabricantes. Tabelas de cor sob licença CC BY-SA 4.0: RawTherapee Film Simulation (Pat David, Pavlov Dmitry, Michael Ezra) e coleção cyangraphics (Marc Roovers, Juan Melara), adaptadas.",
+    "privacidade": "Privacidade", "contato": "Contato",
+    "js": {
+      "acende": "Acender a luz", "apaga": "Apagar a luz", "marcas": "Kodak, Fujifilm, Ilford, Polaroid, Agfa e outros.",
+      "toda": [["TODA     FOTO"], ["TODA", "FOTO"]], "feita": [["É FEITA"], ["É", "FEITA"]], "graos": [["DE GRÃOS"], ["DE", "GRÃOS"]],
+      "negativo": [["O NEGATIVO", "FICA"], ["O NEGA", "TIVO", "FICA"]], "filmes": "FILMES", "partes": ["PAPEL", "FILME", "LUZ", "LENTE"],
+      "bolso": [["NO SEU    BOLSO"], ["NO SEU", "BOLSO"]], "revele": [["REVELE A SUA"], ["REVELE", "A SUA"]]
+    },
+    "politica": { "de": "PRIVACIDADE.md", "arquivo": "privacidade.html", "outra": "privacy.html", "site": "index.html?pt", "titulo": "Privacidade do Haluvox", "descricao": "O que o Haluvox guarda, quando usa a internet e para que serve cada permissão.", "voltar": "Voltar ao site" }
+  },
+  "en": {
+    "arquivo": "en.html", "codigo": "en",
+    "titulo": "Haluvox: photos on analog film",
+    "descricao": "Photo editor and camera for Android with the color, grain and flaws of 105 analog films. Your photos never leave your phone.",
+    "outra": "index.html?pt", "outra_codigo": "pt-BR", "outra_sigla": "PT", "outra_nome": "Português",
+    "baixar": "Download", "partes": "Page sections", "inicio": "Start", "grao": "Grain", "negativo": "Negative", "filmes": "105 films", "bolso": "In your pocket",
+    "filme_site": "Film on this page",
+    "fala_inicio": "A photo editor with analog film, for Android.",
+    "dica_mouse": "Move the mouse to develop it.", "dica_dedo": "Swipe to develop it.",
+    "titulo_grao": "Every photo is made of grain", "fala_grao": "Each film in Haluvox has its own grain. You choose how much and how big.",
+    "titulo_negativo": "The negative stays", "fala_negativo": "Your original photo stays whole. Reopen the edit, change the film and print it again.",
+    "filmes_mouse": "Drag to spin. Click one and the whole page changes film.", "filmes_dedo": "Drag sideways to spin. Tap one and the whole page changes film.",
+    "titulo_bolso": "In your pocket", "fala_bolso": "Light goes through the lens, the exposure, the film and the paper. The app follows that same order.",
+    "titulo_revele": "Develop yours", "baixar_android": "Download for Android", "requisitos": "For Android 8.0 or newer. Your phone will ask you to allow the install.",
+    "creditos": "Photos from Unsplash: {{CREDITOS}}. The phone screens are from the app.",
+    "avisos": "Film and brand names are only descriptive, with no connection to the makers. Color tables under the CC BY-SA 4.0 license: RawTherapee Film Simulation (Pat David, Pavlov Dmitry, Michael Ezra) and the cyangraphics collection (Marc Roovers, Juan Melara), adapted.",
+    "privacidade": "Privacy", "contato": "Contact",
+    "js": {
+      "acende": "Turn on the light", "apaga": "Turn off the light", "marcas": "Kodak, Fujifilm, Ilford, Polaroid, Agfa and others.",
+      "toda": [["EVERY        PHOTO"], ["EVERY", "PHOTO"]], "feita": [["IS MADE"], ["IS", "MADE"]], "graos": [["OF GRAIN"], ["OF", "GRAIN"]],
+      "negativo": [["THE NEGATIVE", "STAYS"], ["THE", "NEGATIVE", "STAYS"]], "filmes": "FILMS", "partes": ["PAPER", "FILM", "LIGHT", "LENS"],
+      "bolso": [["IN YOUR        POCKET"], ["IN YOUR", "POCKET"]], "revele": [["DEVELOP YOURS"], ["DEVELOP", "YOURS"]]
+    },
+    "politica": { "de": "PRIVACY.md", "arquivo": "privacy.html", "outra": "privacidade.html", "site": "en.html", "titulo": "Haluvox privacy", "descricao": "What Haluvox keeps, when it uses the internet and what each permission is for.", "voltar": "Back to the site" }
+  }
+}

@@ -10,7 +10,7 @@ const atos = $$('.ato'), PLANO = [{ sobre: 0 }, { sobre: .3, tipo: 1 }, { sobre:
 let r, final, rtA, rtB, liq, cenas = [], y = 0, t = 0, ant = 0, filme = I('kodak_portra_400'), trocaT = 1, abre = 0, tops = [], alt = 1, medido = { w: 0, h: 0 }, visivel = true, morto = false, quadros = 0, acum = 0;
 
 const contador = $('#abre b'); const conta = (n) => { contador.textContent = n; };
-const simples = () => { document.body.className = 'simples'; $('#abre')?.remove(); morto = true; $('#filmes .fala').textContent = 'Kodak, Fujifilm, Ilford, Polaroid, Agfa e outros.'; for (const [q, k] of [['#inicio', 'gaguaf'], ['#grao', 'g1074'], ['#revele', 'g823']]) $(q).style.backgroundImage = `url(${IMG[k]})`; };
+const simples = () => { document.body.className = 'simples'; $('#abre')?.remove(); morto = true; $('#filmes .fala').textContent = T.marcas; for (const [q, k] of [['#inicio', 'gaguaf'], ['#grao', 'g1074'], ['#revele', 'g823']]) $(q).style.backgroundImage = `url(${IMG[k]})`; };
 
 function mede() {
   const m = $('#medida'), w = innerWidth, h = Math.max(innerHeight, m.offsetHeight); if (w === medido.w && Math.abs(h - medido.h) < 90) return posicoes(); medido = { w, h };
@@ -53,7 +53,7 @@ function laco(agora) {
 function poeFilme(i, x = .5, z = .06) { if (i === filme) return; const u = final.u; u.uFA.value = filme; u.uFB.value = i; u.uFC.value.set(x, z); filme = i; trocaT = 0; cenas[3]?.marca(i); $('#filme span').textContent = nomeDe(FILMES[i]); }
 $('#filme').addEventListener('click', (e) => { const k = LISTA.indexOf(filme), b = e.currentTarget.getBoundingClientRect(); poeFilme(LISTA[(k + 1) % LISTA.length], (b.left + b.width / 2) / innerWidth, 1 - (b.top + b.height / 2) / tela.h); if (atual === 3) cenas[3].escolhe(filme); });
 $$('a[href^="#"]').forEach((a) => a.addEventListener('click', (e) => { const s = $(a.getAttribute('href')); if (!s) return; e.preventDefault(); scrollTo({ top: s.offsetTop + (+a.dataset.mais || 0) * alt, behavior: tela.parado ? 'auto' : 'smooth' }); }));
-$('#luz').addEventListener('click', (e) => { const l = (cenas[5] ? (cenas[5].luz = 1 - cenas[5].luz) : document.body.classList.toggle('acesa')); e.currentTarget.textContent = l ? 'Apagar a luz' : 'Acender a luz'; e.currentTarget.setAttribute('aria-pressed', !!l); document.body.classList.toggle('acesa', !!l); });
+$('#luz').addEventListener('click', (e) => { const l = (cenas[5] ? (cenas[5].luz = 1 - cenas[5].luz) : document.body.classList.toggle('acesa')); e.currentTarget.textContent = l ? T.apaga : T.acende; e.currentTarget.setAttribute('aria-pressed', !!l); document.body.classList.toggle('acesa', !!l); });
 
 /* Dedo e mouse. */
 function move(cx, cy) { const x = cx / innerWidth, z = 1 - cy / tela.h, dx = x - dedo.px, dz = z - dedo.py; dedo.px = x; dedo.py = z; dedo.x = x * 2 - 1; dedo.y = z * 2 - 1; dedo.usado = t; if (!liq || Math.abs(dx) + Math.abs(dz) > .4) return; const v = Math.hypot(dx * tela.asp, dz); dedo.forca = Math.min(1, dedo.forca + v * 6); if (v > 0) liq.toque(x, z, lim(dx * liq.v.a.width * 26, -700, 700), lim(dz * liq.v.a.height * 26, -700, 700), tela.pe ? 1.5 : 1.8, lim(.18 + v * 9, 0, .9)); }

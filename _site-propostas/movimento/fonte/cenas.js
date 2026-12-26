@@ -70,7 +70,7 @@ class Graos {
         vec4 m = modelViewMatrix * vec4(P, 1.); vec4 g = projectionMatrix * m; vec2 dl = g.xy / g.w - uDedo.xy; dl.x *= uTan.x / uTan.y; float f = exp(-dot(dl, dl) * 16.) * uDedo.z; m.xy += dl * f * 1.5 * -m.z * .3; m.z += f * (aR.z - .2) * 1.4;
         gl_Position = projectionMatrix * m; vC = cor; vR = max(uSolto, uE1); gl_PointSize = min(uTam * tam * D / max(-m.z, .05), 70.); }`,
       fragmentShader: 'varying vec3 vC; varying float vR; void main(){ vec2 p = gl_PointCoord - .5; if (dot(p, p) > mix(.6, .25, vR)) discard; gl_FragColor = vec4(vC, 1.); }' });
-    this.l1 = new Cartaz(['TODA     FOTO'], ['TODA', 'FOTO'], '#ffffff'); this.l2 = new Cartaz(['É FEITA'], ['É', 'FEITA'], '#ffffff'); this.l2.livre = true; this.l2.ordem = 3; this.l3 = new Cartaz(['DE GRÃOS'], ['DE', 'GRÃOS'], '#ffb800'); this.l3.livre = true; this.l3.ordem = 3; this.cena.add(this.l1, this.l2, this.l3);
+    this.l1 = new Cartaz(...T.toda, '#ffffff'); this.l2 = new Cartaz(...T.feita, '#ffffff'); this.l2.livre = true; this.l2.ordem = 3; this.l3 = new Cartaz(...T.graos, '#ffb800'); this.l3.livre = true; this.l3.ordem = 3; this.cena.add(this.l1, this.l2, this.l3);
   }
   prepara() {
     this.cam.aspect = tela.asp; this.cam.updateProjectionMatrix(); const W = tela.w * tela.dpr, H = tela.h * tela.dpr, max = (tela.fraco ? 70000 : 170000), cel = Math.max(2.6 * tela.dpr, Math.sqrt(W * H / max)), co = Math.ceil(W / cel), li = Math.ceil(H / cel), n = co * li, p = new Float32Array(n * 3), r = new Float32Array(n * 4);
@@ -132,7 +132,7 @@ class Mesa {
       new Tira([[-10, -5, -4], [-5, -2.2, -.6], [-1.6, -.2, .7], [1.6, -.1, .7], [5, 1.2, -.8], [11, 4.6, -5]], [1.5, .55, .06, -.06, -.5, -1.5], 2.5, 1, 0, 1.42),
       new Tira([[-7, 9, -6], [-5.2, 4, -3.6], [-4.4, 0, -3.2], [-5.6, -4, -3.8], [-4, -9, -6]], [.8, .2, -.2, .2, -.8], 1.3, -1, 17, 0)];
     this.tiras.forEach((t, i) => { t.renderOrder = 5 + [0, 1, 3, 2][i]; this.g.add(t); });
-    this.l = new Cartaz(['O NEGATIVO', 'FICA'], ['O NEGA', 'TIVO', 'FICA'], '#0a0a0a'); this.l.position.z = -9; this.cena.add(this.l);
+    this.l = new Cartaz(...T.negativo, '#0a0a0a'); this.l.position.z = -9; this.cena.add(this.l);
   }
   prepara() { this.cam.aspect = tela.asp; this.cam.updateProjectionMatrix(); const v = vista(16); this.l.monta(v.w * (tela.pe ? .86 : .84), v.h * (tela.pe ? .56 : .68), .06); this.l.position.y = tela.pe ? v.h * .06 : 0; this.g.rotation.z = tela.pe ? .62 : 0; this.g.scale.setScalar(tela.pe ? .8 : 1); }
   quadro(p, t) {
@@ -154,7 +154,7 @@ class Globo {
     this.m.frustumCulled = false; this.m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); this.cena.add(this.m);
     this.pos = []; const linhas = [9, 14, 19, 21, 19, 14, 9]; linhas.forEach((n, l) => { for (let c = 0; c < n; c++) this.pos.push([(c + (l % 2) * .5) / n * Math.PI * 2, (3 - l) * .375]); }); { const q = this.pos.slice(); this.pos = q.map((_, i) => q[(i * 37) % 105]); }
     this.ord = this.pos.map((_, i) => (i * 37) % 105);
-    this.l = new Cartaz(['105'], ['105'], '#0a0a0a'); this.l.position.z = -4; this.l2 = new Cartaz(['FILMES'], ['FILMES'], '#0a0a0a'); this.l2.position.z = -8; this.cena.add(this.l, this.l2); this.tmp = { p: new V3(), q: new THREE.Quaternion(), s: new V3(), m: new THREE.Matrix4(), e: new THREE.Euler(), q2: new THREE.Quaternion(), p2: new V3() }; this.nome = null; this.telaPos = this.pos.map(() => [0, 0, 0]);
+    this.l = new Cartaz(['105'], ['105'], '#0a0a0a'); this.l.position.z = -4; this.l2 = new Cartaz([T.filmes], [T.filmes], '#0a0a0a'); this.l2.position.z = -8; this.cena.add(this.l, this.l2); this.tmp = { p: new V3(), q: new THREE.Quaternion(), s: new V3(), m: new THREE.Matrix4(), e: new THREE.Euler(), q2: new THREE.Quaternion(), p2: new V3() }; this.nome = null; this.telaPos = this.pos.map(() => [0, 0, 0]);
   }
   prepara() { this.cam.aspect = tela.asp; this.cam.updateProjectionMatrix(); const v = vista(12); this.l.monta(v.w * .97, tela.pe ? v.h * .56 : v.h * .94); const v2 = vista(16); this.l2.monta(Math.min(v2.w * .6, v2.h * .46), v2.h * (tela.pe ? .12 : .2)); this.R = tela.pe ? Math.min(2.5, vista(8).w * .44) : 2.35; this.te = this.R * .285; this.l.position.y = tela.pe ? .5 : 0; }
   escolhe(i) { if (i === this.sel) i = -1; this.sel = i; if (i >= 0) { this.ult = i; this.es = 0; const f = FILMES[i]; this.marca(i); if (this.nome) { this.cena.remove(this.nome); } this.nome = new Cartaz([f.n.replace(' (Expired)', '').toUpperCase()], null, this.tinta); this.cena.add(this.nome); this.ajNome(); } return i; }
@@ -200,8 +200,8 @@ class Bolso {
         ${tipo === 3 ? 'vec2 q = (u - .5) * vec2(1.09, 1.13) + .5; vec3 f = texture2D(t, clamp(q, 0., 1.)).rgb; f = mix(f, f * f * (3. - 2. * f), .5) * vec3(1.05, 1., .94); c = vec4(mix(vec3(.97, .96, .93), f, step(max(abs(q.x - .5), abs(q.y - .5)), .5)), 1.);' : ''}
         c.rgb += c.a * uK * vec3(1., .75, .4) * .5; gl_FragColor = c * uA; }` }));
     this.cam4 = [cam(3), cam(2, 1), cam(1), cam(0, 1)]; const esc = [[lw * 1.09, lh * 1.13], [lw, 1.26], [lw, lh], [1.12, 1.12]]; this.cam4.forEach((m, i) => { m.scale.set(...esc[i], 1); m.renderOrder = 3 + i * 2; this.g.add(m); });
-    this.nomes = ['PAPEL', 'FILME', 'LUZ', 'LENTE'].map((t, i) => { const p = new Palavra(t, '#06292b'); p.caixa(.92, .3); p.renderOrder = 4 + i * 2; this.g.add(p); return p; });
-    this.l = new Cartaz(['NO SEU    BOLSO'], ['NO SEU', 'BOLSO'], '#06292b'); this.l.position.z = -3; this.cena.add(this.l);
+    this.nomes = T.partes.map((t, i) => { const p = new Palavra(t, '#06292b'); p.caixa(.92, .3); p.renderOrder = 4 + i * 2; this.g.add(p); return p; });
+    this.l = new Cartaz(...T.bolso, '#06292b'); this.l.position.z = -3; this.cena.add(this.l);
   }
   prepara() { this.cam.aspect = tela.asp; this.cam.updateProjectionMatrix(); const v = vista(11.5); this.l.monta(v.w * .96, tela.pe ? v.h * .8 : v.h * .5, tela.pe ? 3.2 : .09); this.l.position.y = tela.pe ? v.h * .05 : 0; }
   quadro(p, t) {
@@ -225,7 +225,7 @@ class Vermelha {
         vec2 q = c.xy + (vU + on) * c.zw; float z = texture2D(d, q).r; q += uD * (z - .35) * .025; vec3 f = texture2D(t, q).rgb; float y = dot(f, vec3(.32, .55, .13)); y = smoothstep(.0, .8, pow(y, .82));
         float te = uP + smoothstep(.12, .6, dy + (n1 - .5) * .2) * .95, e = clamp((te - .1 - .25 * y) / .5, 0., 1.); float pr = 1. - (1. - y) * e; pr = mix(pr, .93, 0.);
         float br = pow(max(0., n1 - n2 + .46), 9.) * 2.2; vec3 v = vec3(.93, .035, .03) * (pr * .92 + .025) + vec3(1., .22, .16) * br * .5; vec3 cor = mix(vec3(pr), f * 1.06, smoothstep(.1, .9, uL)); gl_FragColor = vec4(mix(v, cor, uL), 1.); }` })); q.frustumCulled = false; q.renderOrder = -10; this.cena.add(q);
-    this.l = new Cartaz(['REVELE A SUA'], ['REVELE', 'A SUA'], '#ffffff'); this.cena.add(this.l);
+    this.l = new Cartaz(...T.revele, '#ffffff'); this.cena.add(this.l);
   }
   prepara() { this.cam.aspect = tela.asp; this.cam.updateProjectionMatrix(); const v = vista(6); this.l.monta(v.w * .95, tela.pe ? v.h * .26 : v.h * .32); this.l.position.y = v.h * (tela.pe ? -.015 : tela.h < 520 ? .09 : -.03); corte(this.u.c.value, 1.5, .47, .56, 1.06); this.u.uAsp.value = tela.asp; }
   quadro(p, t, dt, _, __, liq) {
