@@ -12,7 +12,6 @@ import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
-import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -33,7 +32,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathFillType
@@ -57,7 +55,7 @@ val LocalMoving = staticCompositionLocalOf { true }
 /** Escala de tempo das animações escolhida no Android; 0 é "remover animações". */
 internal fun timeScale(context: Context) = Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f)
 
-/** Sai devagar, cruza rápido e assenta: para o que atravessa a foto. */
+/** Sai devagar, cruza rápido e assenta. */
 internal val Cross = CubicBezierEasing(0.65f, 0f, 0.25f, 1f)
 
 // region Obturador
@@ -119,67 +117,47 @@ internal val HOT = Color(0xFFFF8A3C)
 
 // region Troca de foto
 
-/** Como a foto nova entra: varrida pela luz, para um lado ou outro, ou atrás do obturador. */
-enum class Turn { NONE, FORWARD, BACK, SHUTTER }
-
-/** A foto que está saindo. A que entra é sempre a atual: se ela mudar no meio do caminho, a passagem segue. */
-class Change(val from: Bitmap, val turn: Turn) {
+/** Uma foto se dissolvendo na atual. Em [from], as que saem, com o quanto cada uma aparecia quando a troca começou. */
+class Change(val from: List<Pair<Bitmap, Float>>) {
     private val clock = Animatable(0f)
+
+    /** Quanto a foto nova já aparece, de 0 a 1. */
     val at get() = clock.value
 
-    /** O obturador já fechou e trocou de foto? */
-    val swapped get() = turn != Turn.SHUTTER || clock.value >= SHUT
+    suspend fun play() { clock.animateTo(1f, tween(FADE, easing = Melt)) }
 
-    val open get() = if (clock.value < SHUT) 1 - Cross.transform(clock.value / SHUT) else Tokens.Motion.easing.transform((clock.value - SHUT) / (1 - SHUT))
-
-    suspend fun play(onShut: () -> Unit) {
-        if (turn == Turn.SHUTTER) {
-            clock.animateTo(SHUT, tween(170, easing = LinearEasing))
-            onShut()
-            clock.animateTo(1f, tween(420, easing = LinearEasing))
-        } else clock.animateTo(1f, tween(560, easing = LinearEasing))
-    }
-
-    /** Onde está a luz, em pontos a partir do centro, numa área de largura [width]. */
-    fun line(width: Float, margin: Float) = (width / 2 + margin) * (1 - 2 * Cross.transform(at)) * if (turn == Turn.BACK) -1 else 1
-
-    private companion object {
-        const val SHUT = 0.3f
+    /** Outra troca chegou no meio desta: a próxima parte do que está na tela, e não de uma foto inteira. */
+    fun cutBy(image: Bitmap): Change {
+        val mixed = (from.map { (old, share) -> old to share * (1 - at) } + (image to at)).filter { it.second > 0.02f }.takeLast(3)
+        val sum = mixed.fold(0f) { all, it -> all + it.second }
+        return Change(mixed.map { (old, share) -> old to share / sum })
     }
 }
 
-/**
- * Acompanha a troca de [image]: quando [turn] diz que ela merece uma passagem, devolve a foto que sai até a passagem acabar.
- * [value] é o que [turn] compara (a edição de cada foto).
- */
+/** Milissegundos da fusão entre um filme e outro. */
+internal const val FADE = 340
+private val Melt = CubicBezierEasing(0.4f, 0f, 0.35f, 1f)
+
+/** Acompanha a troca de [image]: quando [fades] diz que ela merece uma fusão, devolve a que está em curso até acabar. */
 @Composable
-fun <T : Any> rememberChange(value: T, image: (T) -> Bitmap, turn: (T, T) -> Turn): Change? {
+fun <T : Any> rememberChange(value: T, image: (T) -> Bitmap, fades: (T, T) -> Boolean): Change? {
     val moving = LocalMoving.current
-    val haptics = rememberHaptics()
-    val before = remember { arrayOf<Any?>(null, null) } // o valor anterior e a passagem em curso
+    val before = remember { arrayOf<Any?>(null, null) } // o valor anterior e a fusão em curso
     val change = remember(value) {
         @Suppress("UNCHECKED_CAST") val old = before[0] as T?
-        val way = if (old == null || !moving) Turn.NONE else turn(old, value)
-        val fresh = if (way != Turn.NONE) Change(image(old!!), way) else before[1] as Change?
+        val current = before[1] as Change?
+        val fresh = when {
+            old == null || !moving || !fades(old, value) -> current
+            current != null -> current.cutBy(image(old))
+            else -> Change(listOf(image(old) to 1f))
+        }
         before[0] = value
         before[1] = fresh
         fresh
     }
-    LaunchedEffect(change) { change?.play(haptics::detent); before[1] = null }
+    LaunchedEffect(change) { change?.play(); before[1] = null }
     val running by remember(change) { derivedStateOf { change != null && change.at < 1f } }
     return change.takeIf { running }
-}
-
-/** Faixa de luz que varre a foto: um fio branco com o halo laranja do filme em volta. [at] em pixels, na largura da área. */
-fun DrawScope.lightBar(at: Float, strength: Float) {
-    val reach = 84.dp.toPx()
-    fun band(half: Float, blend: BlendMode, vararg stops: Pair<Float, Color>) = drawRect(
-        Brush.horizontalGradient(*stops, startX = at - half, endX = at + half), Offset(at - half, 0f), Size(2 * half, size.height), blendMode = blend,
-    )
-    // O halo cobre em vez de somar: somado a um céu azul, o laranja viraria branco.
-    val halo = listOf(0f, 0.07f, 0.26f, 0.62f, 0.92f)
-    band(reach, BlendMode.SrcOver, *Array(9) { i -> i / 8f to HOT.copy(alpha = halo[if (i < 5) i else 8 - i] * strength) })
-    band(9.dp.toPx(), BlendMode.Plus, 0f to Color.Transparent, 0.3f to Color(0xFFFF9D5C).copy(alpha = 0.45f * strength), 0.5f to Color(0xFFFFEBDB).copy(alpha = strength), 0.7f to Color(0xFFFF9D5C).copy(alpha = 0.45f * strength), 1f to Color.Transparent)
 }
 
 // endregion

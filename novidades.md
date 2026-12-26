@@ -1,5 +1,5 @@
 - Abertura nova: o anel da lente gira, o obturador abre e o nome aparece na luz do filme
-- Trocar de filme agora passa uma faixa de luz pela foto; trocar de câmera fecha e abre o obturador
+- Ao trocar de filme ou de câmera, uma foto se dissolve suavemente na outra
 - A câmera ao vivo abre e fecha como uma lente de verdade
 - A foto cresce da mesa de luz para o editor, e as abas, a tira de filmes e os botões se movem
 - Prefere sem movimento? Desligue em Preferências, Animações

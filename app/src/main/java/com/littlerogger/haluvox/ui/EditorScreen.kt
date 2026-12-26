@@ -35,7 +35,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -77,7 +76,6 @@ import com.littlerogger.haluvox.ui.kit.PrimaryButton
 import com.littlerogger.haluvox.ui.kit.ProgressLine
 import com.littlerogger.haluvox.ui.kit.Rolling
 import com.littlerogger.haluvox.ui.kit.Sheet
-import com.littlerogger.haluvox.ui.kit.Turn
 import com.littlerogger.haluvox.ui.kit.rememberChange
 import com.littlerogger.haluvox.ui.kit.rememberHaptics
 import com.littlerogger.haluvox.ui.kit.travels
@@ -227,7 +225,7 @@ private fun Photo(
             MarksEditor(model.marks, ui.edit.marks, mark, model.photoDate, onMark, { model.mark(it, commit = false) }, model::settle)
         }
         else -> ZoomableImage(
-            image, space, original.takeIf { proof != null }, padding = 16.dp, change = proof?.let { rememberChange(it, Proof::image, model::turn) }, photo = Modifier.travels(),
+            image, space, original.takeIf { proof != null }, padding = 16.dp, change = proof?.let { rememberChange(it, Proof::image, model::fades) }, photo = Modifier.travels(),
             overlay = { if (proof != null) MarksLayer(model.marks, ui.edit.marks, model.photoDate) }, onTap = { if (proof != null) onFull() },
         )
     }
@@ -287,8 +285,6 @@ private fun EditState.touches(t: Tab, catalog: FilmCatalog): Boolean = when (t) 
 @Composable
 private fun FullPhoto(model: EditorViewModel, ui: EditorUi, group: String, proof: Proof, original: android.graphics.Bitmap?, onClose: () -> Unit) = FullScreen(onClose) {
     var turned by remember { mutableStateOf<Pair<Int, String>?>(null) }
-    /** Para que lado o dedo foi: a luz entra pelo mesmo lado. */
-    var way by remember { mutableIntStateOf(1) }
     val haptics = rememberHaptics()
     val from = if (optionsOf(group, model.catalog, ui.library, ui.suggestions).isEmpty()) Groups.FOR_YOU else group
     val options = remember(from, ui.library, ui.suggestions) { optionsOf(from, model.catalog, ui.library, ui.suggestions) }
@@ -296,10 +292,9 @@ private fun FullPhoto(model: EditorViewModel, ui: EditorUi, group: String, proof
     LaunchedEffect(turned) { if (turned != null) { delay(1600); turned = null } }
     ZoomableImage(
         proof.image, Modifier.fillMaxSize(), original, doubleTap = true,
-        change = rememberChange(proof, Proof::image) { a, b -> model.turn(a, b).let { if (it == Turn.NONE || it == Turn.SHUTTER) it else if (way > 0) Turn.FORWARD else Turn.BACK } },
+        change = rememberChange(proof, Proof::image, model::fades),
         overlay = { MarksLayer(model.marks, ui.edit.marks, model.photoDate) },
         onSwipe = { step ->
-            way = step
             val at = options.indexOfFirst { isActive(it, model.ui.value.edit) }
             val next = if (at < 0) (if (step > 0) 0 else options.lastIndex) else (at + step + options.size) % options.size
             options.getOrNull(next)?.let { o ->

@@ -18,7 +18,6 @@ import com.littlerogger.haluvox.lut.StyleTransfer
 import com.littlerogger.haluvox.model.Backdrop
 import com.littlerogger.haluvox.model.BackdropMode
 import com.littlerogger.haluvox.model.CameraPreset
-import com.littlerogger.haluvox.model.Cameras
 import com.littlerogger.haluvox.model.Chance
 import com.littlerogger.haluvox.model.EditState
 import com.littlerogger.haluvox.model.Film
@@ -46,7 +45,6 @@ import com.littlerogger.haluvox.smart.Recommender
 import com.littlerogger.haluvox.smart.SceneDetector
 import com.littlerogger.haluvox.smart.Suggestion
 import com.littlerogger.haluvox.smart.Wish
-import com.littlerogger.haluvox.ui.kit.Turn
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -331,18 +329,9 @@ class EditorViewModel(app: Application, private val saved: SavedStateHandle) : A
 
     fun look(commit: Boolean = true, change: (Look) -> Look) = edit(commit) { it.copy(look = change(it.look)) }
 
-    private val cameraLooks by lazy { Cameras.all.map { it.look(catalog) } }
-
-    /** Que passagem a troca de [old] por [new] merece: obturador entre câmeras, luz entre filmes, nada em ajustes. */
-    fun turn(old: Proof, new: Proof): Turn {
-        fun camera(p: Proof) = if (p.style.lut == p.look.lut) cameraLooks.indexOf(p.style) else -1
-        fun film(p: Proof) = filmOf(p.look.lut)?.let { f -> catalog.films.indexOf(f).let { if (it < 0) catalog.films.size else it } } ?: -1
-        if (old.stage != Stage.DEVELOP || new.stage != Stage.DEVELOP) return Turn.NONE
-        if (old.look.lut == new.look.lut && old.look.lut2 == new.look.lut2 && old.style == new.style) return Turn.NONE
-        if (old.look == new.look) return Turn.NONE
-        val (from, to) = camera(old) to camera(new)
-        return if (from != to) Turn.SHUTTER else if (film(new) >= film(old)) Turn.FORWARD else Turn.BACK
-    }
+    /** A troca de [old] por [new] merece uma fusão? Só quando muda o filme ou a câmera: um ajuste tem de responder na hora. */
+    fun fades(old: Proof, new: Proof) = old.stage == Stage.DEVELOP && new.stage == Stage.DEVELOP && old.look != new.look &&
+        (old.look.lut != new.look.lut || old.look.lut2 != new.look.lut2 || old.style != new.style)
 
     fun undo() {
         val state = undo.removeLastOrNull() ?: return

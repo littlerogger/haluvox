@@ -37,7 +37,7 @@ A assinatura usa os segredos `HALUVOX_CHAVE` e `HALUVOX_SENHA` do repositório. 
 | `data/` | Negativos, envelope, biblioteca pessoal, galeria, preferências, guia e exportação |
 | `ui/` | Telas em Jetpack Compose |
 | `ui/DesignTokens.kt`, `ui/kit/` | Cores, letras e medidas; régua de precisão, botões, folhas e ícones |
-| `ui/Opening.kt`, `ui/kit/Movement.kt` | Abertura do app; obturador, faixa de luz e passagem da foto entre telas |
+| `ui/Opening.kt`, `ui/kit/Movement.kt` | Abertura do app; obturador, fusão entre filmes e passagem da foto entre telas |
 | `tools/` | Geradores dos LUTs, do corpo dos filmes e dos ícones |
 
 Câmera ao vivo, prévia, miniaturas, vídeo e foto final usam o mesmo shader. Mistura, curvas e cores viram um único cubo, então não pesam na câmera. Enquanto a régua se move, a prévia é feita em 900 px, só com o valor mais recente; ao soltar, em 1600 px. A exportação usa a resolução original, em blocos de até 2048 px.

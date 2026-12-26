@@ -38,7 +38,6 @@ class LiveRenderer {
 
     private class Gl(val state: GlState) {
         val copy = Program(Shaders.CAMERA)
-        val sweep by lazy { Program(Shaders.SWEEP) }
         val frame = state.target()
         val small = state.target()
     }
@@ -50,8 +49,11 @@ class LiveRenderer {
         val matrix = FloatArray(16)
     }
 
-    /** O filme que está saindo, enquanto a luz passa. [way]: 1 entra pela direita, -1 pela esquerda. */
-    private class Sweep(val look: Look, val stock: Stock, val way: Int, val millis: Long) { var began = 0L }
+    /** O filme que está saindo, enquanto se dissolve no novo. */
+    private class Fade(val look: Look, val stock: Stock, val millis: Long) {
+        var began = 0L
+        fun at(now: Long) = if (began == 0L) 0f else min(1f, (now - began) / millis.toFloat())
+    }
 
     private class Tape(val surface: Surface, val window: EGLSurface, val width: Int, val height: Int)
 
@@ -65,7 +67,7 @@ class LiveRenderer {
     private var stock = Stock.NONE
     private var chance = Chance()
     private var count = 0
-    private var leaving: Sweep? = null
+    private var leaving: Fade? = null
     private var hasFrame = false
     private var hushed = false
 
@@ -81,13 +83,20 @@ class LiveRenderer {
     /** Chamado na thread do OpenGL a cada quadro desenhado na tela. */
     @Volatile var onFrame: (() -> Unit)? = null
 
-    /** Com [way] e [millis], o filme novo entra atrás de uma faixa de luz. Aparelho que já está no limite troca direto. */
-    fun setStyle(look: Look, stock: Stock, chance: Chance = Chance(), way: Int = 0, millis: Long = 0) {
+    /** Com [millis], o filme novo surge aos poucos sobre o antigo. Aparelho que já está no limite troca direto. */
+    fun setStyle(look: Look, stock: Stock, chance: Chance = Chance(), millis: Long = 0) {
         handler.post {
             if (look != this.look || stock !== this.stock) {
                 timed = 0
                 spent = 0
-                leaving = if (way != 0 && millis > 0 && hasFrame && lastCost < SWEEP_COST) Sweep(this.look, this.stock, way, millis) else null
+                // Uma troca no meio de outra parte do filme que mais aparece naquela hora.
+                val going = leaving
+                val cost = if (going == null) lastCost else lastCost / 2
+                leaving = when {
+                    millis <= 0 || !hasFrame || cost >= FADE_COST -> null
+                    going != null && going.at(SystemClock.uptimeMillis()) < 0.5f -> Fade(going.look, going.stock, millis)
+                    else -> Fade(this.look, this.stock, millis)
+                }
             }
             this.look = look
             this.stock = stock
@@ -248,38 +257,29 @@ class LiveRenderer {
         glBlitFramebuffer(0, 0, w, h, 0, 0, sw, sh, GL_COLOR_BUFFER_BIT, GL_LINEAR)
 
         val tick = Tick(chance, grain = 100 + (count++ / 2 % 500) * 2)  // o grão dança como em um filme projetado
-        fun paint(look: Look, stock: Stock) {
+        fun paint(look: Look, stock: Stock, share: Float = 1f) {
             val p = g.state.develop(g.small.texture, sw, sh, w, h, look, stock, tick = tick)
             p.set("uFlipY", 1f)
             glBindTexture(GL_TEXTURE_2D, g.frame.texture)
             glBindFramebuffer(GL_FRAMEBUFFER, 0)
             glViewport(0, 0, w, h)
+            if (share < 1f) {
+                glEnable(GL_BLEND)
+                glBlendColor(0f, 0f, 0f, share)
+                glBlendFunc(GL_CONSTANT_ALPHA, GL_ONE_MINUS_CONSTANT_ALPHA)
+            }
             glDrawArrays(GL_TRIANGLE_STRIP, 0, 4)
+            glDisable(GL_BLEND)
         }
         val old = leaving
         if (old != null && old.began == 0L) old.began = start
-        val t = if (old == null) 1f else (start - old.began) / old.millis.toFloat()
+        val t = old?.at(start) ?: 1f
         if (old == null || t >= 1f) {
             leaving = null
             paint(look, stock)
         } else {
-            // Os dois filmes ao vivo, cada um do seu lado da luz.
-            val eased = t * t * (3 - 2 * t)
-            val at = (if (old.way > 0) 1 - eased else eased) * 1.24f - 0.12f
             paint(old.look, old.stock)
-            val edge = (at * w).roundToInt().coerceIn(0, w)
-            glEnable(GL_SCISSOR_TEST)
-            if (old.way > 0) glScissor(edge, 0, w - edge, h) else glScissor(0, 0, edge, h)
-            paint(look, stock)
-            glDisable(GL_SCISSOR_TEST)
-            g.sweep.use()
-            g.sweep.set("uFlipY", 1f)
-            g.sweep.set("uAt", at)
-            g.sweep.set("uHeat", min(1f, 4 * min(t, 1 - t) + 0.2f))
-            glEnable(GL_BLEND)
-            glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA)
-            glDrawArrays(GL_TRIANGLE_STRIP, 0, 4)
-            glDisable(GL_BLEND)
+            paint(look, stock, t * t * (3 - 2 * t))
         }
         checkGl("live")
         g.state.egl.swap(screen)
@@ -295,10 +295,12 @@ class LiveRenderer {
             g.state.egl.makeCurrent(screen)
         }
         hasFrame = true
-        if (timed < CALIBRATION) glFinish()
+        // Na fusão são dois filmes por quadro: medir ali faria um aparelho bom parecer lento.
+        val timing = leaving == null && timed < CALIBRATION
+        if (timing) glFinish()
         lastEnd = SystemClock.uptimeMillis()
         lastCost = lastEnd - start
-        if (timed < CALIBRATION) {
+        if (timing) {
             if (timed > 0) spent += lastCost  // o primeiro quadro inclui a preparação
             if (++timed == CALIBRATION && spent / (CALIBRATION - 1) > SLOW) onSlow?.invoke()
         }
@@ -309,7 +311,7 @@ class LiveRenderer {
         private const val SMALL = 512f
         private const val CALIBRATION = 6
         private const val SLOW = 40L // ms por quadro
-        private const val SWEEP_COST = 28L // a passagem desenha dois filmes no mesmo quadro
+        private const val FADE_COST = 28L // a fusão desenha dois filmes no mesmo quadro
 
         private fun placement(source: Input, info: SurfaceRequest.TransformationInfo, ratio: Float): FloatArray {
             // A matriz da câmera deixa a imagem em pé na posição natural do aparelho; falta girar conforme a tela.

@@ -6,7 +6,6 @@ import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.littlerogger.haluvox.lut.Stock
-import com.littlerogger.haluvox.model.Cameras
 import com.littlerogger.haluvox.model.Chance
 import com.littlerogger.haluvox.model.Crop
 import com.littlerogger.haluvox.model.EditState
@@ -24,7 +23,6 @@ import com.littlerogger.haluvox.smart.PhotoStats
 import com.littlerogger.haluvox.smart.Recommender
 import com.littlerogger.haluvox.smart.SceneDetector
 import com.littlerogger.haluvox.smart.Suggestion
-import com.littlerogger.haluvox.ui.kit.Turn
 import java.io.File
 import java.io.IOException
 import kotlinx.coroutines.CancellationException
@@ -76,20 +74,6 @@ class CameraViewModel(app: Application) : AndroidViewModel(app) {
     fun pick(look: Look) {
         val glass = ui.value.style.glass
         style(if (look.glass == Glass.NONE && library.filmOf(look.lut)?.mono == true) look.copy(glass = glass) else look)
-    }
-
-    private val cameraLooks by lazy { Cameras.all.map { it.look(library.catalog) } }
-
-    /** Obturador entre câmeras, luz entre filmes, para o lado em que o novo está; nada quando só o vidro muda. */
-    fun turn(old: Look, new: Look): Turn {
-        fun camera(l: Look) = cameraLooks.indexOf(l.copy(glass = Glass.NONE))
-        fun film(l: Look) = library.filmOf(l.lut)?.let { f -> library.catalog.films.indexOf(f).let { if (it < 0) library.catalog.films.size else it } } ?: -1
-        val (from, to) = camera(old) to camera(new)
-        return when {
-            old.copy(glass = new.glass) == new -> Turn.NONE
-            from != to -> Turn.SHUTTER
-            else -> if (film(new) >= film(old)) Turn.FORWARD else Turn.BACK
-        }
     }
 
     fun change(block: (CameraUi) -> CameraUi) = ui.update(block)

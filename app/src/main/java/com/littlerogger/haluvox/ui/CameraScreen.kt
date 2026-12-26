@@ -113,7 +113,7 @@ import com.littlerogger.haluvox.ui.kit.ProgressLine
 import com.littlerogger.haluvox.ui.kit.Rolling
 import com.littlerogger.haluvox.ui.kit.SecondaryButton
 import com.littlerogger.haluvox.ui.kit.TextTab
-import com.littlerogger.haluvox.ui.kit.Turn
+import com.littlerogger.haluvox.ui.kit.FADE
 import com.littlerogger.haluvox.ui.kit.ViewfinderCorners
 import com.littlerogger.haluvox.ui.kit.rememberHaptics
 import com.littlerogger.haluvox.ui.kit.shutter
@@ -273,19 +273,19 @@ private fun Viewfinder(model: CameraViewModel, onClose: () -> Unit, onOpen: (Str
     }
     val worn = remember { arrayOf(state.style) }
     LaunchedEffect(state.style, state.chance) {
-        val turn = if (moving && running) model.turn(worn[0], state.style) else Turn.NONE
+        val fade = if (moving && running && worn[0] != state.style) (FADE * timeScale(context)).toLong() else 0
         val stock = model.stock(state.style)
-        if (turn == Turn.SHUTTER) { blades.animateTo(0f, shut); haptics.detent() }
         worn[0] = state.style
-        renderer.setStyle(state.style, stock, state.chance, if (turn == Turn.FORWARD) 1 else if (turn == Turn.BACK) -1 else 0, (520 * timeScale(context)).toLong())
-        // A câmera nova leva um quadro para aparecer; e uma troca interrompida no meio não pode deixar o visor fechado.
-        if (running && blades.targetValue < 1f || turn == Turn.SHUTTER) { delay(60); blades.animateTo(1f, opening) }
+        renderer.setStyle(state.style, stock, state.chance, fade)
     }
     LaunchedEffect(state.ratio) {
-        if (framing == state.ratio) return@LaunchedEffect
-        if (moving && running) blades.animateTo(0f, shut)
-        framing = state.ratio
-        if (moving && running) { delay(90); blades.animateTo(1f, opening) }
+        if (framing != state.ratio) {
+            if (moving && running) blades.animateTo(0f, shut)
+            framing = state.ratio
+            if (moving && running) delay(90)
+        }
+        // Também quando o formato volta antes de o obturador fechar: ele não pode parar no meio.
+        if (moving && running && blades.targetValue < 1f) blades.animateTo(1f, opening)
     }
     LaunchedEffect(focus) { if (focus != null) { aim.snapTo(1.7f); aim.animateTo(1f, Tokens.Motion.long()) } }
     // As miniaturas acompanham a cena, sem gastar bateria a cada quadro nem disputar a placa de vídeo com a gravação.
