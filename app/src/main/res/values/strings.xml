@@ -602,6 +602,7 @@
     <string name="theme_dark">Dark</string>
     <string name="theme_light">Light</string>
     <string name="language">Language</string>
+    <string name="language_phone">The same as the phone</string>
     <string name="animations">Animations</string>
     <string name="animations_about">Opening, film and camera changes, moving between screens</string>
     <plurals name="kept">

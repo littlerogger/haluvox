@@ -3,15 +3,20 @@ package com.littlerogger.haluvox.ui
 import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -25,6 +30,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -58,6 +64,9 @@ fun SettingsScreen(onClose: () -> Unit, onGuide: () -> Unit) {
     var bytes by remember { mutableLongStateOf(0L) }
     var clearing by remember { mutableStateOf(false) }
     var credits by remember { mutableStateOf(false) }
+    var speaking by remember { mutableStateOf(false) }
+    val screen = LocalActivity.current
+    val language = remember { Words.chosen(context) }
     val library by core.library.state.collectAsStateWithLifecycle()
     val moving by core.envelopeProgress.collectAsStateWithLifecycle()
     val save = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri -> uri?.let(core::packNegatives) }
@@ -71,13 +80,9 @@ fun SettingsScreen(onClose: () -> Unit, onGuide: () -> Unit) {
         Column(Modifier.verticalScroll(rememberScrollState())) {
             Label(tr(R.string.theme))
             Segmented(ThemeMode.entries, settings.theme, Modifier.padding(horizontal = 16.dp), label = { it.label }) { mode -> core.settings.update { it.copy(theme = mode) } }
-            Label(tr(R.string.language))
-            var language by remember { mutableStateOf(Words.chosen(context)) }
-            val screen = LocalActivity.current
-            Segmented(Language.entries, language, Modifier.padding(horizontal = 16.dp), label = { it.label }) { l ->
-                if (l != language && screen != null) { language = l; Words.choose(screen, l) }
-            }
-            ToggleRow(tr(R.string.animations), settings.motion, Modifier.padding(top = 10.dp), tr(R.string.animations_about)) { on -> core.settings.update { it.copy(motion = on) } }
+            Box(Modifier.height(10.dp))
+            ActionRow(Icons.Globe, tr(R.string.language), language.label) { speaking = true }
+            ToggleRow(tr(R.string.animations), settings.motion, Modifier, tr(R.string.animations_about)) { on -> core.settings.update { it.copy(motion = on) } }
             Label(tr(R.string.negatives))
             Text(
                 many(R.plurals.kept, projects.size, weight(bytes).takeIf { bytes > 0 } ?: "0 KB"), Modifier.padding(horizontal = 16.dp), style = Tokens.Type.value, color = c.text,
@@ -111,6 +116,21 @@ fun SettingsScreen(onClose: () -> Unit, onGuide: () -> Unit) {
     }
     if (clearing) ConfirmSheet(many(R.plurals.delete_negatives_q, finished.size), tr(R.string.delete_negatives_about), tr(R.string.delete), onClose = { clearing = false }) {
         scope.launch { core.projects.delete(finished.map { it.id }); bytes = core.projects.bytes() }
+    }
+    if (speaking) Sheet({ speaking = false }, tr(R.string.language)) {
+        Language.entries.forEach { l ->
+            Row(
+                Modifier.fillMaxWidth().selectable(l == language, role = Role.RadioButton) { speaking = false; if (l != language && screen != null) Words.choose(screen, l) }
+                    .heightIn(min = 52.dp).padding(horizontal = 16.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text(l.label, style = Tokens.Type.body, color = c.text)
+                    if (l == Language.SYSTEM) Text(tr(R.string.language_phone), style = Tokens.Type.small, color = c.secondary)
+                }
+                if (l == language) Icon(Icons.Check, null, Modifier.size(20.dp), tint = c.accent)
+            }
+        }
     }
     if (credits) Sheet({ credits = false }, tr(R.string.credits)) {
         Column(Modifier.heightIn(max = 520.dp).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) { Text(tr(R.string.credits_text) + " " + tr(if (core.updates.supported) R.string.internet_updates else R.string.internet_none), style = Tokens.Type.body, color = c.secondary) }

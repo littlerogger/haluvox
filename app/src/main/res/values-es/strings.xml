@@ -334,7 +334,7 @@
     <string name="on_phone">EN EL TELÉFONO</string>
     <string name="see_all">VER TODAS</string>
     <string name="continue_edit">CONTINUAR EDICIÓN</string>
-    <string name="no_negatives">NINGÚN NEGATIVO ABIERTO</string>
+    <string name="no_negatives">TODAVÍA NO HAY NEGATIVOS</string>
     <string name="no_negatives_about">Abre una foto para revelarla con películas clásicas.</string>
     <string name="open_photo">Abrir foto</string>
     <string name="more_options">Más opciones</string>
@@ -416,7 +416,7 @@
     <string name="without_extras">Sin %1$s</string>
 
     <!-- Editor -->
-    <string name="tab_films">Películas</string>
+    <string name="tab_films">Película</string>
     <string name="tab_adjust">Ajustes</string>
     <string name="tab_texture">Textura</string>
     <string name="tab_frame">Cuadro</string>
@@ -592,7 +592,7 @@
     <string name="use_film">Usar esta película</string>
     <string name="compare">Comparar</string>
     <string name="empty_group">Todavía no hay nada en este grupo.</string>
-    <string name="films_count">%1$d películas</string>
+    <string name="films_count">%1$d fotos</string>
     <string name="previous_films">Anteriores</string>
     <string name="next_films">Siguientes</string>
 
@@ -601,6 +601,7 @@
     <string name="theme_dark">Oscuro</string>
     <string name="theme_light">Claro</string>
     <string name="language">Idioma</string>
+    <string name="language_phone">El mismo del teléfono</string>
     <string name="animations">Animaciones</string>
     <string name="animations_about">Apertura, cambios de película y de cámara, paso entre pantallas</string>
     <plurals name="kept">

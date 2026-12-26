@@ -14,8 +14,11 @@ import androidx.core.content.edit
 import java.util.Locale
 
 /** Idiomas em que o app está escrito. [SYSTEM] segue o celular; se ele estiver em outro idioma, o app fala inglês. */
-enum class Language(val tag: String, /** Cada um com o próprio nome, para quem não lê o que está na tela. */ val label: String) {
-    SYSTEM("", "Auto"), PORTUGUESE("pt", "Português"), ENGLISH("en", "English"), SPANISH("es", "Español")
+enum class Language(val tag: String, private val own: String?) {
+    SYSTEM("", null), PORTUGUESE("pt", "Português"), ENGLISH("en", "English"), SPANISH("es", "Español");
+
+    /** Cada idioma aparece com o próprio nome, para quem não lê o que está na tela. */
+    val label get() = own ?: tr(R.string.automatic)
 }
 
 /** Os textos do app no idioma escolhido. Vêm de res/values (inglês), values-pt e values-es. */

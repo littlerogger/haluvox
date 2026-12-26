@@ -601,6 +601,7 @@
     <string name="theme_dark">Escuro</string>
     <string name="theme_light">Claro</string>
     <string name="language">Idioma</string>
+    <string name="language_phone">O mesmo do celular</string>
     <string name="animations">Animações</string>
     <string name="animations_about">Abertura, trocas de filme e de câmera, passagem entre telas</string>
     <plurals name="kept">
