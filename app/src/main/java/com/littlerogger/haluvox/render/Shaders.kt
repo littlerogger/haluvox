@@ -72,6 +72,21 @@ uniform sampler2D uImage;
 void main() { outColor = vec4(texture(uImage, vPos).rgb, 1.0); }
 """
 
+    /** Fio de luz em [uAt] sobre o quadro ao vivo, quando o filme muda: o halo laranja cobre (alfa), o fio branco soma. */
+    const val SWEEP = """#version 300 es
+precision highp float;
+in vec2 vPos;
+out vec4 outColor;
+uniform float uAt;
+uniform float uHeat;
+void main() {
+    float d = abs(vPos.x - uAt);
+    float halo = 0.95 * exp(-d * d * 260.0) * uHeat;
+    float thread = exp(-d * 170.0) * uHeat;
+    outColor = vec4(vec3(1.0, 0.54, 0.24) * halo + vec3(1.0, 0.92, 0.86) * thread, halo);
+}
+"""
+
     /** Separa os realces (rgb) e a luminância (a) antes do desfoque. */
     const val BRIGHT = COMMON + """
 uniform sampler2D uImage;

@@ -1,4 +1,5 @@
-- O Haluvox agora se atualiza sozinho: avisa quando há versão nova e instala com um toque
-- No Android 12 em diante, pode fazer isso de madrugada, no Wi-Fi
-- O envelope guardado no Android 12 não sai mais danificado: se você já guardou um, guarde de novo
-- Nome do pacote novo: instale esta versão do zero e apague a antiga
+- Abertura nova: o anel da lente gira, o obturador abre e o nome aparece na luz do filme
+- Trocar de filme agora passa uma faixa de luz pela foto; trocar de câmera fecha e abre o obturador
+- A câmera ao vivo abre e fecha como uma lente de verdade
+- A foto cresce da mesa de luz para o editor, e as abas, a tira de filmes e os botões se movem
+- Prefere sem movimento? Desligue em Preferências, Animações

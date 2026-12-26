@@ -66,11 +66,13 @@ import com.littlerogger.haluvox.ui.kit.PrimaryButton
 import com.littlerogger.haluvox.ui.kit.Segmented
 import com.littlerogger.haluvox.ui.kit.TextTab
 import com.littlerogger.haluvox.ui.kit.TopBar
+import com.littlerogger.haluvox.ui.kit.arriving
 import com.littlerogger.haluvox.ui.kit.rememberHaptics
 
 /** Fundo opaco para telas que cobrem outra. */
+@Composable
 internal fun Modifier.cover(color: androidx.compose.ui.graphics.Color) =
-    fillMaxSize().background(color).pointerInput(Unit) { awaitEachGesture { awaitFirstDown(requireUnconsumed = false) } }
+    fillMaxSize().arriving().background(color).pointerInput(Unit) { awaitEachGesture { awaitFirstDown(requireUnconsumed = false) } }
 
 /** Todos os filmes, com busca. Serve para escolher um filme no editor e para abrir as páginas do guia. */
 @Composable

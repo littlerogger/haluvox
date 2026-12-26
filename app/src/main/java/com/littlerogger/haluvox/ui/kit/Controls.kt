@@ -1,5 +1,6 @@
 package com.littlerogger.haluvox.ui.kit
 
+import android.graphics.Bitmap as AndroidBitmap
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.LinearEasing
@@ -9,6 +10,7 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -49,16 +51,18 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -77,7 +81,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.littlerogger.haluvox.ui.Tokens
-import android.graphics.Bitmap as AndroidBitmap
 
 /** Botão só de ícone, com alvo de 48 dp. */
 @Composable
@@ -131,7 +134,11 @@ fun TextTab(label: String, selected: Boolean, modifier: Modifier = Modifier, mar
 @Composable
 fun Dot(visible: Boolean, modifier: Modifier = Modifier, marked: Boolean = false) {
     val c = Tokens.colors
-    Box(modifier.size(4.dp).background(if (visible) c.accent else if (marked) c.muted else Color.Transparent, CircleShape))
+    val lit by animateFloatAsState(if (visible) 1f else 0f, Tokens.Motion.normal())
+    Box(modifier.size(4.dp).drawBehind {
+        if (marked && lit < 1f) drawCircle(c.muted)
+        if (lit > 0f) drawCircle(c.accent, size.minDimension / 2 * lit)
+    })
 }
 
 @Composable
@@ -152,15 +159,19 @@ fun Pill(label: String, selected: Boolean, modifier: Modifier = Modifier, icon: 
 @Composable
 fun <T> Segmented(options: List<T>, selected: T, modifier: Modifier = Modifier, enabled: Boolean = true, label: (T) -> String, onSelect: (T) -> Unit) {
     val c = Tokens.colors
-    Row(modifier.fillMaxWidth().height(44.dp).clip(Tokens.Radius.control).background(c.elevated).border(1.dp, c.hairline, Tokens.Radius.control).padding(3.dp)) {
+    val at by animateFloatAsState(options.indexOf(selected).toFloat(), Tokens.Motion.long())
+    Row(
+        modifier.fillMaxWidth().height(44.dp).clip(Tokens.Radius.control).background(c.elevated).border(1.dp, c.hairline, Tokens.Radius.control).padding(3.dp)
+            .drawBehind { val cell = size.width / options.size; if (at > -1f) drawRoundRect(c.text, Offset(at * cell, 0f), Size(cell, size.height), CornerRadius(6.dp.toPx())) },
+    ) {
         options.forEach { o ->
             val on = o == selected
-            val back by animateColorAsState(if (on) c.text else Color.Transparent, Tokens.Motion.quick())
+            val ink by animateColorAsState(if (on) c.canvas else c.secondary, Tokens.Motion.normal())
             Box(
-                Modifier.weight(1f).fillMaxSize().clip(Tokens.Radius.frame).background(back)
+                Modifier.weight(1f).fillMaxSize().clip(Tokens.Radius.frame)
                     .clickable(enabled = enabled, role = Role.RadioButton) { onSelect(o) }.semantics { this.selected = on },
                 Alignment.Center,
-            ) { Text(label(o).uppercase(), style = Tokens.Type.micro, color = if (on) c.canvas else c.secondary, maxLines = 1) }
+            ) { Text(label(o).uppercase(), style = Tokens.Type.micro, color = ink, maxLines = 1) }
         }
     }
 }
@@ -198,18 +209,23 @@ fun FrameTile(
     val c = Tokens.colors
     val source = remember { MutableInteractionSource() }
     val pressed by source.collectIsPressedAsState()
-    val scale by animateFloatAsState(if (pressed) 0.96f else 1f, tween(120))
+    val scale by animateFloatAsState(if (pressed) 0.94f else 1f, tween(120))
+    // O escolhido se levanta da tira; a miniatura aparece aos poucos na primeira vez, como na bandeja.
+    val lift by animateFloatAsState(if (selected) 1f else 0f, Tokens.Motion.long())
+    val waited = remember { thumb == null }
+    val seen by animateFloatAsState(if (thumb == null) 0f else 1f, if (waited) tween(360) else snap())
+    val edge by animateColorAsState(if (selected) c.accent else c.hairline, Tokens.Motion.normal())
     Column(
-        modifier.width(68.dp).graphicsLayer { scaleX = scale; scaleY = scale }
+        modifier.width(68.dp).graphicsLayer { scaleX = scale; scaleY = scale; translationY = -3.dp.toPx() * lift }
             .combinedClickable(source, null, role = Role.Button, onLongClickLabel = longClickLabel, onLongClick = onLongClick, onClick = onClick)
             .semantics { this.selected = selected; contentDescription = description },
     ) {
         Box(
             Modifier.fillMaxWidth().height(68.dp).clip(Tokens.Radius.frame).background(c.elevated)
-                .border(if (selected) 1.5.dp else 1.dp, if (selected) c.accent else c.hairline, Tokens.Radius.frame),
+                .border(if (selected) 1.5.dp else 1.dp, edge, Tokens.Radius.frame),
             Alignment.Center,
         ) {
-            thumb?.let { Picture(it, Modifier.fillMaxSize().padding(if (selected) 1.5.dp else 1.dp).clip(Tokens.Radius.frame)) }
+            thumb?.let { Picture(it, Modifier.fillMaxSize().padding(if (selected) 1.5.dp else 1.dp).clip(Tokens.Radius.frame).graphicsLayer { alpha = seen; (1.12f - 0.12f * seen + 0.06f * lift).let { scaleX = it; scaleY = it } }) }
             if (icon != null) Icon(icon, null, Modifier.size(20.dp), tint = c.accent)
             if (favorite) Icon(Icons.HeartFull, "Favorito", Modifier.align(Alignment.TopEnd).padding(5.dp).size(11.dp), tint = Color.White)
             if (code != null) Text(

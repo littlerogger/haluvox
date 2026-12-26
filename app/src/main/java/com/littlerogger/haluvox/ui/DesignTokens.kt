@@ -93,8 +93,10 @@ object Tokens {
         val easing = CubicBezierEasing(0.22f, 1f, 0.36f, 1f)
         const val QUICK = 160
         const val NORMAL = 220
+        const val LONG = 320
         fun <T> quick() = tween<T>(QUICK, easing = easing)
         fun <T> normal() = tween<T>(NORMAL, easing = easing)
+        fun <T> long() = tween<T>(LONG, easing = easing)
     }
 
     object Type {

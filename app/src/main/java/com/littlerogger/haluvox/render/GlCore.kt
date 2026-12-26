@@ -205,6 +205,9 @@ internal class GlState(val egl: Egl) {
         return p
     }
 
+    /** Volta ao shader que [develop] deixou pronto. */
+    fun again() = main.use()
+
     fun drawAndRead(w: Int, h: Int): Bitmap {
         val input = IntArray(1).also { glGetIntegerv(GL_TEXTURE_BINDING_2D, it, 0) }[0]
         out.resize(w, h)

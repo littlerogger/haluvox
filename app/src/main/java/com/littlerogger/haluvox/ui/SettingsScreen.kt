@@ -65,6 +65,7 @@ fun SettingsScreen(onClose: () -> Unit, onGuide: () -> Unit) {
         Column(Modifier.verticalScroll(rememberScrollState())) {
             Label("Tema")
             Segmented(ThemeMode.entries, settings.theme, Modifier.padding(horizontal = 16.dp), label = { it.label }) { mode -> core.settings.update { it.copy(theme = mode) } }
+            ToggleRow("Animações", settings.motion, Modifier.padding(top = 10.dp), "Abertura, trocas de filme e de câmera, passagem entre telas") { on -> core.settings.update { it.copy(motion = on) } }
             Label("Negativos")
             Text(
                 "${projects.size} guardados · ${weight(bytes).takeIf { bytes > 0 } ?: "0 KB"}", Modifier.padding(horizontal = 16.dp), style = Tokens.Type.value, color = c.text,
@@ -73,7 +74,7 @@ fun SettingsScreen(onClose: () -> Unit, onGuide: () -> Unit) {
                 "O app guarda uma cópia da foto original para você reabrir a edição quando quiser. Essas cópias não aparecem na galeria.",
                 Modifier.padding(16.dp, 6.dp), style = Tokens.Type.small, color = c.secondary,
             )
-            ActionRow(Icons.Trash, "Liberar espaço", if (finished.isEmpty()) "Nada para apagar" else "Apaga ${finished.size} negativos já salvos na galeria", enabled = finished.isNotEmpty()) { clearing = true }
+            ActionRow(Icons.Trash, "Liberar espaço", if (finished.isEmpty()) "Nada para apagar" else if (finished.size == 1) "Apaga 1 negativo já salvo na galeria" else "Apaga ${finished.size} negativos já salvos na galeria", enabled = finished.isNotEmpty()) { clearing = true }
             val progress = moving
             if (progress == null) {
                 ActionRow(Icons.Pack, "Guardar em um envelope", "Um arquivo com fotos originais, ajustes, receitas e filtros, para o Drive ou o computador", enabled = projects.isNotEmpty() || library.recipes.isNotEmpty() || library.customFilms.isNotEmpty()) {
@@ -150,7 +151,7 @@ private const val CREDITS =
         "Cópias de cinema (2383, 2393, 3510, 3513): Juan Melara\n" +
         "Coleção Vintage: repositório cyangraphics/clut\n\n" +
         "creativecommons.org/licenses/by-sa/4.0\n\n" +
-        "Ícones: Lucide (licença ISC). Letras: Inter, JetBrains Mono e Reenie Beanie (SIL Open Font License 1.1) e Special Elite (Apache 2.0). " +
+        "Ícones: Lucide (licença ISC). Letras: Inter, JetBrains Mono, Reenie Beanie e Anybody (SIL Open Font License 1.1) e Special Elite (Apache 2.0). " +
         "Foto de exemplo do guia: Chelsea, de Stéfan van der Walt (CC0).\n\n" +
         "Os nomes de marcas e filmes servem apenas para indicar qual película cada simulação procura imitar. O Haluvox não tem vínculo com Kodak, Fujifilm, " +
         "Polaroid, Ilford, Agfa, Rollei ou Lomography, nem é endossado por elas.\n\n" +

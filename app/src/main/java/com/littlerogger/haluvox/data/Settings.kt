@@ -30,6 +30,8 @@ data class ExportOptions(val format: Format = Format.JPG, val quality: Int = 95,
 data class SettingsState(
     val theme: ThemeMode = ThemeMode.DARK, val export: ExportOptions = ExportOptions(), val columns: Int = 3,
     val favorites: Set<String> = emptySet(),
+    /** Abertura, trocas de filme e de câmera, passagem entre telas. */
+    val motion: Boolean = true,
 )
 
 /** Preferências da pessoa e fotos favoritas; tudo fica no aparelho. */
@@ -43,7 +45,7 @@ class Settings(context: Context) {
     private fun read() = SettingsState(
         choice("theme", ThemeMode.DARK),
         ExportOptions(choice("format", Format.JPG), prefs.getInt("quality", 95).coerceIn(60, 100), choice("resolution", Resolution.ORIGINAL), prefs.getBoolean("exif", true)),
-        prefs.getInt("columns", 3).coerceIn(3, 4), prefs.getStringSet("favorites", emptySet()).orEmpty().toSet(),
+        prefs.getInt("columns", 3).coerceIn(3, 4), prefs.getStringSet("favorites", emptySet()).orEmpty().toSet(), prefs.getBoolean("motion", true),
     )
 
     /** Verdadeiro só na primeira vez: para dicas que não devem se repetir. */
@@ -64,6 +66,7 @@ class Settings(context: Context) {
             putBoolean("exif", s.export.exif)
             putInt("columns", s.columns)
             putStringSet("favorites", s.favorites)
+            putBoolean("motion", s.motion)
         }
     }
 }

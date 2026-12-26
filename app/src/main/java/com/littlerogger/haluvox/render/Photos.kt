@@ -65,7 +65,8 @@ object Photos {
             ExifInterface.ORIENTATION_TRANSVERSE -> { m.postRotate(270f); m.postScale(-1f, 1f) }
             else -> return bmp
         }
-        return Bitmap.createBitmap(bmp, 0, 0, bmp.width, bmp.height, m, true)
+        // Giros de 90° só trocam os pontos de lugar: suavizar não muda nada e demora muito mais.
+        return Bitmap.createBitmap(bmp, 0, 0, bmp.width, bmp.height, m, false)
     }
 
     /** Tamanho da foto de [w] x [h] depois de girar e recortar. */

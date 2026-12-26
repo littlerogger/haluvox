@@ -1,0 +1,8 @@
+<!-- O mesmo anel do ícone, no tamanho em que a abertura animada começa (ver ui/Opening.kt). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="288dp" android:height="288dp" android:viewportWidth="108" android:viewportHeight="108">
+    <path android:strokeColor="#F2EFEA" android:strokeWidth="2.2" android:strokeLineCap="butt" android:pathData="M54,54m-27,0a27,27 0,1 1,54 0a27,27 0,1 1,-54 0" />
+    <path android:strokeColor="#9A948A" android:strokeWidth="1.1" android:strokeLineCap="butt" android:pathData="M59.49,33.52L60.21,30.82M64.60,35.64L66.00,33.22M68.99,39.01L70.97,37.03M72.36,43.40L74.78,42.00M74.48,48.51L77.18,47.79M73.60,54.00L78.00,54.00M74.48,59.49L77.18,60.21M72.36,64.60L74.78,66.00M68.99,68.99L70.97,70.97M64.60,72.36L66.00,74.78M59.49,74.48L60.21,77.18M54.00,73.60L54.00,78.00M48.51,74.48L47.79,77.18M43.40,72.36L42.00,74.78M39.01,68.99L37.03,70.97M35.64,64.60L33.22,66.00M33.52,59.49L30.82,60.21M34.40,54.00L30.00,54.00M33.52,48.51L30.82,47.79M35.64,43.40L33.22,42.00M39.01,39.01L37.03,37.03M43.40,35.64L42.00,33.22M48.51,33.52L47.79,30.82" />
+    <path android:strokeColor="#F2EFEA" android:strokeWidth="1.6" android:strokeLineCap="butt" android:pathData="M54,54m-14.5,0a14.5,14.5 0,1 1,29.0 0a14.5,14.5 0,1 1,-29.0 0" />
+    <path android:fillColor="#1D1C19" android:pathData="M54,54m-10,0a10,10 0,1 1,20 0a10,10 0,1 1,-20 0" />
+    <path android:fillColor="#E07A3A" android:pathData="M52.4,29.2h3.2v9.4h-3.2z" />
+</vector>

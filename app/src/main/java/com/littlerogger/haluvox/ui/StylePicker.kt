@@ -1,5 +1,9 @@
 package com.littlerogger.haluvox.ui
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.height
@@ -7,6 +11,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -18,6 +23,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import com.littlerogger.haluvox.data.LibraryState
@@ -28,6 +34,7 @@ import com.littlerogger.haluvox.model.Look
 import com.littlerogger.haluvox.render.ThumbLab
 import com.littlerogger.haluvox.smart.Suggestion
 import com.littlerogger.haluvox.ui.kit.FrameTile
+import com.littlerogger.haluvox.ui.kit.LocalMoving
 import com.littlerogger.haluvox.ui.kit.RowEdge
 import com.littlerogger.haluvox.ui.kit.RowGap
 import com.littlerogger.haluvox.ui.kit.TextTab
@@ -70,6 +77,17 @@ fun StylePicker(
     val options = remember(group, library, suggestions) { optionsOf(group, catalog, library, suggestions) }
     val haptics = rememberHaptics()
     val strip = rememberLazyListState()
+    // O grupo novo entra como filme puxado: um fotograma depois do outro.
+    val moving = LocalMoving.current
+    val pull = remember(group) { Animatable(if (moving) 0f else 1f) }
+    LaunchedEffect(pull) { pull.animateTo(1f, tween(PULL, easing = LinearEasing)) }
+    fun Modifier.pulled(index: Int) = graphicsLayer {
+        if (pull.value >= 1f) return@graphicsLayer
+        val place = (index - strip.firstVisibleItemIndex).coerceIn(0, 7)
+        val t = Tokens.Motion.easing.transform(((pull.value * PULL - place * 45) / (PULL - 7 * 45)).coerceIn(0f, 1f))
+        alpha = t
+        translationX = (1 - t) * 72.dp.toPx()
+    }
     LaunchedEffect(group, if (group == Groups.FOR_YOU) suggestions else null) {
         val at = options.indexOfFirst(isSelected)
         strip.requestScrollToItem(if (group == Groups.FOR_YOU || at < 0) 0 else at)
@@ -78,7 +96,15 @@ fun StylePicker(
     val active = options.indexOfFirst(isSelected)
     LaunchedEffect(active) {
         val shown = strip.layoutInfo.visibleItemsInfo
-        if (active >= 0 && shown.isNotEmpty() && shown.none { it.key == options[active].id }) strip.requestScrollToItem(active)
+        if (active < 0 || shown.isEmpty()) return@LaunchedEffect
+        val at = shown.find { it.key == options[active].id }
+        if (at == null) { strip.requestScrollToItem(active); return@LaunchedEffect }
+        // Escolhido na beirada: a tira anda só o bastante para o vizinho aparecer.
+        val view = strip.layoutInfo
+        val room = at.size * 2 / 3
+        val over = at.offset + at.size + room - (view.viewportEndOffset - view.afterContentPadding)
+        val under = at.offset - room
+        if (over > 0) strip.animateScrollBy(over.toFloat(), Tokens.Motion.long()) else if (under < 0) strip.animateScrollBy(under.toFloat(), Tokens.Motion.long())
     }
     // Um item novo no começo da tira ([first]) entraria escondido à esquerda.
     LaunchedEffect(first) { if (first != null) strip.requestScrollToItem(0) }
@@ -90,12 +116,12 @@ fun StylePicker(
         }
         LazyRow(Modifier.padding(top = 4.dp).height(102.dp), strip, contentPadding = RowEdge, horizontalArrangement = RowGap) {
             leading(group)
-            if (onNone != null && group != Groups.MINE) item(key = "none") { FrameTile("Sem filme", noneSelected, rememberThumb(lab, Look()), onClick = onNone) }
-            items(options, key = { it.id }) { o ->
+            if (onNone != null && group != Groups.MINE) item(key = "none") { FrameTile("Sem filme", noneSelected, rememberThumb(lab, Look()), Modifier.pulled(0), onClick = { haptics.tick(); onNone() }) }
+            itemsIndexed(options, key = { _, o -> o.id }) { i, o ->
                 FrameTile(
-                    o.title, isSelected(o), rememberThumb(lab, o.look), favorite = o.film?.id in library.favorites,
+                    o.title, isSelected(o), rememberThumb(lab, o.look), Modifier.pulled(i + 1), favorite = o.film?.id in library.favorites,
                     onLongClick = onLongPress?.let { press -> { haptics.hold(); press(o) } },
-                ) { onPick(o) }
+                ) { haptics.tick(); onPick(o) }
             }
             if (options.isEmpty() && (group == Groups.FAVORITES || group == Groups.MINE)) item(key = "empty") {
                 Text(
@@ -106,6 +132,9 @@ fun StylePicker(
         }
     }
 }
+
+/** Milissegundos para o grupo inteiro entrar. */
+private const val PULL = 620
 
 /** Ladrilho de ação na tira, com ícone em vez de foto. */
 internal fun LazyListScope.actionTile(label: String, description: String, icon: ImageVector, holdLabel: String? = null, onHold: (() -> Unit)? = null, onClick: () -> Unit) =

@@ -18,6 +18,7 @@ import com.littlerogger.haluvox.lut.StyleTransfer
 import com.littlerogger.haluvox.model.Backdrop
 import com.littlerogger.haluvox.model.BackdropMode
 import com.littlerogger.haluvox.model.CameraPreset
+import com.littlerogger.haluvox.model.Cameras
 import com.littlerogger.haluvox.model.Chance
 import com.littlerogger.haluvox.model.EditState
 import com.littlerogger.haluvox.model.Film
@@ -45,6 +46,7 @@ import com.littlerogger.haluvox.smart.Recommender
 import com.littlerogger.haluvox.smart.SceneDetector
 import com.littlerogger.haluvox.smart.Suggestion
 import com.littlerogger.haluvox.smart.Wish
+import com.littlerogger.haluvox.ui.kit.Turn
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -92,8 +94,8 @@ data class EditorUi(
     val healing: Boolean = false,
 )
 
-/** Imagem na tela e a etapa em que ela foi feita. */
-class Proof(val image: Bitmap, val stage: Stage)
+/** Imagem na tela, a etapa em que ela foi feita e o visual que está nela. */
+class Proof(val image: Bitmap, val stage: Stage, val look: Look, val style: Look)
 
 /** [progress] de 0 a 1; [done] e [error] são o desfecho da última tentativa. */
 data class ExportUi(
@@ -212,7 +214,9 @@ class EditorViewModel(app: Application, private val saved: SavedStateHandle) : A
 
     // region Render
 
-    private data class Key(val look: Look, val geometry: Geometry, val erased: List<Stroke>, val lights: List<Light>, val chance: Chance, val stage: Stage, val draft: Boolean)
+    private data class Key(val look: Look, val geometry: Geometry, val erased: List<Stroke>, val lights: List<Light>, val chance: Chance, val stage: Stage, val draft: Boolean, val style: Look)
+
+    private fun keyOf(s: EditorUi) = Key(s.edit.look, s.edit.geometry, s.edit.erased, s.edit.lights, s.edit.chance, s.stage, s.dragging, s.edit.style)
 
     private suspend fun renderLoop() {
         var healed: Triple<Bitmap, List<Stroke>, Bitmap>? = null
@@ -220,10 +224,14 @@ class EditorViewModel(app: Application, private val saved: SavedStateHandle) : A
         var lit: Triple<List<Light>, Geometry, LightMap?>? = null
         var full: Source? = null
         var draft: Source? = null
-        combine(proxy, _ui.map { Key(it.edit.look, it.edit.geometry, it.edit.erased, it.edit.lights, it.edit.chance, it.stage, it.dragging) }.distinctUntilChanged()) { bitmap, key -> bitmap to key }
+        var done: Pair<Bitmap, Key>? = null
+        combine(proxy, _ui.map(::keyOf).distinctUntilChanged()) { bitmap, _ -> bitmap }
             .conflate()
-            .collect { (bitmap, key) ->
-                if (bitmap == null) { healed = null; framed = null; full?.let { renderer.release(it) }; draft?.let { renderer.release(it) }; full = null; draft = null; return@collect }
+            .collect { bitmap ->
+                if (bitmap == null) { healed = null; framed = null; full?.let { renderer.release(it) }; draft?.let { renderer.release(it) }; full = null; draft = null; done = null; return@collect }
+                // O aviso pode chegar com a foto nova e a edição da anterior; a edição de agora é sempre a certa.
+                val key = keyOf(_ui.value)
+                if (done?.first === bitmap && done?.second == key) return@collect
                 val geometry = if (key.stage == Stage.CROP) Photos.uncropped(key.geometry) else key.geometry
                 try {
                     // Apagar: aproveita o que já foi apagado antes e só refaz o traço novo.
@@ -256,7 +264,8 @@ class EditorViewModel(app: Application, private val saved: SavedStateHandle) : A
                         ?: Triple(key.lights, geometry, LightMap.of(key.lights, bitmap.width, bitmap.height, geometry)).also { lit = it }
                     val rendered = renderer.render(source, key.look, library.stock(key.look), Tick(key.chance), light.third)
                     val result = if (key.stage == Stage.DEVELOP) darkroom.frame(rendered, key.look, photoDate, key.chance) else rendered
-                    if (proxy.value === bitmap) proof.value = Proof(result, key.stage)
+                    if (proxy.value === bitmap) proof.value = Proof(result, key.stage, key.look, key.style)
+                    done = bitmap to key
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
@@ -321,6 +330,19 @@ class EditorViewModel(app: Application, private val saved: SavedStateHandle) : A
     }
 
     fun look(commit: Boolean = true, change: (Look) -> Look) = edit(commit) { it.copy(look = change(it.look)) }
+
+    private val cameraLooks by lazy { Cameras.all.map { it.look(catalog) } }
+
+    /** Que passagem a troca de [old] por [new] merece: obturador entre câmeras, luz entre filmes, nada em ajustes. */
+    fun turn(old: Proof, new: Proof): Turn {
+        fun camera(p: Proof) = if (p.style.lut == p.look.lut) cameraLooks.indexOf(p.style) else -1
+        fun film(p: Proof) = filmOf(p.look.lut)?.let { f -> catalog.films.indexOf(f).let { if (it < 0) catalog.films.size else it } } ?: -1
+        if (old.stage != Stage.DEVELOP || new.stage != Stage.DEVELOP) return Turn.NONE
+        if (old.look.lut == new.look.lut && old.look.lut2 == new.look.lut2 && old.style == new.style) return Turn.NONE
+        if (old.look == new.look) return Turn.NONE
+        val (from, to) = camera(old) to camera(new)
+        return if (from != to) Turn.SHUTTER else if (film(new) >= film(old)) Turn.FORWARD else Turn.BACK
+    }
 
     fun undo() {
         val state = undo.removeLastOrNull() ?: return

@@ -13,18 +13,30 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.camera.core.ImageCapture
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.AndroidExternalSurface
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -60,6 +72,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
@@ -92,14 +105,19 @@ import com.littlerogger.haluvox.render.LiveRenderer
 import com.littlerogger.haluvox.render.MovieWriter
 import com.littlerogger.haluvox.ui.kit.IconTap
 import com.littlerogger.haluvox.ui.kit.Icons
+import com.littlerogger.haluvox.ui.kit.LocalMoving
 import com.littlerogger.haluvox.ui.kit.Picture
 import com.littlerogger.haluvox.ui.kit.PrecisionRulerSlider
 import com.littlerogger.haluvox.ui.kit.PrimaryButton
 import com.littlerogger.haluvox.ui.kit.ProgressLine
+import com.littlerogger.haluvox.ui.kit.Rolling
 import com.littlerogger.haluvox.ui.kit.SecondaryButton
 import com.littlerogger.haluvox.ui.kit.TextTab
+import com.littlerogger.haluvox.ui.kit.Turn
 import com.littlerogger.haluvox.ui.kit.ViewfinderCorners
 import com.littlerogger.haluvox.ui.kit.rememberHaptics
+import com.littlerogger.haluvox.ui.kit.shutter
+import com.littlerogger.haluvox.ui.kit.timeScale
 import kotlin.math.max
 import kotlin.math.roundToInt
 import kotlinx.coroutines.CancellationException
@@ -186,7 +204,14 @@ private fun Viewfinder(model: CameraViewModel, onClose: () -> Unit, onOpen: (Str
     var leaving by remember { mutableStateOf(false) }
     var started by remember { mutableStateOf(0L) }
     var seconds by remember { mutableIntStateOf(0) }
-    val blink = remember { Animatable(0f) }
+    val moving = LocalMoving.current
+    /** O obturador do visor: 0 fechado, 1 fora da vista. */
+    val blades = remember { Animatable(0f) }
+    val aim = remember { Animatable(1f) }
+    var framing by remember { mutableStateOf(state.ratio) }
+    var waiting by remember { mutableStateOf(false) }
+    val shut = tween<Float>(110, easing = LinearEasing)
+    val opening = tween<Float>(380, easing = Tokens.Motion.easing)
 
     fun stopMovie() {
         val writer = movie ?: return
@@ -229,6 +254,7 @@ private fun Viewfinder(model: CameraViewModel, onClose: () -> Unit, onOpen: (Str
     }
     LaunchedEffect(front) {
         running = false; zoom = 1f; light = 0f; focus = null
+        renderer.hush(true)
         try {
             front = camera.start(owner, front)
             hasFlash = camera.hasFlash
@@ -236,10 +262,32 @@ private fun Viewfinder(model: CameraViewModel, onClose: () -> Unit, onOpen: (Str
             throw e
         } catch (e: Exception) {
             Log.e("Haluvox", "câmera", e)
+            renderer.hush(false) // se a outra continua ligada, o visor volta com ela
             model.say("Não foi possível abrir a câmera")
         }
     }
-    LaunchedEffect(state.style, state.chance) { renderer.setStyle(state.style, model.stock(state.style), state.chance) }
+    // Abre quando a câmera dá a primeira imagem; ao virar, fecha até a outra chegar.
+    LaunchedEffect(running) {
+        if (running) { waiting = false; if (moving) blades.animateTo(1f, tween(620, easing = Tokens.Motion.easing)) else blades.snapTo(1f) }
+        else { if (moving) blades.animateTo(0f, shut) else blades.snapTo(0f); delay(700); waiting = true }
+    }
+    val worn = remember { arrayOf(state.style) }
+    LaunchedEffect(state.style, state.chance) {
+        val turn = if (moving && running) model.turn(worn[0], state.style) else Turn.NONE
+        val stock = model.stock(state.style)
+        if (turn == Turn.SHUTTER) { blades.animateTo(0f, shut); haptics.detent() }
+        worn[0] = state.style
+        renderer.setStyle(state.style, stock, state.chance, if (turn == Turn.FORWARD) 1 else if (turn == Turn.BACK) -1 else 0, (520 * timeScale(context)).toLong())
+        // A câmera nova leva um quadro para aparecer; e uma troca interrompida no meio não pode deixar o visor fechado.
+        if (running && blades.targetValue < 1f || turn == Turn.SHUTTER) { delay(60); blades.animateTo(1f, opening) }
+    }
+    LaunchedEffect(state.ratio) {
+        if (framing == state.ratio) return@LaunchedEffect
+        if (moving && running) blades.animateTo(0f, shut)
+        framing = state.ratio
+        if (moving && running) { delay(90); blades.animateTo(1f, opening) }
+    }
+    LaunchedEffect(focus) { if (focus != null) { aim.snapTo(1.7f); aim.animateTo(1f, Tokens.Motion.long()) } }
     // As miniaturas acompanham a cena, sem gastar bateria a cada quadro nem disputar a placa de vídeo com a gravação.
     LaunchedEffect(running, movie == null) {
         while (running && movie == null) {
@@ -294,7 +342,7 @@ private fun Viewfinder(model: CameraViewModel, onClose: () -> Unit, onOpen: (Str
                     return@launch
                 }
                 haptics.hold()
-                launch { blink.snapTo(1f); blink.animateTo(0f, tween(Tokens.Motion.NORMAL)) }
+                launch { blades.animateTo(0f, tween(if (moving) 60 else 0, easing = LinearEasing)); blades.animateTo(1f, tween(if (moving) 260 else Tokens.Motion.NORMAL, easing = Tokens.Motion.easing)) }
                 val taken = state
                 model.develop(camera.shoot(model.newFile("jpg"), if (hasFlash) flash.mode else ImageCapture.FLASH_MODE_OFF), taken)
                 model.change { it.copy(chance = Chance.random()) }
@@ -355,7 +403,7 @@ private fun Viewfinder(model: CameraViewModel, onClose: () -> Unit, onOpen: (Str
 
         BoxWithConstraints(Modifier.weight(1f).fillMaxWidth(), Alignment.Center) {
             val portrait = LocalView.current.resources.configuration.let { it.screenHeightDp >= it.screenWidthDp }
-            val ratio = if (portrait) 1 / state.ratio.value else state.ratio.value
+            val ratio = if (portrait) 1 / framing.value else framing.value
             val wide = minOf(maxWidth, maxHeight * ratio)
             val density = LocalDensity.current
             // Resolução de trabalho: nítida na tela sem pesar no processador gráfico.
@@ -391,14 +439,16 @@ private fun Viewfinder(model: CameraViewModel, onClose: () -> Unit, onOpen: (Str
                                 drawLine(line, Offset(0f, size.height * i / 3), Offset(size.width, size.height * i / 3), 1.dp.toPx())
                             }
                             focus?.let {
-                                val r = 30.dp.toPx()
+                                val r = 30.dp.toPx() * aim.value
                                 drawRect(c.accent, it - Offset(r, r), Size(2 * r, 2 * r), style = Stroke(1.5.dp.toPx()))
                             }
-                            if (blink.value > 0) drawRect(Color.Black.copy(alpha = blink.value))
+                            shutter(blades.value)
                         },
                 )
-                if (!running) Box(Modifier.fillMaxSize().background(c.surface), Alignment.Center) { ProgressLine(null, Modifier.size(120.dp, 2.dp)) }
-                if (countdown > 0) Text("$countdown", Modifier.align(Alignment.Center), style = Tokens.Type.value.copy(fontSize = 88.sp, lineHeight = 96.sp), color = c.text)
+                if (waiting && !running) ProgressLine(null, Modifier.align(Alignment.Center).size(120.dp, 2.dp))
+                AnimatedContent(countdown, Modifier.align(Alignment.Center), { scaleIn(Tokens.Motion.long(), 1.7f) + fadeIn(Tokens.Motion.quick()) togetherWith scaleOut(Tokens.Motion.normal(), 0.6f) + fadeOut(Tokens.Motion.quick()) }, contentAlignment = Alignment.Center) { left ->
+                    if (left > 0) Text("$left", style = Tokens.Type.value.copy(fontSize = 88.sp, lineHeight = 96.sp), color = c.text)
+                }
                 if (zoom > 1.01f || zoom < 0.99f) Engraved("%.1f×".format(zoom), Modifier.align(Alignment.TopCenter).padding(12.dp))
                 if (state.analyzing) Engraved("LENDO A CENA", Modifier.align(Alignment.BottomCenter).padding(12.dp))
                 LightRuler(focus != null, light, Modifier.align(Alignment.BottomCenter)) { light = it; camera.brightness(it) }
@@ -411,6 +461,7 @@ private fun Viewfinder(model: CameraViewModel, onClose: () -> Unit, onOpen: (Str
             TextTab("Foto", !filming) { if (movie == null && countdown == 0) filming = false }
             TextTab("Vídeo", filming) { if (countdown == 0) filming = true }
         }
+        val flipped by animateFloatAsState(if (front) 180f else 0f, Tokens.Motion.long())
         Row(Modifier.fillMaxWidth().padding(start = 28.dp, end = 28.dp, top = 6.dp, bottom = 14.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
             val last = state.lastShot
             Box(
@@ -420,13 +471,18 @@ private fun Viewfinder(model: CameraViewModel, onClose: () -> Unit, onOpen: (Str
                     }.semantics { contentDescription = if (last == null) "Galeria" else "Abrir a última captura" },
                 Alignment.Center,
             ) {
-                last?.thumb?.let { Picture(it, Modifier.fillMaxSize()) }
-                if (last?.thumb == null) Icon(Icons.Images, null, Modifier.size(20.dp), tint = c.secondary)
-                if (last?.movie != null) Icon(Icons.Play, null, Modifier.size(18.dp), tint = c.text)
+                // O filme avança: a foto nova empurra a anterior.
+                AnimatedContent(last, Modifier.fillMaxSize(), { slideInHorizontally(Tokens.Motion.long()) { it } togetherWith slideOutHorizontally(Tokens.Motion.long()) { -it } }, Alignment.Center) { shot ->
+                    Box(Modifier.fillMaxSize(), Alignment.Center) {
+                        shot?.thumb?.let { Picture(it, Modifier.fillMaxSize()) }
+                        if (shot?.thumb == null) Icon(Icons.Images, null, Modifier.size(20.dp), tint = c.secondary)
+                        if (shot?.movie != null) Icon(Icons.Play, null, Modifier.size(18.dp), tint = c.text)
+                    }
+                }
                 if (state.developing > 0) ProgressLine(null, Modifier.align(Alignment.BottomCenter))
             }
             Shutter(running, countdown > 0, filming, movie != null) { if (movie != null) stopMovie() else shoot() }
-            IconTap(Icons.SwitchCamera, "Virar câmera", Modifier.size(52.dp), enabled = movie == null && countdown == 0) { front = !front }
+            IconTap(Icons.SwitchCamera, "Virar câmera", Modifier.size(52.dp).graphicsLayer { rotationZ = flipped }, enabled = movie == null && countdown == 0) { front = !front }
         }
     }
 }
@@ -445,12 +501,16 @@ private fun Shutter(ready: Boolean, waiting: Boolean, filming: Boolean, recordin
     val c = Tokens.colors
     val inner by animateDpAsState(if (recording) 28.dp else 60.dp, Tokens.Motion.normal())
     val corner by animateDpAsState(if (recording) 6.dp else 30.dp, Tokens.Motion.normal())
+    val source = remember { MutableInteractionSource() }
+    val pressed by source.collectIsPressedAsState()
+    val squeeze by animateFloatAsState(if (pressed) 0.86f else 1f, tween(90))
+    val fill by animateColorAsState(if (!ready) c.strong else if (filming || waiting) c.danger else c.text, Tokens.Motion.normal())
     Box(
-        Modifier.size(76.dp).clip(CircleShape).border(2.dp, c.text, CircleShape).clickable(enabled = ready, role = Role.Button, onClick = onClick)
+        Modifier.size(76.dp).clip(CircleShape).border(2.dp, c.text, CircleShape).clickable(source, LocalIndication.current, enabled = ready, role = Role.Button, onClick = onClick)
             .semantics { contentDescription = if (waiting) "Cancelar" else if (recording) "Parar gravação" else if (filming) "Gravar vídeo" else "Fotografar" },
         Alignment.Center,
     ) {
-        Box(Modifier.size(inner).background(if (!ready) c.strong else if (filming || waiting) c.danger else c.text, RoundedCornerShape(corner)))
+        Box(Modifier.size(inner).graphicsLayer { scaleX = squeeze; scaleY = squeeze }.background(fill, RoundedCornerShape(corner)))
         if (!filming && ready && !waiting) Box(Modifier.align(Alignment.TopCenter).padding(top = 15.dp).size(4.dp).background(c.accent, CircleShape))
     }
 }
@@ -463,7 +523,7 @@ private fun StyleArea(model: CameraViewModel, state: CameraUi, filming: Boolean,
     val saved by library.state.collectAsStateWithLifecycle()
     val name = remember(state.style, saved) { library.nameOf(state.style) }
     Row(Modifier.fillMaxWidth().height(34.dp).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(name.uppercase(), Modifier.weight(1f), style = Tokens.Type.code, color = c.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Rolling(name.uppercase(), Modifier.weight(1f)) { Text(it, Modifier.fillMaxWidth(), style = Tokens.Type.code, color = c.text, maxLines = 1, overflow = TextOverflow.Ellipsis) }
         if (library.filmOf(state.style.lut)?.mono == true) Glass.entries.drop(1).forEach { g ->
             val on = state.style.glass == g
             Box(

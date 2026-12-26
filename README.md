@@ -45,4 +45,4 @@ Kotlin, Jetpack Compose e OpenGL ES 3.0. Como compilar e onde fica cada coisa: [
 
 ## Licenças
 
-Os filtros em `app/src/main/assets/luts` são CC BY-SA 4.0; créditos em [LICENSE-LUTS.txt](app/src/main/assets/LICENSE-LUTS.txt). As licenças das letras (Inter, JetBrains Mono, Reenie Beanie, Special Elite) e dos ícones (Lucide) estão em [licenses/](licenses). A foto de exemplo do guia é "Chelsea", de Stéfan van der Walt (CC0). Os nomes de filmes e marcas são só descritivos, sem vínculo com os fabricantes. As fotos desta página são do Unsplash.
+Os filtros em `app/src/main/assets/luts` são CC BY-SA 4.0; créditos em [LICENSE-LUTS.txt](app/src/main/assets/LICENSE-LUTS.txt). As licenças das letras (Inter, JetBrains Mono, Reenie Beanie, Special Elite, Anybody) e dos ícones (Lucide) estão em [licenses/](licenses). A foto de exemplo do guia é "Chelsea", de Stéfan van der Walt (CC0). Os nomes de filmes e marcas são só descritivos, sem vínculo com os fabricantes. As fotos desta página são do Unsplash.

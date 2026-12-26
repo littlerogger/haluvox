@@ -1,14 +1,23 @@
 package com.littlerogger.haluvox.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.ContentTransform
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -19,12 +28,14 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -33,7 +44,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
@@ -55,10 +72,15 @@ import com.littlerogger.haluvox.ui.kit.Dot
 import com.littlerogger.haluvox.ui.kit.Hairline
 import com.littlerogger.haluvox.ui.kit.IconTap
 import com.littlerogger.haluvox.ui.kit.Icons
+import com.littlerogger.haluvox.ui.kit.LocalPassage
 import com.littlerogger.haluvox.ui.kit.PrimaryButton
 import com.littlerogger.haluvox.ui.kit.ProgressLine
+import com.littlerogger.haluvox.ui.kit.Rolling
 import com.littlerogger.haluvox.ui.kit.Sheet
+import com.littlerogger.haluvox.ui.kit.Turn
+import com.littlerogger.haluvox.ui.kit.rememberChange
 import com.littlerogger.haluvox.ui.kit.rememberHaptics
+import com.littlerogger.haluvox.ui.kit.travels
 import kotlinx.coroutines.delay
 
 enum class Tab(val label: String, val icon: ImageVector) {
@@ -118,7 +140,7 @@ fun EditorScreen(model: EditorViewModel, ui: EditorUi, onExport: () -> Unit, onB
             val waiting = when {
                 ui.healing -> "Reconstruindo o fundo"
                 ui.person == Person.LOOKING -> "Procurando a pessoa"
-                proof == null -> "Revelando"
+                proof == null && LocalPassage.current?.leaving != true -> "Revelando"
                 else -> null
             }
             if (waiting != null) Column(Modifier.align(Alignment.BottomCenter), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -128,13 +150,13 @@ fun EditorScreen(model: EditorViewModel, ui: EditorUi, onExport: () -> Unit, onB
         }
         Hairline()
         Column(Modifier.fillMaxWidth().background(Tokens.colors.surface)) {
-            when (tab) {
+            AnimatedContent(tab, transitionSpec = { aside(targetState.ordinal - initialState.ordinal) }, label = "painel") { shown -> Column { when (shown) {
                 Tab.FILMS -> FilmsPanel(model, ui, group, { group = it }, onBrowse = { browsing = true }, onCompare = { model.startComparing(); comparing = true }, onGuide = { page = it }, onSaveRecipe = { naming = true })
                 Tab.ADJUST -> AdjustPanel(model, ui) { model.startComparing(); strip = true }
                 Tab.TEXTURE -> TexturePanel(model, ui)
                 Tab.FRAME -> FramePanel(model, ui, frameTab, { frameTab = it }, original, ratio, { ratio = it }, mark) { mark = it }
                 Tab.RETOUCH -> RetouchPanel(model, ui, retouchTab, { retouchTab = it }, brush, { brush = it }, lamp) { lamp = it }
-            }
+            } } }
             Hairline()
             Dock(tab, { ui.edit.touches(it, model.catalog) }) { tab = it }
         }
@@ -162,10 +184,12 @@ private fun EditorBar(model: EditorViewModel, ui: EditorUi, onBack: () -> Unit, 
             Modifier.weight(1f).clip(Tokens.Radius.frame).clickable(onClickLabel = "Opções desta edição", onClick = onTitle).padding(vertical = 6.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Text(
-                styleName(model, ui).uppercase(), style = Tokens.Type.micro, color = c.text, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                autoSize = TextAutoSize.StepBased(8.sp, Tokens.Type.micro.fontSize, 0.5.sp),
-            )
+            Rolling(styleName(model, ui).uppercase(), alignment = Alignment.Center) {
+                Text(
+                    it, style = Tokens.Type.micro, color = c.text, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    autoSize = TextAutoSize.StepBased(8.sp, Tokens.Type.micro.fontSize, 0.5.sp),
+                )
+            }
             Text(
                 if (ui.edit.isBlank) "ORIGINAL" else if (ui.saved) "SALVO" else "EDITANDO", Modifier.padding(top = 1.dp),
                 style = Tokens.Type.code.copy(fontSize = Tokens.Type.code.fontSize * 0.86f), color = c.secondary, maxLines = 1,
@@ -183,45 +207,68 @@ private fun Photo(
     mark: String?, onMark: (String?) -> Unit, onFull: () -> Unit,
 ) {
     val space = Modifier.fillMaxSize()
-    // Enquanto a primeira revelação não fica pronta, a foto original já aparece.
-    if (proof == null) {
-        if (original != null) FittedStage(original, space, 16.dp) { }
-        return
-    }
-    val image = proof.image
+    // Enquanto a primeira revelação não fica pronta, aparece a miniatura do negativo, que já tem o filme, ou a foto original.
+    val projects = LocalContext.current.core.projects
+    val small = remember(ui.project) { projects.list.value.find { it.id == ui.project }?.let(projects::cached) }
+    // Ao fechar, a revelação some antes da tela: a última fica à vista até a foto pousar.
+    val last = remember(ui.project) { arrayOfNulls<android.graphics.Bitmap>(1) }
+    proof?.let { last[0] = it.image }
+    val image = last[0] ?: small ?: original ?: return
     when {
-        proof.stage == Stage.CROP -> FittedStage(image, space, 24.dp) {
+        proof?.stage == Stage.CROP -> FittedStage(image, space, 24.dp) {
             CropOverlay(
                 ui.edit.geometry.crop, ratio?.let { it * image.height / image.width }, Modifier.fillMaxSize(),
                 onChange = { c -> model.edit(commit = false) { it.copy(geometry = it.geometry.copy(crop = c)) } }, onDone = model::settle,
             )
         }
-        proof.stage == Stage.RETOUCH && lamp != null -> LightStage(image, lamp, space, 16.dp, model::shine, model::settle)
-        proof.stage == Stage.RETOUCH -> EraseStage(image, brush, !ui.healing, space, 16.dp, model::erase)
-        marking -> FittedStage(image, space, 16.dp) {
+        proof?.stage == Stage.RETOUCH && lamp != null -> LightStage(image, lamp, space, 16.dp, model::shine, model::settle)
+        proof?.stage == Stage.RETOUCH -> EraseStage(image, brush, !ui.healing, space, 16.dp, model::erase)
+        marking && proof != null -> FittedStage(image, space, 16.dp) {
             MarksEditor(model.marks, ui.edit.marks, mark, model.photoDate, onMark, { model.mark(it, commit = false) }, model::settle)
         }
         else -> ZoomableImage(
-            image, space, original, padding = 16.dp, overlay = { MarksLayer(model.marks, ui.edit.marks, model.photoDate) }, onTap = onFull,
+            image, space, original.takeIf { proof != null }, padding = 16.dp, change = proof?.let { rememberChange(it, Proof::image, model::turn) }, photo = Modifier.travels(),
+            overlay = { if (proof != null) MarksLayer(model.marks, ui.edit.marks, model.photoDate) }, onTap = { if (proof != null) onFull() },
         )
     }
+}
+
+/** Painéis lado a lado: o novo entra pelo lado da aba tocada, e a altura acompanha. */
+private fun AnimatedContentTransitionScope<Tab>.aside(way: Int): ContentTransform {
+    val step = if (way > 0) 1 else -1
+    return (slideInHorizontally(Tokens.Motion.long()) { step * it / 4 } + fadeIn(tween(200, 60)) togetherWith slideOutHorizontally(Tokens.Motion.long()) { -step * it / 4 } + fadeOut(tween(120)))
+        .using(SizeTransform { _, _ -> Tokens.Motion.long() })
 }
 
 @Composable
 private fun Dock(tab: Tab, touched: (Tab) -> Boolean, onSelect: (Tab) -> Unit) {
     val c = Tokens.colors
-    Row(Modifier.fillMaxWidth().height(58.dp)) {
-        Tab.entries.forEach { t ->
-            val on = t == tab
-            val color = if (on) c.text else c.secondary
-            Column(
-                Modifier.weight(1f).fillMaxSize().clickable(role = Role.Tab) { onSelect(t) }.semantics { selected = on },
-                Arrangement.Center, Alignment.CenterHorizontally,
-            ) {
-                Icon(t.icon, null, Modifier.size(20.dp), tint = color)
-                Text(t.label.uppercase(), Modifier.padding(top = 3.dp), style = Tokens.Type.micro.copy(fontSize = Tokens.Type.micro.fontSize * 0.9f), color = color, maxLines = 1, softWrap = false)
-                Dot(on, Modifier.padding(top = 3.dp), marked = touched(t))
+    // A luz desliza até a aba escolhida: a ponta da frente chega antes, e ela estica no caminho.
+    val head by animateFloatAsState(tab.ordinal.toFloat(), tween(220, easing = Tokens.Motion.easing))
+    val tail by animateFloatAsState(tab.ordinal.toFloat(), tween(400, easing = Tokens.Motion.easing))
+    Box(Modifier.fillMaxWidth().height(58.dp)) {
+        Row(Modifier.fillMaxSize()) {
+            Tab.entries.forEach { t ->
+                val on = t == tab
+                val color by animateColorAsState(if (on) c.text else c.secondary, Tokens.Motion.normal())
+                val lift by animateFloatAsState(if (on) 1f else 0f, Tokens.Motion.long())
+                Column(
+                    Modifier.weight(1f).fillMaxSize().clickable(role = Role.Tab) { onSelect(t) }.semantics { selected = on },
+                    Arrangement.Center, Alignment.CenterHorizontally,
+                ) {
+                    Icon(t.icon, null, Modifier.size(20.dp).graphicsLayer { (1f + 0.12f * lift).let { scaleX = it; scaleY = it }; translationY = -1.dp.toPx() * lift }, tint = color)
+                    Text(t.label.uppercase(), Modifier.padding(top = 3.dp), style = Tokens.Type.micro.copy(fontSize = Tokens.Type.micro.fontSize * 0.9f), color = color, maxLines = 1, softWrap = false)
+                    Dot(false, Modifier.padding(top = 3.dp), marked = touched(t) && !on)
+                }
             }
+        }
+        // Fica sobre a linha dos pontos: os mesmos 20 + 3 + letra + 3 dp de cima.
+        val label = with(LocalDensity.current) { Tokens.Type.micro.lineHeight.toDp() }
+        Canvas(Modifier.fillMaxWidth().padding(top = (58.dp - 30.dp - label) / 2 + 26.dp + label).height(4.dp)) {
+            val cell = size.width / Tab.entries.size
+            val a = (minOf(head, tail) + 0.5f) * cell - size.height / 2
+            val b = (maxOf(head, tail) + 0.5f) * cell + size.height / 2
+            drawRoundRect(c.accent, Offset(a, 0f), Size(b - a, size.height), CornerRadius(size.height / 2))
         }
     }
 }
@@ -240,14 +287,19 @@ private fun EditState.touches(t: Tab, catalog: FilmCatalog): Boolean = when (t) 
 @Composable
 private fun FullPhoto(model: EditorViewModel, ui: EditorUi, group: String, proof: Proof, original: android.graphics.Bitmap?, onClose: () -> Unit) = FullScreen(onClose) {
     var turned by remember { mutableStateOf<Pair<Int, String>?>(null) }
+    /** Para que lado o dedo foi: a luz entra pelo mesmo lado. */
+    var way by remember { mutableIntStateOf(1) }
     val haptics = rememberHaptics()
     val from = if (optionsOf(group, model.catalog, ui.library, ui.suggestions).isEmpty()) Groups.FOR_YOU else group
     val options = remember(from, ui.library, ui.suggestions) { optionsOf(from, model.catalog, ui.library, ui.suggestions) }
     val shown by animateFloatAsState(if (turned != null) 1f else 0f, Tokens.Motion.normal())
     LaunchedEffect(turned) { if (turned != null) { delay(1600); turned = null } }
     ZoomableImage(
-        proof.image, Modifier.fillMaxSize(), original, doubleTap = true, overlay = { MarksLayer(model.marks, ui.edit.marks, model.photoDate) },
+        proof.image, Modifier.fillMaxSize(), original, doubleTap = true,
+        change = rememberChange(proof, Proof::image) { a, b -> model.turn(a, b).let { if (it == Turn.NONE || it == Turn.SHUTTER) it else if (way > 0) Turn.FORWARD else Turn.BACK } },
+        overlay = { MarksLayer(model.marks, ui.edit.marks, model.photoDate) },
         onSwipe = { step ->
+            way = step
             val at = options.indexOfFirst { isActive(it, model.ui.value.edit) }
             val next = if (at < 0) (if (step > 0) 0 else options.lastIndex) else (at + step + options.size) % options.size
             options.getOrNull(next)?.let { o ->

@@ -60,6 +60,7 @@ import com.littlerogger.haluvox.ui.kit.Segmented
 import com.littlerogger.haluvox.ui.kit.ToggleRow
 import com.littlerogger.haluvox.ui.kit.TopBar
 import com.littlerogger.haluvox.ui.kit.rememberHaptics
+import com.littlerogger.haluvox.ui.kit.travels
 import kotlin.math.roundToInt
 
 /** Até o Android 9, gravar na galeria depende de permissão; depois dele, nunca. */
@@ -104,8 +105,10 @@ fun ExportScreen(model: EditorViewModel, ui: EditorUi, options: ExportOptions, o
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
             val height = (LocalConfiguration.current.screenHeightDp * 0.42f).dp
             Box(Modifier.fillMaxWidth().height(height), Alignment.Center) {
-                proof?.takeIf { it.stage == Stage.DEVELOP }?.let {
-                    FittedStage(it.image, Modifier.fillMaxSize(), 20.dp) {
+                val last = remember { arrayOfNulls<com.littlerogger.haluvox.Proof>(1) } // ao fechar, a revelação some antes da tela
+                proof?.takeIf { it.stage == Stage.DEVELOP }?.let { last[0] = it }
+                last[0]?.let {
+                    FittedStage(it.image, Modifier.fillMaxSize(), 20.dp, Modifier.travels()) {
                         MarksLayer(model.marks, ui.edit.marks, model.photoDate)
                         Box(Modifier.fillMaxSize().border(1.dp, c.hairline))
                     }

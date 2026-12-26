@@ -1,0 +1,5 @@
+<!-- Até o Android 11 não há tela de abertura do sistema: o anel vem no fundo da janela. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@color/background" />
+    <item android:width="288dp" android:height="288dp" android:gravity="center" android:drawable="@drawable/splash" />
+</layer-list>

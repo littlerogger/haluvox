@@ -38,6 +38,7 @@ class LiveRenderer {
 
     private class Gl(val state: GlState) {
         val copy = Program(Shaders.CAMERA)
+        val sweep by lazy { Program(Shaders.SWEEP) }
         val frame = state.target()
         val small = state.target()
     }
@@ -48,6 +49,9 @@ class LiveRenderer {
         var info: SurfaceRequest.TransformationInfo? = null
         val matrix = FloatArray(16)
     }
+
+    /** O filme que está saindo, enquanto a luz passa. [way]: 1 entra pela direita, -1 pela esquerda. */
+    private class Sweep(val look: Look, val stock: Stock, val way: Int, val millis: Long) { var began = 0L }
 
     private class Tape(val surface: Surface, val window: EGLSurface, val width: Int, val height: Int)
 
@@ -61,7 +65,9 @@ class LiveRenderer {
     private var stock = Stock.NONE
     private var chance = Chance()
     private var count = 0
+    private var leaving: Sweep? = null
     private var hasFrame = false
+    private var hushed = false
 
     // Ritmo: os primeiros quadros de cada tamanho e filme são cronometrados até a GPU terminar.
     private var timed = 0
@@ -75,8 +81,18 @@ class LiveRenderer {
     /** Chamado na thread do OpenGL a cada quadro desenhado na tela. */
     @Volatile var onFrame: (() -> Unit)? = null
 
-    fun setStyle(look: Look, stock: Stock, chance: Chance = Chance()) {
-        handler.post { if (look != this.look || stock !== this.stock) { timed = 0; spent = 0 }; this.look = look; this.stock = stock; this.chance = chance }
+    /** Com [way] e [millis], o filme novo entra atrás de uma faixa de luz. Aparelho que já está no limite troca direto. */
+    fun setStyle(look: Look, stock: Stock, chance: Chance = Chance(), way: Int = 0, millis: Long = 0) {
+        handler.post {
+            if (look != this.look || stock !== this.stock) {
+                timed = 0
+                spent = 0
+                leaving = if (way != 0 && millis > 0 && hasFrame && lastCost < SWEEP_COST) Sweep(this.look, this.stock, way, millis) else null
+            }
+            this.look = look
+            this.stock = stock
+            this.chance = chance
+        }
     }
 
     /** Superfície da tela. Ao receber null, só retorna depois de soltá-la, como o sistema exige. */
@@ -120,6 +136,9 @@ class LiveRenderer {
         else thread.join(2000) // já fechado: espera a thread soltar tudo
     }
 
+    /** Vai trocar de câmera: os últimos quadros da antiga não contam mais em [onFrame], só os da nova. */
+    fun hush(on: Boolean) { handler.post { hushed = on } }
+
     /** Pedido de superfície do CameraX. */
     fun provide(request: SurfaceRequest) = executor.execute {
         if (!thread.isAlive) { request.willNotProvideSurface(); return@execute }
@@ -136,6 +155,7 @@ class LiveRenderer {
             request.setTransformationInfoListener(executor) { fresh.info = it }
             input = fresh
             hasFrame = false
+            hushed = false
             request.provideSurface(fresh.surface, executor) {
                 if (input === fresh) input = null
                 fresh.surface.release()
@@ -227,12 +247,40 @@ class LiveRenderer {
         glBindFramebuffer(GL_DRAW_FRAMEBUFFER, g.small.fbo)
         glBlitFramebuffer(0, 0, w, h, 0, 0, sw, sh, GL_COLOR_BUFFER_BIT, GL_LINEAR)
 
-        val p = g.state.develop(g.small.texture, sw, sh, w, h, look, stock, tick = Tick(chance, grain = 100 + (count++ / 2 % 500) * 2))  // o grão dança como em um filme projetado
-        p.set("uFlipY", 1f)
-        glBindTexture(GL_TEXTURE_2D, g.frame.texture)
-        glBindFramebuffer(GL_FRAMEBUFFER, 0)
-        glViewport(0, 0, w, h)
-        glDrawArrays(GL_TRIANGLE_STRIP, 0, 4)
+        val tick = Tick(chance, grain = 100 + (count++ / 2 % 500) * 2)  // o grão dança como em um filme projetado
+        fun paint(look: Look, stock: Stock) {
+            val p = g.state.develop(g.small.texture, sw, sh, w, h, look, stock, tick = tick)
+            p.set("uFlipY", 1f)
+            glBindTexture(GL_TEXTURE_2D, g.frame.texture)
+            glBindFramebuffer(GL_FRAMEBUFFER, 0)
+            glViewport(0, 0, w, h)
+            glDrawArrays(GL_TRIANGLE_STRIP, 0, 4)
+        }
+        val old = leaving
+        if (old != null && old.began == 0L) old.began = start
+        val t = if (old == null) 1f else (start - old.began) / old.millis.toFloat()
+        if (old == null || t >= 1f) {
+            leaving = null
+            paint(look, stock)
+        } else {
+            // Os dois filmes ao vivo, cada um do seu lado da luz.
+            val eased = t * t * (3 - 2 * t)
+            val at = (if (old.way > 0) 1 - eased else eased) * 1.24f - 0.12f
+            paint(old.look, old.stock)
+            val edge = (at * w).roundToInt().coerceIn(0, w)
+            glEnable(GL_SCISSOR_TEST)
+            if (old.way > 0) glScissor(edge, 0, w - edge, h) else glScissor(0, 0, edge, h)
+            paint(look, stock)
+            glDisable(GL_SCISSOR_TEST)
+            g.sweep.use()
+            g.sweep.set("uFlipY", 1f)
+            g.sweep.set("uAt", at)
+            g.sweep.set("uHeat", min(1f, 4 * min(t, 1 - t) + 0.2f))
+            glEnable(GL_BLEND)
+            glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA)
+            glDrawArrays(GL_TRIANGLE_STRIP, 0, 4)
+            glDisable(GL_BLEND)
+        }
         checkGl("live")
         g.state.egl.swap(screen)
         tape?.let { t ->
@@ -240,6 +288,7 @@ class LiveRenderer {
             g.state.egl.makeCurrent(t.window)
             glBindFramebuffer(GL_FRAMEBUFFER, 0)
             glViewport(0, 0, t.width, t.height)
+            g.state.again()
             glDrawArrays(GL_TRIANGLE_STRIP, 0, 4)
             g.state.egl.stamp(t.window, System.nanoTime())
             g.state.egl.swap(t.window)
@@ -253,13 +302,14 @@ class LiveRenderer {
             if (timed > 0) spent += lastCost  // o primeiro quadro inclui a preparação
             if (++timed == CALIBRATION && spent / (CALIBRATION - 1) > SLOW) onSlow?.invoke()
         }
-        onFrame?.invoke()
+        if (!hushed) onFrame?.invoke()
     }
 
     companion object {
         private const val SMALL = 512f
         private const val CALIBRATION = 6
         private const val SLOW = 40L // ms por quadro
+        private const val SWEEP_COST = 28L // a passagem desenha dois filmes no mesmo quadro
 
         private fun placement(source: Input, info: SurfaceRequest.TransformationInfo, ratio: Float): FloatArray {
             // A matriz da câmera deixa a imagem em pé na posição natural do aparelho; falta girar conforme a tela.

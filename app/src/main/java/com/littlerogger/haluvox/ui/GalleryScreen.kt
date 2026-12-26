@@ -282,7 +282,7 @@ private fun AskAccess(model: GalleryViewModel, onEdit: (Uri) -> Unit) {
                 Text("SUAS FOTOS", style = Tokens.Type.micro, color = c.text)
                 Text(
                     if (blocked) "O acesso foi negado. Dá para liberar em Permissões, nas configurações do app."
-                    else "Para mostrar sua galeria aqui, o Haluvox precisa ler as fotos. Nada sai do celular: o app nem tem acesso à internet.",
+                    else "Para mostrar sua galeria aqui, o Haluvox precisa ler as fotos. Elas não saem do celular.",
                     Modifier.padding(top = 10.dp, bottom = 22.dp), style = Tokens.Type.body, color = c.secondary, textAlign = TextAlign.Center,
                 )
                 if (blocked) PrimaryButton("Abrir configurações", Modifier.fillMaxWidth()) { openSettings(context) }

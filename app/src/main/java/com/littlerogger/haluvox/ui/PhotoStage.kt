@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -43,6 +44,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -50,6 +52,7 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.graphicsLayer
@@ -66,19 +69,25 @@ import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.littlerogger.haluvox.EditorViewModel
 import com.littlerogger.haluvox.model.Backdrop
 import com.littlerogger.haluvox.model.Look
 import com.littlerogger.haluvox.model.Mark
 import com.littlerogger.haluvox.model.Param
 import com.littlerogger.haluvox.render.Marks
+import com.littlerogger.haluvox.ui.kit.Change
 import com.littlerogger.haluvox.ui.kit.Picture
+import com.littlerogger.haluvox.ui.kit.Turn
+import com.littlerogger.haluvox.ui.kit.arriving
+import com.littlerogger.haluvox.ui.kit.lightBar
 import com.littlerogger.haluvox.ui.kit.rememberHaptics
+import com.littlerogger.haluvox.ui.kit.shutter
 import java.time.LocalDate
+import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.max
@@ -103,10 +112,10 @@ private fun fitted(image: Bitmap, width: Dp, height: Dp): DpSize {
 
 /** Foto ajustada ao espaço; [content] ocupa exatamente a área da foto. */
 @Composable
-fun FittedStage(image: Bitmap, modifier: Modifier = Modifier, padding: Dp = 0.dp, content: @Composable BoxScope.() -> Unit) =
+fun FittedStage(image: Bitmap, modifier: Modifier = Modifier, padding: Dp = 0.dp, photo: Modifier = Modifier, content: @Composable BoxScope.() -> Unit) =
     BoxWithConstraints(modifier.padding(padding), Alignment.Center) {
-        Box(Modifier.size(fitted(image, maxWidth, maxHeight))) {
-            Picture(image, Modifier.fillMaxSize(), "Foto", ContentScale.FillBounds)
+        Box(photo.size(fitted(image, maxWidth, maxHeight))) {
+            Picture(image, Modifier.fillMaxSize(), "Foto")
             content()
         }
     }
@@ -115,11 +124,13 @@ fun FittedStage(image: Bitmap, modifier: Modifier = Modifier, padding: Dp = 0.dp
  * Foto com gestos: toque, dois dedos para ampliar, segurar para ver [original], [onSwipe] ao deslizar para o lado
  * e, com [doubleTap], dois toques para aproximar. Sem ampliação e sem [onSwipe], arrastar com um dedo fica livre
  * para quem estiver em volta (ex.: passar fotos). [overlay] é desenhado na área exata da foto e amplia com ela.
+ * [change] é a troca de foto em curso: a que sai continua à vista até a luz, ou o obturador, passar por ela.
+ * [photo] vale para a área exata da foto, como [overlay].
  */
 @Composable
 fun ZoomableImage(
     image: Bitmap, modifier: Modifier = Modifier, original: Bitmap? = null, padding: Dp = 0.dp, doubleTap: Boolean = false,
-    onSwipe: ((Int) -> Unit)? = null, overlay: @Composable BoxScope.() -> Unit = {}, onTap: () -> Unit,
+    onSwipe: ((Int) -> Unit)? = null, change: Change? = null, photo: Modifier = Modifier, overlay: @Composable BoxScope.() -> Unit = {}, onTap: () -> Unit,
 ) {
     var comparing by remember { mutableStateOf(false) }
     var zoom by remember { mutableFloatStateOf(1f) }
@@ -195,15 +206,42 @@ fun ZoomableImage(
         contentAlignment = Alignment.Center,
     ) {
         val shown = if (comparing) original ?: image else image
+        val fit = fitted(shown, maxWidth - padding * 2, maxHeight - padding * 2)
+        val leaving = change.takeIf { !comparing }
+        val old = leaving?.let { fitted(it.from, maxWidth - padding * 2, maxHeight - padding * 2) } ?: fit
         Box(
-            Modifier.graphicsLayer { scaleX = zoom; scaleY = zoom; translationX = pan.x; translationY = pan.y }
-                .size(fitted(shown, maxWidth - padding * 2, maxHeight - padding * 2)),
+            Modifier.graphicsLayer { scaleX = zoom; scaleY = zoom; translationX = pan.x; translationY = pan.y }.then(photo).size(fit),
         ) {
-            Picture(shown, Modifier.fillMaxSize(), if (comparing) "Foto original" else "Foto", ContentScale.FillBounds)
-            if (!comparing) overlay()
+            if (leaving == null) {
+                Picture(shown, Modifier.fillMaxSize(), if (comparing) "Foto original" else "Foto")
+                if (!comparing) overlay()
+            } else {
+                // As duas podem ter tamanhos diferentes: uma moldura entra ou sai junto com a câmera.
+                val both = DpSize(maxOf(fit.width, old.width), maxOf(fit.height, old.height))
+                Picture(leaving.from, Modifier.align(Alignment.Center).requiredSize(old).side(leaving, both.width, entering = false), null, ContentScale.FillBounds)
+                Box(Modifier.fillMaxSize().side(leaving, both.width, entering = true)) {
+                    Picture(shown, Modifier.fillMaxSize(), "Foto", ContentScale.FillBounds)
+                    overlay()
+                }
+                Canvas(Modifier.align(Alignment.Center).requiredSize(both).clipToBounds()) {
+                    if (leaving.turn == Turn.SHUTTER) shutter(leaving.open)
+                    else lightBar(size.width / 2 + leaving.line(size.width, MARGIN.toPx()), sin(PI.toFloat() * leaving.at).coerceAtLeast(0f).let { kotlin.math.sqrt(it) })
+                }
+            }
         }
         if (comparing) Engraved("ORIGINAL", Modifier.align(Alignment.TopCenter).padding(12.dp))
     }
+}
+
+private val MARGIN = 48.dp
+
+/** Mostra só o lado da luz que cabe a esta foto; atrás do obturador, uma foto ou a outra. */
+private fun Modifier.side(change: Change, width: Dp, entering: Boolean) = drawWithContent {
+    if (change.turn == Turn.SHUTTER) { if (change.swapped == entering) drawContent(); return@drawWithContent }
+    val line = size.width / 2 + change.line(width.toPx(), MARGIN.toPx())
+    val right = entering == (change.turn == Turn.FORWARD)
+    if (right) clipRect(left = line.coerceIn(0f, size.width)) { this@drawWithContent.drawContent() }
+    else clipRect(right = line.coerceIn(0f, size.width)) { this@drawWithContent.drawContent() }
 }
 
 /** Legenda em mono sobre vidro escuro, para ficar por cima da foto. */
@@ -356,7 +394,7 @@ fun FullScreen(onClose: () -> Unit, content: @Composable BoxScope.() -> Unit) {
     BackHandler(onBack = onClose)
     HideSystemBars()
     DarkRoom {
-        Box(Modifier.fillMaxSize().background(Color.Black).pointerInput(Unit) { awaitEachGesture { awaitFirstDown().consume() } }, Alignment.Center, content = content)
+        Box(Modifier.fillMaxSize().arriving().background(Color.Black).pointerInput(Unit) { awaitEachGesture { awaitFirstDown().consume() } }, Alignment.Center, content = content)
     }
 }
 

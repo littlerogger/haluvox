@@ -49,6 +49,10 @@ class Haluvox : Application() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val envelope by lazy { Envelope(this, projects, library) }
     private var moving: Job? = null
+    private var opened = false
+
+    /** Verdadeiro uma vez por vida do processo: voltar ao app que já estava aberto não repete a abertura. */
+    fun firstOpening() = !opened.also { opened = true }
 
     /** Andamento do envelope de negativos (0 a 1); null quando não há nenhum em curso. Continua se a pessoa sair da tela. */
     val envelopeProgress = MutableStateFlow<Float?>(null)

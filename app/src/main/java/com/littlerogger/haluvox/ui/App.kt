@@ -1,9 +1,9 @@
 package com.littlerogger.haluvox.ui
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
@@ -29,6 +29,7 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
@@ -42,6 +43,7 @@ import com.littlerogger.haluvox.EditorUi
 import com.littlerogger.haluvox.EditorViewModel
 import com.littlerogger.haluvox.GalleryViewModel
 import com.littlerogger.haluvox.ui.kit.ProgressLine
+import com.littlerogger.haluvox.ui.kit.Screens
 import com.littlerogger.haluvox.ui.kit.Toast
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
@@ -62,7 +64,7 @@ private object Route {
 }
 
 @Composable
-fun App(models: Models) {
+fun App(models: Models, opening: OpeningState) {
     val editor = models.editor
     val core = LocalContext.current.core
     val scope = rememberCoroutineScope()
@@ -98,7 +100,7 @@ fun App(models: Models) {
 
     val current = if (editing) (if (exporting) Route.EXPORT else Route.EDITOR) else stack.last()
     Box(Modifier.fillMaxSize().background(Tokens.colors.canvas)) {
-        AnimatedContent(current, transitionSpec = { transition(initialState, targetState) }, label = "telas") { route ->
+        Screens(current, Modifier.fillMaxSize().graphicsLayer { if (opening.playing) { scaleX = opening.behind; scaleY = opening.behind } }, ::transition) { route ->
             Box(Modifier.fillMaxSize().background(Tokens.colors.canvas)) {
                 when (route) {
                     Route.EDITOR -> EditorScreen(editor, ui, { editor.resetExport(); exporting = true }, editor::close)
@@ -126,6 +128,7 @@ fun App(models: Models) {
         }
         live.busy?.let { Busy(it) }
         Toast(note, 150.dp)
+        if (opening.playing) Opening(opening)
     }
 }
 
@@ -137,15 +140,19 @@ private fun transition(from: String, to: String) = when {
     else -> fadeIn(Tokens.Motion.normal()) + scaleIn(Tokens.Motion.normal(), 0.98f) togetherWith fadeOut(Tokens.Motion.quick()) + scaleOut(Tokens.Motion.quick(), 1.01f)
 }
 
+/** Segura os toques na hora, mas só escurece se a espera for de verdade: num piscar, a tela apagaria e acenderia à toa. */
 @Composable
-private fun Busy(label: String) = Box(
-    Modifier.fillMaxSize().background(Tokens.colors.canvas.copy(alpha = 0.86f)).pointerInput(Unit) {
-        awaitPointerEventScope { while (true) awaitPointerEvent().changes.forEach { it.consume() } }
-    },
-    Alignment.Center,
-) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(label.uppercase(), Modifier.padding(bottom = 14.dp), style = Tokens.Type.micro, color = Tokens.colors.text)
-        ProgressLine(null, Modifier.size(140.dp, 2.dp))
+private fun Busy(label: String) {
+    val seen = remember { Animatable(0f) }
+    LaunchedEffect(Unit) { delay(350); seen.animateTo(1f, Tokens.Motion.normal()) }
+    Box(
+        Modifier.fillMaxSize().pointerInput(Unit) { awaitPointerEventScope { while (true) awaitPointerEvent().changes.forEach { it.consume() } } }
+            .graphicsLayer { alpha = seen.value }.background(Tokens.colors.canvas.copy(alpha = 0.86f)),
+        Alignment.Center,
+    ) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(label.uppercase(), Modifier.padding(bottom = 14.dp), style = Tokens.Type.micro, color = Tokens.colors.text)
+            ProgressLine(null, Modifier.size(140.dp, 2.dp))
+        }
     }
 }
