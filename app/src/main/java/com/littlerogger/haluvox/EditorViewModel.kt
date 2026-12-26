@@ -228,7 +228,7 @@ class EditorViewModel(app: Application, private val saved: SavedStateHandle) : A
         combine(proxy, _ui.map(::keyOf).distinctUntilChanged()) { bitmap, _ -> bitmap }
             .conflate()
             .collect { bitmap ->
-                if (bitmap == null) { healed = null; framed = null; full?.let { renderer.release(it) }; draft?.let { renderer.release(it) }; full = null; draft = null; done = null; return@collect }
+                if (bitmap == null) { healed = null; framed = null; full?.let { renderer.release(it) }; draft?.let { renderer.release(it) }; full = null; draft = null; done = null; thumbs.clear(); return@collect }
                 // O aviso pode chegar com a foto nova e a edição da anterior; a edição de agora é sempre a certa.
                 val key = keyOf(_ui.value)
                 if (done?.first === bitmap && done?.second == key) return@collect

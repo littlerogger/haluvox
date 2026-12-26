@@ -40,6 +40,15 @@ class ThumbLab(private val renderer: GlRenderer, private val library: Library, p
         }
     }
 
+    /** A foto foi fechada: a próxima não pode aparecer com as miniaturas desta. */
+    suspend fun clear() = turn.withLock {
+        val old = scene ?: return@withLock
+        scene = null
+        done.evictAll()
+        current.update { it + 1 }
+        renderer.release(old)
+    }
+
     suspend fun get(look: Look): Bitmap? = withContext(Dispatchers.Default) {
         done.get(look)?.let { return@withContext it }
         val source = scene ?: return@withContext null
