@@ -36,7 +36,7 @@ html = f'''<!DOCTYPE html>
 <head>
 <meta charset="utf-8">
 <title>Propostas do Haluvox</title>
-<meta name="claude:search" content="Três propostas navegáveis para o site do Haluvox, editor de fotos com filmes analógicos para Android. Folha de contato com lupa, bancada interativa com antes e depois, e manual técnico com 105 filmes. As fotos são cenas de teste em 3D, à espera das fotos reais.">
+<meta name="description" content="Três propostas navegáveis para o site do Haluvox, editor de fotos com filmes analógicos para Android. Folha de contato com lupa, bancada interativa com antes e depois, e manual técnico com 105 filmes. As fotos são cenas de teste em 3D, à espera das fotos reais.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <style>{fontes}
