@@ -3,6 +3,7 @@ package com.littlerogger.haluvox.data
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import com.littlerogger.haluvox.R
 import com.littlerogger.haluvox.lut.Stock
 import com.littlerogger.haluvox.model.BackdropMode
 import com.littlerogger.haluvox.model.Chance
@@ -24,6 +25,7 @@ import com.littlerogger.haluvox.render.Source
 import com.littlerogger.haluvox.render.Tick
 import com.littlerogger.haluvox.render.shrinkTo
 import com.littlerogger.haluvox.smart.PersonFinder
+import com.littlerogger.haluvox.tr
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.sync.Mutex
@@ -38,10 +40,13 @@ import kotlin.math.sin
 import kotlin.random.Random
 
 /** [seconds] é a duração do vídeo. */
-enum class Motion(val label: String, val detail: String, val seconds: Int) {
-    SUBTLE("Sutil", "Só o grão e a luz respiram. Recomeça sem emenda.", 4),
-    HOME_MOVIE("Caseiro", "Poeira, luz vazando e cintilação de projetor. Recomeça sem emenda.", 4),
-    TRAY("Bandeja", "A foto surge no papel sob a luz vermelha do laboratório.", 7),
+enum class Motion(private val word: Int, private val about: Int, val seconds: Int) {
+    SUBTLE(R.string.motion_subtle, R.string.motion_subtle_about, 4),
+    HOME_MOVIE(R.string.motion_home, R.string.motion_home_about, 4),
+    TRAY(R.string.motion_tray, R.string.motion_tray_about, 7);
+
+    val label get() = tr(word)
+    val detail get() = tr(about)
 }
 
 /** Da foto original à imagem pronta: apagar, enquadrar, revelar, emoldurar e carimbar, nessa ordem. */

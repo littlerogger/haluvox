@@ -66,6 +66,8 @@ import androidx.compose.ui.unit.dp
 import com.littlerogger.haluvox.EditorUi
 import com.littlerogger.haluvox.EditorViewModel
 import com.littlerogger.haluvox.Person
+import com.littlerogger.haluvox.R
+import com.littlerogger.haluvox.Words
 import com.littlerogger.haluvox.data.Recipe
 import com.littlerogger.haluvox.model.BackdropMode
 import com.littlerogger.haluvox.model.Chance
@@ -85,6 +87,7 @@ import com.littlerogger.haluvox.model.Mood
 import com.littlerogger.haluvox.model.Param
 import com.littlerogger.haluvox.model.ParamGroup
 import com.littlerogger.haluvox.render.Marks
+import com.littlerogger.haluvox.tr
 import com.littlerogger.haluvox.ui.kit.ActionRow
 import com.littlerogger.haluvox.ui.kit.ConfirmSheet
 import com.littlerogger.haluvox.ui.kit.FrameTile
@@ -137,7 +140,7 @@ fun FilmsPanel(model: EditorViewModel, ui: EditorUi, group: String, onGroup: (St
             isSelected = { o -> if (mixing) o.film != null && o.look.lut == look.lut2 else isActive(o, ui.edit) },
             onPick = { o ->
                 when {
-                    mixing -> if (o.film != null && o.film != film) model.mixWith(o.film) else model.message("Escolha outro filme para misturar")
+                    mixing -> if (o.film != null && o.film != film) model.mixWith(o.film) else model.message(tr(R.string.blend_other))
                     isActive(o, ui.edit) -> detail = !detail
                     o.film != null -> model.chooseFilm(o.film)
                     else -> model.chooseStyle(o.look)
@@ -148,27 +151,27 @@ fun FilmsPanel(model: EditorViewModel, ui: EditorUi, group: String, onGroup: (St
             onNone = { if (mixing) model.mixWith(null) else model.chooseStyle(Look()) },
             beforeGroups = {
                 if (!mixing) {
-                    item(key = "browse") { IconTap(Icons.Search, "Buscar em todos os filmes", tint = Tokens.colors.secondary, size = 19.dp, onClick = onBrowse) }
-                    item(key = "compare") { IconTap(Icons.Compare, "Comparar filmes lado a lado", tint = Tokens.colors.secondary, size = 19.dp, onClick = onCompare) }
-                } else item(key = "mixing") { Text("MISTURAR COM", Modifier.padding(horizontal = 10.dp).padding(bottom = 8.dp), style = Tokens.Type.micro, color = Tokens.colors.accent) }
+                    item(key = "browse") { IconTap(Icons.Search, tr(R.string.search_all), tint = Tokens.colors.secondary, size = 19.dp, onClick = onBrowse) }
+                    item(key = "compare") { IconTap(Icons.Compare, tr(R.string.compare_films), tint = Tokens.colors.secondary, size = 19.dp, onClick = onCompare) }
+                } else item(key = "mixing") { Text(tr(R.string.blend_with), Modifier.padding(horizontal = 10.dp).padding(bottom = 8.dp), style = Tokens.Type.micro, color = Tokens.colors.accent) }
             },
             leading = { group ->
                 if (group == Groups.FOR_YOU && !mixing) {
-                    actionTile("Auto", "Escolher o filme por mim", Icons.Wand, "Sortear um filme", model::surprise, model::chooseForMe)
-                    actionTile("Clima", "Pedir um clima", Icons.Sparkles) { wishing = true }
+                    actionTile(tr(R.string.auto), tr(R.string.auto_about), Icons.Wand, tr(R.string.draw_film), model::surprise, model::chooseForMe)
+                    actionTile(tr(R.string.mood), tr(R.string.mood_about), Icons.Sparkles) { wishing = true }
                 }
                 if (group == Groups.MINE && !mixing) {
-                    actionTile("Receita", "Salvar esta combinação como receita", Icons.Save, onClick = onSaveRecipe)
-                    actionTile("Copiar", "Copiar as cores de outra foto", Icons.Palette) { copyStyle.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
+                    actionTile(tr(R.string.recipe), tr(R.string.recipe_about), Icons.Save, onClick = onSaveRecipe)
+                    actionTile(tr(R.string.copy), tr(R.string.copy_about), Icons.Palette) { copyStyle.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
                     // Arquivos .cube não têm um tipo MIME padrão, por isso aceita qualquer um e o conteúdo é validado depois.
-                    actionTile("Importar", "Importar filtro .cube ou HaldCLUT", Icons.Plus) { importLut.launch(arrayOf("*/*")) }
+                    actionTile(tr(R.string.import_filter), tr(R.string.import_about), Icons.Plus) { importLut.launch(arrayOf("*/*")) }
                 }
             },
             onLongPress = { o ->
                 when {
                     o.recipe || o.film?.brand == Film.CUSTOM -> removing = o
                     o.film != null -> {
-                        model.message(if (o.film.id in ui.library.favorites) "${o.film.name} saiu dos favoritos" else "${o.film.name} nos favoritos")
+                        model.message(tr(if (o.film.id in ui.library.favorites) R.string.left_favorites else R.string.in_favorites, o.film.name))
                         model.toggleFavorite(o.film.id)
                     }
                 }
@@ -179,7 +182,7 @@ fun FilmsPanel(model: EditorViewModel, ui: EditorUi, group: String, onGroup: (St
     if (wishing) WishSheet(model, ui) { wishing = false }
     removing?.let { o ->
         val custom = o.film
-        ConfirmSheet("Apagar “${o.title}”?", if (custom != null) "O filtro sai de todas as edições que o usam." else "As fotos já salvas não mudam.", "Apagar", onClose = { removing = null }) {
+        ConfirmSheet(tr(R.string.delete_named_q, o.title), if (custom != null) tr(R.string.delete_filter_about) else tr(R.string.delete_recipe_about), tr(R.string.delete), onClose = { removing = null }) {
             if (custom != null) model.deleteFilm(custom) else ui.library.recipes.find { it.id == o.id }?.let<Recipe, Unit>(model::deleteRecipe)
         }
     }
@@ -194,23 +197,23 @@ private fun FilmDetail(model: EditorViewModel, ui: EditorUi, film: Film, mixing:
             if (mix) PrecisionRulerSlider(
                 "${film.name} + ${second?.name.orEmpty()}", look.mix, { v -> model.look(commit = false) { it.copy(mix = v) } }, model::settle, default = 0.5f, format = ::percent,
             ) else PrecisionRulerSlider(
-                "Intensidade", look.strength, { v -> model.look(commit = false) { it.copy(strength = v) } }, model::settle, default = film.defaultStrength, format = ::percent,
+                tr(R.string.strength), look.strength, { v -> model.look(commit = false) { it.copy(strength = v) } }, model::settle, default = film.defaultStrength, format = ::percent,
             )
         }
         LazyRow(Modifier.padding(top = 2.dp, bottom = 4.dp), contentPadding = RowEdge, horizontalArrangement = RowGap) {
             if (mixing) {
-                item { Pill("Pronto", true, icon = Icons.Check) { onMixing(false) } }
-                if (second != null) item { Pill("Desfazer mistura", false) { model.mixWith(null); onMixing(false) } }
+                item { Pill(tr(R.string.done), true, icon = Icons.Check) { onMixing(false) } }
+                if (second != null) item { Pill(tr(R.string.blend_undo), false) { model.mixWith(null); onMixing(false) } }
             } else {
                 // O vidro só faz diferença em filme preto e branco, que transforma cor em tom de cinza.
                 if (film.mono) items(Glass.entries.drop(1), key = { it.name }) { g ->
                     Pill(g.label, look.glass == g, dot = Color(g.color)) { model.look { it.copy(glass = if (it.glass == g) Glass.NONE else g) } }
                 }
-                item { Pill(if (second != null) "Mistura: ${second.name}" else "Misturar", second != null, icon = Icons.Mix) { onMixing(true) } }
+                item { Pill(if (second != null) tr(R.string.blend_named, second.name) else tr(R.string.blend), second != null, icon = Icons.Mix) { onMixing(true) } }
                 val fav = film.id in ui.library.favorites
-                item { Pill("Favorito", fav, icon = if (fav) Icons.HeartFull else Icons.Heart) { model.toggleFavorite(film.id) } }
-                item { Pill("Sobre", false, icon = Icons.Book, onClick = onGuide) }
-                if (film.variants.size > 1) items(film.variants, key = { it.lut }) { v -> Pill(v.label, v.lut == look.lut) { model.chooseFilm(film, v) } }
+                item { Pill(tr(R.string.favorite), fav, icon = if (fav) Icons.HeartFull else Icons.Heart) { model.toggleFavorite(film.id) } }
+                item { Pill(tr(R.string.about), false, icon = Icons.Book, onClick = onGuide) }
+                if (film.variants.size > 1) items(film.variants, key = { it.lut }) { v -> Pill(v.title, v.lut == look.lut) { model.chooseFilm(film, v) } }
             }
         }
     }
@@ -218,18 +221,18 @@ private fun FilmDetail(model: EditorViewModel, ui: EditorUi, film: Film, mixing:
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun WishSheet(model: EditorViewModel, ui: EditorUi, onClose: () -> Unit) = Sheet(onClose, "Que clima você quer?") {
+private fun WishSheet(model: EditorViewModel, ui: EditorUi, onClose: () -> Unit) = Sheet(onClose, tr(R.string.mood_q)) {
     var text by remember { mutableStateOf(ui.wishText) }
     var moods by remember { mutableStateOf(ui.moods) }
     Column(Modifier.imePadding().padding(horizontal = 16.dp)) {
-        Input(text, { text = it }, "Ex.: praia nostálgica, noite fria, tri-x", icon = Icons.Search, onAction = { model.wish(moods, text); onClose() })
+        Input(text, { text = it }, tr(R.string.mood_example), icon = Icons.Search, onAction = { model.wish(moods, text); onClose() })
         FlowRow(Modifier.padding(top = 14.dp), Arrangement.spacedBy(8.dp), Arrangement.spacedBy(8.dp)) {
             Mood.entries.forEach { m -> Pill(m.label, m in moods) { moods = if (m in moods) moods - m else moods + m } }
         }
         if (ui.scenes.isNotEmpty()) Text(
-            "Na foto: " + ui.scenes.joinToString(", ") { it.label.lowercase() }, Modifier.padding(top = 14.dp), style = Tokens.Type.small, color = Tokens.colors.secondary,
+            tr(R.string.in_photo, ui.scenes.joinToString(", ") { it.label.lowercase() }), Modifier.padding(top = 14.dp), style = Tokens.Type.small, color = Tokens.colors.secondary,
         )
-        PrimaryButton("Ver sugestões", Modifier.padding(top = 18.dp).fillMaxWidth()) { model.wish(moods, text); onClose() }
+        PrimaryButton(tr(R.string.see_suggestions), Modifier.padding(top = 18.dp).fillMaxWidth()) { model.wish(moods, text); onClose() }
     }
 }
 
@@ -247,11 +250,15 @@ private fun <T> SubTabs(options: List<T>, selected: T, label: (T) -> String, mar
 
 // region Ajustes
 
-private enum class AdjustTab(val label: String) { LIGHT("Luz e cor"), CURVES("Curvas"), COLORS("Cores") }
+private enum class AdjustTab(private val word: Int) {
+    LIGHT(R.string.light_and_color), CURVES(R.string.curves), COLORS(R.string.colors);
+
+    val label get() = tr(word)
+}
 
 @Composable
 fun AdjustPanel(model: EditorViewModel, ui: EditorUi, onStrip: () -> Unit) {
-    LaunchedEffect(Unit) { model.hint("tira", "Segure a régua da Exposição para ver uma tira de teste") }
+    LaunchedEffect(Unit) { model.hint("tira", tr(R.string.hint_strip)) }
     var tab by rememberSaveable { mutableStateOf(AdjustTab.LIGHT) }
     val look = ui.edit.look
     Column(Modifier.padding(top = 2.dp, bottom = 6.dp)) {
@@ -261,10 +268,10 @@ fun AdjustPanel(model: EditorViewModel, ui: EditorUi, onStrip: () -> Unit) {
             { tab = it },
         ) {
             val touched = !look.grade.isFlat || look.values.keys.any { it.group == ParamGroup.ADJUST }
-            IconTap(Icons.Reset, "Zerar ajustes", enabled = touched, tint = Tokens.colors.secondary, size = 18.dp, onClick = model::resetAdjustments)
+            IconTap(Icons.Reset, tr(R.string.reset_adjustments), enabled = touched, tint = Tokens.colors.secondary, size = 18.dp, onClick = model::resetAdjustments)
         }
         when (tab) {
-            AdjustTab.LIGHT -> ParamPicker(model, look, ADJUSTMENTS, leading = { item(key = "auto") { Pill("Acertar a luz", false, icon = Icons.Wand, onClick = model::autoAdjust) } }, onStrip = onStrip)
+            AdjustTab.LIGHT -> ParamPicker(model, look, ADJUSTMENTS, leading = { item(key = "auto") { Pill(tr(R.string.fix_light), false, icon = Icons.Wand, onClick = model::autoAdjust) } }, onStrip = onStrip)
             AdjustTab.CURVES -> CurvePanel(model, look)
             AdjustTab.COLORS -> ColorPanel(model, look)
         }
@@ -293,7 +300,7 @@ private fun ParamPicker(
         PrecisionRulerSlider(
             p.label, look[p], { v -> model.look(commit = false) { it.with(p, v) } }, model::settle, min = p.min, default = body[p] ?: p.default,
             toneGradient = when (p) { Param.TEMPERATURE -> Tokens.Swatch.temperature; Param.TINT -> Tokens.Swatch.tint; else -> null },
-            onHold = onStrip.takeIf { p == Param.EXPOSURE }, holdLabel = "Ver tira de teste",
+            onHold = onStrip.takeIf { p == Param.EXPOSURE }, holdLabel = tr(R.string.see_strip),
             format = { if (p.min < 0) signed(it) else "${(it * 100).roundToInt()}" },
         )
     }
@@ -309,11 +316,11 @@ private fun CurvePanel(model: EditorViewModel, look: Look) {
     val haptics = rememberHaptics()
     LazyRow(contentPadding = RowEdge, horizontalArrangement = RowGap) {
         items(Channel.entries) { ch -> Pill(ch.label, ch == channel, icon = if (ch in look.grade.curves && ch != channel) Icons.Check else null) { channel = ch } }
-        if (curve != Curve()) item { Pill("Reta", false, icon = Icons.Reset) { model.look { it.copy(grade = it.grade.with(channel, Curve())) } } }
+        if (curve != Curve()) item { Pill(tr(R.string.straight), false, icon = Icons.Reset) { model.look { it.copy(grade = it.grade.with(channel, Curve())) } } }
     }
     Canvas(
         Modifier.padding(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 4.dp).fillMaxWidth().height(140.dp).background(c.canvas, Tokens.Radius.frame).border(1.dp, c.hairline, Tokens.Radius.frame)
-            .semantics { contentDescription = "Curva de tons, canal ${channel.label}. Arraste um dos cinco pontos para cima ou para baixo." }
+            .semantics { contentDescription = tr(R.string.curve_about, channel.label.lowercase()) }
             .pointerInput(channel) {
                 var last = 0L
                 var lastPoint = -1
@@ -362,7 +369,11 @@ private fun CurvePanel(model: EditorViewModel, look: Look) {
     }
 }
 
-private enum class BandPart(val label: String) { HUE("Matiz"), SATURATION("Saturação"), LIGHT("Luz") }
+private enum class BandPart(private val word: Int) {
+    HUE(R.string.hue), SATURATION(R.string.param_saturation), LIGHT(R.string.light);
+
+    val label get() = tr(word)
+}
 
 @Composable
 private fun ColorPanel(model: EditorViewModel, look: Look) {
@@ -411,10 +422,12 @@ private fun ColorPanel(model: EditorViewModel, look: Look) {
 
 private val ADJUSTMENTS = Param.entries.filter { it.group == ParamGroup.ADJUST }
 
-internal enum class TextureTab(val label: String, val params: List<Param>) {
-    FILM("Filme", listOf(Param.GRAIN, Param.GRAIN_SIZE, Param.HALATION, Param.EXPIRED)),
-    LENS("Lente", listOf(Param.BLOOM, Param.VIGNETTE, Param.ABERRATION)),
-    FLAWS("Defeitos", listOf(Param.LIGHT_LEAK, Param.DUST, Param.PAPER, Param.BURN, Param.VHS)),
+internal enum class TextureTab(private val word: Int, val params: List<Param>) {
+    FILM(R.string.film, listOf(Param.GRAIN, Param.GRAIN_SIZE, Param.HALATION, Param.EXPIRED)),
+    LENS(R.string.lens, listOf(Param.BLOOM, Param.VIGNETTE, Param.ABERRATION)),
+    FLAWS(R.string.flaws, listOf(Param.LIGHT_LEAK, Param.DUST, Param.PAPER, Param.BURN, Param.VHS));
+
+    val label get() = tr(word)
 }
 
 @Composable
@@ -430,7 +443,7 @@ fun TexturePanel(model: EditorViewModel, ui: EditorUi) = Column(Modifier.padding
             LazyRow(Modifier.padding(top = 8.dp), contentPadding = RowEdge, horizontalArrangement = RowGap) {
                 items(LEAKS.indices.toList()) { i ->
                     val on = look.leakStyle == i && look[Param.LIGHT_LEAK] > 0
-                    Pill(LEAKS[i], on) {
+                    Pill(tr(LEAKS[i]), on) {
                         if (on) { haptics.detent(); model.redraw(Param.LIGHT_LEAK) }
                         else model.look { it.copy(leakStyle = i).with(Param.LIGHT_LEAK, if (it[Param.LIGHT_LEAK] > 0) it[Param.LIGHT_LEAK] else 0.6f) }
                     }
@@ -476,7 +489,7 @@ private fun CropPanel(model: EditorViewModel, ui: EditorUi, image: Bitmap?, rati
     }
     LazyRow(contentPadding = RowEdge, horizontalArrangement = RowGap) {
         item {
-            Pill("Girar", false, icon = Icons.Rotate) {
+            Pill(tr(R.string.rotate), false, icon = Icons.Rotate) {
                 onRatio(null)
                 // O espelhamento vem depois do giro na foto; por isso, espelhada, ela gira ao contrário.
                 model.edit {
@@ -486,22 +499,22 @@ private fun CropPanel(model: EditorViewModel, ui: EditorUi, image: Bitmap?, rati
             }
         }
         item {
-            Pill("Espelhar", g.flip, icon = Icons.Flip) {
+            Pill(tr(R.string.mirror), g.flip, icon = Icons.Flip) {
                 model.edit {
                     val c = it.geometry.crop
                     it.copy(geometry = it.geometry.copy(flip = !it.geometry.flip, straighten = -it.geometry.straighten, crop = Crop(1 - c.right, c.top, 1 - c.left, c.bottom)))
                 }
             }
         }
-        item { Pill("Livre", ratio == null) { choose(null) } }
+        item { Pill(tr(R.string.free), ratio == null) { choose(null) } }
         items(listOf("1:1" to 1f, "4:5" to 4 / 5f, "9:16" to 9 / 16f, "2:3" to 2 / 3f, "3:2" to 3 / 2f, "4:3" to 4 / 3f, "16:9" to 16 / 9f)) { (name, value) ->
             Pill(name, ratio == value) { choose(value) }
         }
     }
     PrecisionRulerSlider(
-        "Endireitar", g.straighten, { v -> model.edit(commit = false) { it.copy(geometry = it.geometry.copy(straighten = v)) } }, model::settle,
+        tr(R.string.straighten), g.straighten, { v -> model.edit(commit = false) { it.copy(geometry = it.geometry.copy(straighten = v)) } }, model::settle,
         Modifier.padding(top = 8.dp), min = -20f, max = 20f, step = 0.1f,
-        format = { v -> (if (v > 0.04f) "+" else if (v < -0.04f) "−" else "") + "%.1f°".format(abs(v)) },
+        format = { v -> (if (v > 0.04f) "+" else if (v < -0.04f) "−" else "") + "%.1f°".format(Words.locale, abs(v)) },
     )
 }
 
@@ -509,7 +522,7 @@ private fun CropPanel(model: EditorViewModel, ui: EditorUi, image: Bitmap?, rati
 private fun BorderPanel(model: EditorViewModel, look: Look) {
     val thumb = rememberThumb(model.thumbs, look.copy(frame = FrameStyle.NONE))
     LazyRow(Modifier.height(102.dp), contentPadding = RowEdge, horizontalArrangement = RowGap) {
-        item(key = "date") { FrameTile("Data", look.dateStamp, null, icon = Icons.Timer, code = null) { model.look { it.copy(dateStamp = !it.dateStamp) } } }
+        item(key = "date") { FrameTile(tr(R.string.date), look.dateStamp, null, icon = Icons.Timer, code = null) { model.look { it.copy(dateStamp = !it.dateStamp) } } }
         items(FrameStyle.entries, key = { it.name }) { f ->
             val framed by produceState<Bitmap?>(null, thumb) {
                 val base = thumb ?: return@produceState
@@ -538,30 +551,30 @@ private fun MarksPanel(model: EditorViewModel, edit: EditState, texts: Boolean, 
         }
     }
     if (mark == null) Text(
-        if (texts) "Escolha uma letra e escreva. Depois arraste o texto na foto." else "Toque para carimbar. Dois dedos aumentam e giram.",
+        if (texts) tr(R.string.text_about) else tr(R.string.stamp_about),
         Modifier.padding(horizontal = 16.dp, vertical = 8.dp), style = Tokens.Type.small, color = Tokens.colors.secondary,
     )
     else {
         Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             val c = Tokens.colors
             Marks.INKS.forEachIndexed { i, ink ->
-                Box(Modifier.weight(1f).height(44.dp).clip(CircleShape).clickable { model.mark(mark.copy(color = ink)) }.semantics { contentDescription = "Cor ${i + 1}"; this.selected = ink == mark.color }, Alignment.Center) {
+                Box(Modifier.weight(1f).height(44.dp).clip(CircleShape).clickable { model.mark(mark.copy(color = ink)) }.semantics { contentDescription = tr(R.string.color_number, i + 1); this.selected = ink == mark.color }, Alignment.Center) {
                     Box(Modifier.size(24.dp).background(Color(ink), CircleShape).border(if (ink == mark.color) 2.dp else 1.dp, if (ink == mark.color) c.accent else c.strong, CircleShape))
                 }
             }
-            if (mark.kind.isText || mark.kind == MarkKind.POSTMARK) IconTap(Icons.Text, "Mudar o texto", size = 19.dp) { writing = mark }
-            IconTap(Icons.Copy, "Duplicar", size = 19.dp) {
+            if (mark.kind.isText || mark.kind == MarkKind.POSTMARK) IconTap(Icons.Text, tr(R.string.change_text), size = 19.dp) { writing = mark }
+            IconTap(Icons.Copy, tr(R.string.duplicate), size = 19.dp) {
                 mark.copy(id = UUID.randomUUID().toString(), x = (mark.x + 0.06f).coerceAtMost(0.95f), y = (mark.y + 0.06f).coerceAtMost(0.95f)).let { model.mark(it); onSelect(it.id) }
             }
-            IconTap(Icons.Trash, "Apagar", size = 19.dp, tint = c.danger) { model.unmark(mark.id); onSelect(null) }
+            IconTap(Icons.Trash, tr(R.string.delete), size = 19.dp, tint = c.danger) { model.unmark(mark.id); onSelect(null) }
         }
-        SubTabs(listOf(false, true), turning, { if (it) "Giro" else "Tamanho" }, onSelect = { turning = it }) { TextTab("Pronto", false) { onSelect(null) } }
+        SubTabs(listOf(false, true), turning, { if (it) tr(R.string.turn) else tr(R.string.size) }, onSelect = { turning = it }) { TextTab(tr(R.string.done), false) { onSelect(null) } }
         key(mark.id, turning) {
             if (turning) PrecisionRulerSlider(
-                "Giro", mark.angle.let { a -> ((a + 180) % 360 + 360) % 360 - 180 }, { v -> model.mark(mark.copy(angle = v), commit = false) }, model::settle, min = -180f, max = 180f, step = 1f,
+                tr(R.string.turn), mark.angle.let { a -> ((a + 180) % 360 + 360) % 360 - 180 }, { v -> model.mark(mark.copy(angle = v), commit = false) }, model::settle, min = -180f, max = 180f, step = 1f,
                 snaps = listOf(-90f, 90f), format = { "${it.roundToInt()}°" },
             ) else PrecisionRulerSlider(
-                "Tamanho", sizeToScale(mark.size), { v -> model.mark(mark.copy(size = scaleToSize(v)), commit = false) }, model::settle, default = sizeToScale(if (texts) 0.045f else 0.08f),
+                tr(R.string.size), sizeToScale(mark.size), { v -> model.mark(mark.copy(size = scaleToSize(v)), commit = false) }, model::settle, default = sizeToScale(if (texts) 0.045f else 0.08f),
                 format = { "${(it * 100).roundToInt()}" },
             )
         }
@@ -591,8 +604,8 @@ private fun StampTile(model: EditorViewModel, kind: MarkKind, onClick: () -> Uni
 private fun TextSheet(mark: Mark, onClose: () -> Unit, onDone: (String) -> Unit) = Sheet(onClose, mark.kind.label) {
     var text by remember { mutableStateOf(mark.text) }
     Column(Modifier.imePadding().padding(horizontal = 16.dp)) {
-        Input(text, { text = it.take(160) }, if (mark.kind == MarkKind.POSTMARK) "Lugar do carimbo" else "Escreva aqui", singleLine = false, focus = true)
-        PrimaryButton("Colocar na foto", Modifier.padding(top = 14.dp).fillMaxWidth(), enabled = text.isNotBlank() || mark.text.isNotEmpty() || !mark.kind.isText) { onDone(text.trimEnd()); onClose() }
+        Input(text, { text = it.take(160) }, if (mark.kind == MarkKind.POSTMARK) tr(R.string.postmark_place) else tr(R.string.write_here), singleLine = false, focus = true)
+        PrimaryButton(tr(R.string.put_on_photo), Modifier.padding(top = 14.dp).fillMaxWidth(), enabled = text.isNotBlank() || mark.text.isNotEmpty() || !mark.kind.isText) { onDone(text.trimEnd()); onClose() }
     }
 }
 
@@ -606,23 +619,23 @@ fun RetouchPanel(model: EditorViewModel, ui: EditorUi, tab: RetouchTab, onTab: (
     SubTabs(RetouchTab.entries, tab, { it.label }, { t -> when (t) { RetouchTab.ERASE -> ui.edit.erased.isNotEmpty(); RetouchTab.LIGHT -> ui.edit.lights.isNotEmpty(); RetouchTab.BACKDROP -> back.mode != BackdropMode.NONE } }, onTab)
     if (tab == RetouchTab.ERASE) {
         Text(
-            "Passe o dedo sobre o que quer apagar. Dois dedos aproximam. Funciona melhor em coisas pequenas com fundo simples.",
+            tr(R.string.erase_about),
             Modifier.padding(horizontal = 16.dp, vertical = 6.dp), style = Tokens.Type.small, color = Tokens.colors.secondary,
         )
-        PrecisionRulerSlider("Pincel", brush, onBrush, {}, Modifier.padding(top = 4.dp), min = 0.01f, max = 0.1f, default = 0.03f, step = 0.001f, format = { "%.1f%%".format(it * 200) })
+        PrecisionRulerSlider(tr(R.string.brush), brush, onBrush, {}, Modifier.padding(top = 4.dp), min = 0.01f, max = 0.1f, default = 0.03f, step = 0.001f, format = { "%.1f%%".format(Words.locale, it * 200) })
         return@Column
     }
     if (tab == RetouchTab.LIGHT) {
         LazyRow(contentPadding = RowEdge, horizontalArrangement = RowGap) {
-            item { Pill("Queimar", !lamp.dodge) { onLamp(lamp.copy(dodge = false)) } }
-            item { Pill("Segurar", lamp.dodge) { onLamp(lamp.copy(dodge = true)) } }
-            if (ui.edit.lights.isNotEmpty()) item { Pill("Tirar tudo", false, icon = Icons.Reset, onClick = model::clearLight) }
+            item { Pill(tr(R.string.burn), !lamp.dodge) { onLamp(lamp.copy(dodge = false)) } }
+            item { Pill(tr(R.string.dodge), lamp.dodge) { onLamp(lamp.copy(dodge = true)) } }
+            if (ui.edit.lights.isNotEmpty()) item { Pill(tr(R.string.remove_all), false, icon = Icons.Reset, onClick = model::clearLight) }
         }
         Text(
-            if (lamp.dodge) "Deixe o dedo na foto: ela clareia aos poucos. Solte para parar." else "Deixe o dedo na foto: ela escurece aos poucos. Solte para parar.",
+            if (lamp.dodge) tr(R.string.dodge_about) else tr(R.string.burn_about),
             Modifier.padding(horizontal = 16.dp, vertical = 8.dp), style = Tokens.Type.small, color = Tokens.colors.secondary,
         )
-        PrecisionRulerSlider("Tamanho", lamp.size, { onLamp(lamp.copy(size = it)) }, {}, min = 0.04f, max = 0.4f, default = 0.12f, step = 0.005f, format = { "${(it * 200).roundToInt()}%" })
+        PrecisionRulerSlider(tr(R.string.size), lamp.size, { onLamp(lamp.copy(size = it)) }, {}, min = 0.04f, max = 0.4f, default = 0.12f, step = 0.005f, format = { "${(it * 200).roundToInt()}%" })
         return@Column
     }
     LazyRow(contentPadding = RowEdge, horizontalArrangement = RowGap) {
@@ -632,14 +645,14 @@ fun RetouchPanel(model: EditorViewModel, ui: EditorUi, tab: RetouchTab, onTab: (
     }
     when {
         ui.person == Person.NONE && back.mode != BackdropMode.NONE -> Text(
-            "Não encontrei uma pessoa nesta foto. O fundo fica como está.", Modifier.padding(horizontal = 16.dp, vertical = 14.dp), style = Tokens.Type.small, color = Tokens.colors.secondary,
+            tr(R.string.no_person), Modifier.padding(horizontal = 16.dp, vertical = 14.dp), style = Tokens.Type.small, color = Tokens.colors.secondary,
         )
         back.mode == BackdropMode.NONE -> Text(
-            "Separa a pessoa do fundo. Escolha como o fundo vai ficar.", Modifier.padding(horizontal = 16.dp, vertical = 14.dp), style = Tokens.Type.small, color = Tokens.colors.secondary,
+            tr(R.string.backdrop_about), Modifier.padding(horizontal = 16.dp, vertical = 14.dp), style = Tokens.Type.small, color = Tokens.colors.secondary,
         )
         else -> {
             PrecisionRulerSlider(
-                if (back.mode == BackdropMode.BLUR) "Desfoque" else "Quantidade", back.amount, { v -> model.backdrop({ it.copy(amount = v) }, commit = false) }, model::settle,
+                if (back.mode == BackdropMode.BLUR) tr(R.string.blur) else tr(R.string.amount), back.amount, { v -> model.backdrop({ it.copy(amount = v) }, commit = false) }, model::settle,
                 Modifier.padding(top = 8.dp), default = 0.6f, format = ::percent,
             )
             if (back.mode == BackdropMode.FILM) StylePicker(

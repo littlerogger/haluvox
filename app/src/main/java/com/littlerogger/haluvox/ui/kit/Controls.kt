@@ -80,6 +80,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.littlerogger.haluvox.R
+import com.littlerogger.haluvox.tr
 import com.littlerogger.haluvox.ui.Tokens
 
 /** Botão só de ícone, com alvo de 48 dp. */
@@ -227,7 +229,7 @@ fun FrameTile(
         ) {
             thumb?.let { Picture(it, Modifier.fillMaxSize().padding(if (selected) 1.5.dp else 1.dp).clip(Tokens.Radius.frame).graphicsLayer { alpha = seen; (1.12f - 0.12f * seen + 0.06f * lift).let { scaleX = it; scaleY = it } }) }
             if (icon != null) Icon(icon, null, Modifier.size(20.dp), tint = c.accent)
-            if (favorite) Icon(Icons.HeartFull, "Favorito", Modifier.align(Alignment.TopEnd).padding(5.dp).size(11.dp), tint = Color.White)
+            if (favorite) Icon(Icons.HeartFull, tr(R.string.favorite), Modifier.align(Alignment.TopEnd).padding(5.dp).size(11.dp), tint = Color.White)
             if (code != null) Text(
                 code, Modifier.align(Alignment.BottomStart).padding(4.dp).background(Color(0xB80C0C0B), Tokens.Radius.frame).padding(horizontal = 4.dp),
                 style = Tokens.Type.code.copy(fontSize = Tokens.Type.code.fontSize * 0.8f), color = Color(0xFFF2EFEA), maxLines = 1,
@@ -266,7 +268,7 @@ fun ConfirmSheet(title: String, text: String?, action: String, danger: Boolean =
         Text(title, style = Tokens.Type.title)
         if (text != null) Text(text, Modifier.padding(top = 6.dp), style = Tokens.Type.body, color = Tokens.colors.secondary)
         Row(Modifier.padding(top = 20.dp), Arrangement.spacedBy(10.dp)) {
-            SecondaryButton("Cancelar", Modifier.weight(1f), onClick = onClose)
+            SecondaryButton(tr(R.string.cancel), Modifier.weight(1f), onClick = onClose)
             SecondaryButton(action, Modifier.weight(1f), color = if (danger) Tokens.colors.danger else Tokens.colors.text) { onConfirm(); onClose() }
         }
     }
@@ -340,7 +342,7 @@ fun Input(
                     if (value.isEmpty()) Text(placeholder, style = Tokens.Type.body, color = c.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     field()
                 }
-                if (value.isNotEmpty() && singleLine) Icon(Icons.Close, "Limpar", Modifier.size(18.dp).clip(CircleShape).clickable { onChange("") }, tint = c.secondary)
+                if (value.isNotEmpty() && singleLine) Icon(Icons.Close, tr(R.string.clear), Modifier.size(18.dp).clip(CircleShape).clickable { onChange("") }, tint = c.secondary)
             }
         },
     )
@@ -363,7 +365,7 @@ fun ActionRow(icon: ImageVector, label: String, detail: String? = null, color: C
 @Composable
 fun TopBar(title: String?, onBack: () -> Unit, modifier: Modifier = Modifier, back: ImageVector = Icons.Back, actions: @Composable () -> Unit = {}) =
     Box(modifier.fillMaxWidth().height(52.dp).padding(horizontal = 4.dp)) {
-        IconTap(back, "Voltar", Modifier.align(Alignment.CenterStart), onClick = onBack)
+        IconTap(back, tr(R.string.back), Modifier.align(Alignment.CenterStart), onClick = onBack)
         if (title != null) Text(title.uppercase(), Modifier.align(Alignment.Center), style = Tokens.Type.micro, color = Tokens.colors.secondary, maxLines = 1)
         Row(Modifier.align(Alignment.CenterEnd), verticalAlignment = Alignment.CenterVertically) { actions() }
     }

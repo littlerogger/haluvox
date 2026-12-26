@@ -14,7 +14,9 @@ import android.provider.MediaStore
 import android.util.LruCache
 import android.util.Size
 import androidx.core.content.ContextCompat
+import com.littlerogger.haluvox.R
 import com.littlerogger.haluvox.render.Photos
+import com.littlerogger.haluvox.tr
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
@@ -58,7 +60,7 @@ class Gallery(private val context: Context) {
             context.contentResolver.query(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, columns, null, null, order)?.use { c ->
                 while (c.moveToNext()) {
                     val uri = ContentUris.withAppendedId(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, c.getLong(0))
-                    add(GalleryPhoto(uri, c.getLong(1), c.getString(2) ?: "Outras", c.getLong(3), c.getString(4).orEmpty().let { "dng" in it || "raw" in it }))
+                    add(GalleryPhoto(uri, c.getLong(1), c.getString(2) ?: tr(R.string.other_album), c.getLong(3), c.getString(4).orEmpty().let { "dng" in it || "raw" in it }))
                 }
             }
         }
@@ -115,7 +117,7 @@ class Gallery(private val context: Context) {
     private fun decode(uri: Uri, side: Int): Bitmap {
         val temp = File.createTempFile("view", null, context.cacheDir)
         try {
-            val input = context.contentResolver.openInputStream(uri) ?: throw IOException("Arquivo indisponível")
+            val input = context.contentResolver.openInputStream(uri) ?: throw IOException(tr(R.string.file_unavailable))
             input.use { from -> temp.outputStream().use { from.copyTo(it) } }
             return Photos.decode(temp, side)
         } finally {

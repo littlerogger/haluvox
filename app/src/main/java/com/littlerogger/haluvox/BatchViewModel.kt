@@ -111,7 +111,7 @@ class BatchViewModel(app: Application) : AndroidViewModel(app) {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                core.say(core.explain(e, "Não foi possível abrir a foto guia"))
+                core.say(core.explain(e, tr(R.string.guide_failed)))
             }
             load(keys)
             batch.update { it.copy(loaded = true) }
@@ -120,7 +120,7 @@ class BatchViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     private suspend fun load(guide: String) {
-        val edit = core.projects.edit(guide) ?: throw IOException("A foto guia não está mais nos negativos")
+        val edit = core.projects.edit(guide) ?: throw IOException(tr(R.string.guide_gone))
         val stats = withContext(Dispatchers.IO) { PhotoStats.of(Photos.pixels(Photos.decode(core.projects.photo(guide), 128))) }
         val thumb = core.projects.list.value.find { it.id == guide }?.let { core.projects.thumb(it) }
         batch.update { it.copy(master = Master(null, edit.look, edit.style, stats, thumb), guided = true) }
@@ -266,7 +266,7 @@ class BatchViewModel(app: Application) : AndroidViewModel(app) {
                 }
                 batch.update { it.copy(finished = true) }
                 val good = state.keys.size - failed
-                core.say(if (failed > 0) "$good salvas, $failed não abriram" else if (good == 1) "1 foto salva na galeria" else "$good fotos salvas na galeria")
+                core.say(if (failed > 0) tr(R.string.batch_partial, good, failed) else many(R.plurals.photos_saved, good))
             } finally {
                 batch.update { it.copy(running = false) }
             }
@@ -328,7 +328,7 @@ class BatchViewModel(app: Application) : AndroidViewModel(app) {
             val source = Source(photo)
             try { renderer.render(source, state.style, core.library.stock(state.style), Tick(Chance(1 + key.hashCode().mod(8999)))) } finally { renderer.release(source) }
         }
-        if (photos.isEmpty()) throw IOException("Nenhuma das fotos pôde ser aberta")
+        if (photos.isEmpty()) throw IOException(tr(R.string.none_opened))
         return Collages.render(state.layout, photos, side)
     }
 
@@ -343,7 +343,7 @@ class BatchViewModel(app: Application) : AndroidViewModel(app) {
                 else {
                     val uri = core.exporter.saveToGallery(page, options)
                     collage.update { it.copy(saved = uri) }
-                    core.say("Colagem salva na galeria")
+                    core.say(tr(R.string.collage_saved))
                 }
             } catch (e: CancellationException) {
                 throw e
@@ -360,6 +360,6 @@ class BatchViewModel(app: Application) : AndroidViewModel(app) {
     private companion object {
         /** Lado maior da foto aberta sozinha. */
         const val PRINT = 1400
-        const val UNBUILT = "Não foi possível montar a colagem"
+        val UNBUILT get() = tr(R.string.collage_failed)
     }
 }

@@ -1,5 +1,7 @@
 package com.littlerogger.haluvox.model
 
+import com.littlerogger.haluvox.R
+import com.littlerogger.haluvox.tr
 import org.json.JSONArray
 import org.json.JSONObject
 import kotlin.random.Random
@@ -8,50 +10,54 @@ enum class ParamGroup { ADJUST, EFFECT }
 
 /** Todos os controles deslizantes do editor. O nome do enum é o que fica salvo nas receitas. */
 enum class Param(
-    val label: String,
+    private val word: Int,
     val group: ParamGroup,
     val min: Float = 0f,
     val default: Float = 0f,
 ) {
-    EXPOSURE("Exposição", ParamGroup.ADJUST, min = -1f),
-    CONTRAST("Contraste", ParamGroup.ADJUST, min = -1f),
-    HIGHLIGHTS("Realces", ParamGroup.ADJUST, min = -1f),
-    SHADOWS("Sombras", ParamGroup.ADJUST, min = -1f),
-    TEMPERATURE("Temperatura", ParamGroup.ADJUST, min = -1f),
-    TINT("Matiz", ParamGroup.ADJUST, min = -1f),
-    SATURATION("Saturação", ParamGroup.ADJUST, min = -1f),
-    VIBRANCE("Vibração", ParamGroup.ADJUST, min = -1f),
-    CLARITY("Claridade", ParamGroup.ADJUST, min = -1f),
-    SHARPNESS("Nitidez", ParamGroup.ADJUST, min = -1f),
-    FADE("Desbotado", ParamGroup.ADJUST),
+    EXPOSURE(R.string.param_exposure, ParamGroup.ADJUST, min = -1f),
+    CONTRAST(R.string.param_contrast, ParamGroup.ADJUST, min = -1f),
+    HIGHLIGHTS(R.string.param_highlights, ParamGroup.ADJUST, min = -1f),
+    SHADOWS(R.string.param_shadows, ParamGroup.ADJUST, min = -1f),
+    TEMPERATURE(R.string.param_temperature, ParamGroup.ADJUST, min = -1f),
+    TINT(R.string.param_tint, ParamGroup.ADJUST, min = -1f),
+    SATURATION(R.string.param_saturation, ParamGroup.ADJUST, min = -1f),
+    VIBRANCE(R.string.param_vibrance, ParamGroup.ADJUST, min = -1f),
+    CLARITY(R.string.param_clarity, ParamGroup.ADJUST, min = -1f),
+    SHARPNESS(R.string.param_sharpness, ParamGroup.ADJUST, min = -1f),
+    FADE(R.string.param_fade, ParamGroup.ADJUST),
 
-    GRAIN("Grão", ParamGroup.EFFECT),
-    GRAIN_SIZE("Tamanho do grão", ParamGroup.EFFECT, default = 0.3f),
-    HALATION("Halação", ParamGroup.EFFECT),
-    BLOOM("Brilho difuso", ParamGroup.EFFECT),
-    VIGNETTE("Vinheta", ParamGroup.EFFECT),
-    LIGHT_LEAK("Vazamento de luz", ParamGroup.EFFECT),
-    ABERRATION("Aberração", ParamGroup.EFFECT),
-    DUST("Poeira e riscos", ParamGroup.EFFECT),
-    EXPIRED("Filme vencido", ParamGroup.EFFECT),
-    BURN("Bordas queimadas", ParamGroup.EFFECT),
-    PAPER("Papel", ParamGroup.EFFECT),
-    VHS("VHS", ParamGroup.EFFECT),
+    GRAIN(R.string.param_grain, ParamGroup.EFFECT),
+    GRAIN_SIZE(R.string.param_grain_size, ParamGroup.EFFECT, default = 0.3f),
+    HALATION(R.string.param_halation, ParamGroup.EFFECT),
+    BLOOM(R.string.param_bloom, ParamGroup.EFFECT),
+    VIGNETTE(R.string.param_vignette, ParamGroup.EFFECT),
+    LIGHT_LEAK(R.string.param_light_leak, ParamGroup.EFFECT),
+    ABERRATION(R.string.param_aberration, ParamGroup.EFFECT),
+    DUST(R.string.param_dust, ParamGroup.EFFECT),
+    EXPIRED(R.string.param_expired, ParamGroup.EFFECT),
+    BURN(R.string.param_burn, ParamGroup.EFFECT),
+    PAPER(R.string.param_paper, ParamGroup.EFFECT),
+    VHS(R.string.param_vhs, ParamGroup.EFFECT);
+
+    val label get() = tr(word)
 }
 
 /** Desenhos de vazamento de luz, na ordem usada pelo shader. */
-val LEAKS = listOf("Lateral", "Canto", "Base", "Faixa", "Duplo", "Fim de rolo", "Prisma", "Clarão", "Névoa")
+val LEAKS = listOf(R.string.leak_side, R.string.leak_corner, R.string.leak_bottom, R.string.leak_band, R.string.leak_double, R.string.leak_end, R.string.leak_prism, R.string.leak_flash, R.string.leak_haze)
 
-enum class FrameStyle(val label: String) {
-    NONE("Sem moldura"),
-    WHITE("Branca"),
-    BLACK("Preta"),
-    SQUARE("Quadrada"),
-    INSTANT("Instantânea"),
-    FILM_STRIP("Filme 35mm"),
-    MEDIUM_FORMAT("Médio formato"),
-    SLIDE("Slide"),
-    CINEMA("Cinema"),
+enum class FrameStyle(private val word: Int) {
+    NONE(R.string.frame_none),
+    WHITE(R.string.frame_white),
+    BLACK(R.string.frame_black),
+    SQUARE(R.string.frame_square),
+    INSTANT(R.string.frame_instant),
+    FILM_STRIP(R.string.frame_strip),
+    MEDIUM_FORMAT(R.string.frame_medium),
+    SLIDE(R.string.frame_slide),
+    CINEMA(R.string.frame_cinema);
+
+    val label get() = tr(word)
 }
 
 /**
@@ -59,12 +65,14 @@ enum class FrameStyle(val label: String) {
  * negativo e somam 1: um cinza continua no mesmo tom. O azul negativo do vermelho e do laranja compensa as cores do
  * sRGB, menos puras que as da cena.
  */
-enum class Glass(val label: String, val red: Float, val green: Float, val blue: Float, val color: Long) {
-    NONE("Sem vidro", 0f, 0f, 0f, 0),
-    YELLOW("Amarelo", 0.36f, 0.62f, 0.02f, 0xFFE8C22E),
-    ORANGE("Laranja", 0.68f, 0.40f, -0.08f, 0xFFE8842A),
-    RED("Vermelho", 1.06f, 0.08f, -0.14f, 0xFFD0342C),
-    GREEN("Verde", 0.10f, 0.86f, 0.04f, 0xFF4E9A4A),
+enum class Glass(private val word: Int, val red: Float, val green: Float, val blue: Float, val color: Long) {
+    NONE(R.string.glass_none, 0f, 0f, 0f, 0),
+    YELLOW(R.string.glass_yellow, 0.36f, 0.62f, 0.02f, 0xFFE8C22E),
+    ORANGE(R.string.glass_orange, 0.68f, 0.40f, -0.08f, 0xFFE8842A),
+    RED(R.string.glass_red, 1.06f, 0.08f, -0.14f, 0xFFD0342C),
+    GREEN(R.string.glass_green, 0.10f, 0.86f, 0.04f, 0xFF4E9A4A);
+
+    val label get() = tr(word)
 }
 
 /** Aparência completa de uma edição: filme + ajustes + efeitos + moldura. Imutável. */

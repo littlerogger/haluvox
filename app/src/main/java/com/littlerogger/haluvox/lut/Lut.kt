@@ -1,5 +1,7 @@
 package com.littlerogger.haluvox.lut
 
+import com.littlerogger.haluvox.R
+import com.littlerogger.haluvox.tr
 import java.nio.ByteBuffer
 
 /** Cubo de cor 33x33x33 em RGB de 8 bits, com vermelho variando mais rápido, depois verde, depois azul. */
@@ -119,7 +121,7 @@ class FloatCube(private val size: Int, private val rgb: FloatArray) {
                     "LUT_3D_SIZE", "LUT_1D_SIZE" -> {
                         oneD = parts[0].uppercase() == "LUT_1D_SIZE"
                         size = parts.getOrNull(1)?.toIntOrNull() ?: 0
-                        require(size in 2..(if (oneD) 65536 else MAX_SIZE)) { "tamanho de LUT não suportado" }
+                        require(size in 2..(if (oneD) 65536 else MAX_SIZE)) { tr(R.string.cube_size) }
                         values = FloatArray((if (oneD) size else size * size * size) * 3)
                     }
                     "DOMAIN_MIN" -> for (c in 0..2) lo[c] = number(parts, c + 1)
@@ -127,13 +129,13 @@ class FloatCube(private val size: Int, private val rgb: FloatArray) {
                     "LUT_3D_INPUT_RANGE", "LUT_1D_INPUT_RANGE" -> { lo.fill(number(parts, 1)); hi.fill(number(parts, 2)) }
                     else -> {
                         if (parts[0].toFloatOrNull() == null) continue // palavra-chave desconhecida
-                        require(parts.size >= 3 && count + 3 <= values.size) { "dados inesperados no arquivo .cube" }
+                        require(parts.size >= 3 && count + 3 <= values.size) { tr(R.string.cube_unexpected) }
                         for (c in 0..2) values[count++] = number(parts, c)
                     }
                 }
             }
-            require(size > 0 && count == values.size) { "arquivo .cube incompleto" }
-            for (c in 0..2) require(hi[c] > lo[c]) { "domínio inválido" }
+            require(size > 0 && count == values.size) { tr(R.string.cube_incomplete) }
+            for (c in 0..2) require(hi[c] > lo[c]) { tr(R.string.cube_domain) }
             val source = if (oneD) expand(size, values) else FloatCube(size, values)
             if (lo.all { it == 0f } && hi.all { it == 1f }) return source
             // Domínio fora de 0..1: reamostra para a faixa que o app usa.
@@ -150,7 +152,7 @@ class FloatCube(private val size: Int, private val rgb: FloatArray) {
 
         private fun number(parts: List<String>, i: Int): Float {
             val v = parts.getOrNull(i)?.toFloatOrNull()
-            require(v != null && v.isFinite()) { "número inválido no arquivo .cube" }
+            require(v != null && v.isFinite()) { tr(R.string.cube_number) }
             return v
         }
 

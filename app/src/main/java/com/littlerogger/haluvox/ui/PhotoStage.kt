@@ -75,11 +75,14 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.littlerogger.haluvox.EditorViewModel
+import com.littlerogger.haluvox.R
+import com.littlerogger.haluvox.Words
 import com.littlerogger.haluvox.model.Backdrop
 import com.littlerogger.haluvox.model.Look
 import com.littlerogger.haluvox.model.Mark
 import com.littlerogger.haluvox.model.Param
 import com.littlerogger.haluvox.render.Marks
+import com.littlerogger.haluvox.tr
 import com.littlerogger.haluvox.ui.kit.Change
 import com.littlerogger.haluvox.ui.kit.Picture
 import com.littlerogger.haluvox.ui.kit.arriving
@@ -112,7 +115,7 @@ private fun fitted(image: Bitmap, width: Dp, height: Dp): DpSize {
 fun FittedStage(image: Bitmap, modifier: Modifier = Modifier, padding: Dp = 0.dp, photo: Modifier = Modifier, content: @Composable BoxScope.() -> Unit) =
     BoxWithConstraints(modifier.padding(padding), Alignment.Center) {
         Box(photo.size(fitted(image, maxWidth, maxHeight))) {
-            Picture(image, Modifier.fillMaxSize(), "Foto")
+            Picture(image, Modifier.fillMaxSize(), tr(R.string.photo))
             content()
         }
     }
@@ -209,7 +212,7 @@ fun ZoomableImage(
         Box(
             Modifier.graphicsLayer { scaleX = zoom; scaleY = zoom; translationX = pan.x; translationY = pan.y }.then(photo).size(fit),
         ) {
-            Picture(shown, Modifier.fillMaxSize().melting(leaving) { fitted(it, room.width, room.height) }, if (comparing) "Foto original" else "Foto")
+            Picture(shown, Modifier.fillMaxSize().melting(leaving) { fitted(it, room.width, room.height) }, if (comparing) tr(R.string.original_photo) else tr(R.string.photo))
             if (!comparing) overlay()
         }
         if (comparing) Engraved("ORIGINAL", Modifier.align(Alignment.TopCenter).padding(12.dp))
@@ -268,7 +271,7 @@ fun MarksEditor(
     val accent = Tokens.colors.accent
     MarksLayer(drawer, marks, date)
     Canvas(
-        Modifier.fillMaxSize().semantics { contentDescription = "Área dos textos e carimbos" }.pointerInput(Unit) {
+        Modifier.fillMaxSize().semantics { contentDescription = tr(R.string.marks_area) }.pointerInput(Unit) {
             val long = max(size.width, size.height).toFloat()
             fun hit(at: Offset) = list.lastOrNull { m ->
                 val a = Math.toRadians(-m.angle.toDouble())
@@ -336,7 +339,7 @@ fun EraseStage(image: Bitmap, brush: Float, enabled: Boolean, modifier: Modifier
     BoxWithConstraints(modifier.clipToBounds(), Alignment.Center) {
         val fit = fitted(image, maxWidth - padding * 2, maxHeight - padding * 2)
         Box(
-            Modifier.fillMaxSize().semantics { contentDescription = "Passe o dedo sobre o que quer apagar" }.pointerInput(fit) {
+            Modifier.fillMaxSize().semantics { contentDescription = tr(R.string.erase_area) }.pointerInput(fit) {
                 val area = Size(size.width.toFloat(), size.height.toFloat())
                 val shown = Size(fit.width.toPx(), fit.height.toPx())
                 fun place(p: Offset): Offset {
@@ -371,7 +374,7 @@ fun EraseStage(image: Bitmap, brush: Float, enabled: Boolean, modifier: Modifier
             Alignment.Center,
         ) {
             Box(Modifier.graphicsLayer { scaleX = zoom; scaleY = zoom; translationX = pan.x; translationY = pan.y }.size(fit)) {
-                Picture(image, Modifier.fillMaxSize(), "Foto", ContentScale.FillBounds)
+                Picture(image, Modifier.fillMaxSize(), tr(R.string.photo), ContentScale.FillBounds)
                 Canvas(Modifier.fillMaxSize()) {
                     val r = thick / zoom * max(size.width, size.height)
                     fun at(p: Offset) = Offset(p.x * size.width, p.y * size.height)
@@ -442,7 +445,7 @@ fun LightStage(image: Bitmap, lamp: Lamp, modifier: Modifier, padding: Dp, onShi
     BoxWithConstraints(modifier.clipToBounds(), Alignment.Center) {
         val fit = fitted(image, maxWidth - padding * 2, maxHeight - padding * 2)
         Box(
-            Modifier.fillMaxSize().semantics { contentDescription = "Deixe o dedo onde quer ${if (lamp.dodge) "clarear" else "escurecer"}" }.pointerInput(fit) {
+            Modifier.fillMaxSize().semantics { contentDescription = tr(if (lamp.dodge) R.string.dodge_area else R.string.burn_area) }.pointerInput(fit) {
                 val area = Size(size.width.toFloat(), size.height.toFloat())
                 val shown = Size(fit.width.toPx(), fit.height.toPx())
                 fun place(p: Offset): Offset {
@@ -494,7 +497,7 @@ fun LightStage(image: Bitmap, lamp: Lamp, modifier: Modifier, padding: Dp, onShi
             Alignment.Center,
         ) {
             Box(Modifier.graphicsLayer { scaleX = zoom; scaleY = zoom; translationX = pan.x; translationY = pan.y }.size(fit)) {
-                Picture(image, Modifier.fillMaxSize(), "Foto", ContentScale.FillBounds)
+                Picture(image, Modifier.fillMaxSize(), tr(R.string.photo), ContentScale.FillBounds)
                 Canvas(Modifier.fillMaxSize()) {
                     val at = spot ?: return@Canvas
                     val center = Offset(at.x * size.width, at.y * size.height)
@@ -511,7 +514,7 @@ fun LightStage(image: Bitmap, lamp: Lamp, modifier: Modifier, padding: Dp, onShi
 /** Pontos de luz por segundo. */
 private const val LIGHT_SPEED = 0.7f
 
-private fun stopsLabel(v: Float) = (if (v > 0.04f) "+" else if (v < -0.04f) "−" else "") + "%.1f PONTO".format(abs(v))
+private fun stopsLabel(v: Float) = tr(R.string.stops, (if (v > 0.04f) "+" else if (v < -0.04f) "−" else "") + "%.1f".format(Words.locale, abs(v)))
 
 /** Cinco exposições da mesma foto, em faixas. Tocar em uma delas escolhe. */
 @Composable
@@ -523,18 +526,18 @@ fun TestStrip(model: EditorViewModel, look: Look, onClose: () -> Unit) {
     val values = remember { listOf(0.5f, 0.25f, 0f, -0.25f, -0.5f).map { ((center + it) * 100).roundToInt() / 100f } }
     val base = remember { look.copy(backdrop = Backdrop()) }
     val shots = values.map { rememberThumb(model.compare, base.with(Param.EXPOSURE, it)) }
-    Box(Modifier.fillMaxSize().background(Tokens.colors.canvas).clickable(remember { MutableInteractionSource() }, null, onClickLabel = "Fechar", onClick = onClose), Alignment.Center) {
+    Box(Modifier.fillMaxSize().background(Tokens.colors.canvas).clickable(remember { MutableInteractionSource() }, null, onClickLabel = tr(R.string.close), onClick = onClose), Alignment.Center) {
         val first = shots.firstNotNullOfOrNull { it }
-        if (first == null) { Text("EXPONDO AS FAIXAS", style = Tokens.Type.micro, color = Tokens.colors.secondary); return@Box }
+        if (first == null) { Text(tr(R.string.exposing), style = Tokens.Type.micro, color = Tokens.colors.secondary); return@Box }
         BoxWithConstraints(Modifier.fillMaxSize().padding(16.dp), Alignment.Center) {
             val fit = fitted(first, maxWidth, maxHeight - 28.dp)
             val wide = first.width >= first.height
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text("TOQUE NA MELHOR FAIXA", Modifier.height(28.dp), style = Tokens.Type.micro, color = Tokens.colors.secondary)
+                Text(tr(R.string.tap_best), Modifier.height(28.dp), style = Tokens.Type.micro, color = Tokens.colors.secondary)
                 val band: @Composable (Int, Modifier) -> Unit = { i, m ->
                     val current = values[i] == ((look[Param.EXPOSURE] * 100).roundToInt() / 100f)
                     Box(
-                        m.semantics { contentDescription = "Exposição ${signed(values[i])}"; selected = current }
+                        m.semantics { contentDescription = tr(R.string.exposure_value, signed(values[i])); selected = current }
                             .clickable(role = Role.Button) { haptics.success(); model.look { it.with(Param.EXPOSURE, values[i]) }; onClose() },
                         Alignment.BottomCenter,
                     ) {

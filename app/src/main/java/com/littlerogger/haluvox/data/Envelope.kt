@@ -11,6 +11,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
+import com.littlerogger.haluvox.R
+import com.littlerogger.haluvox.tr
 import org.json.JSONException
 import org.json.JSONObject
 import java.io.ByteArrayOutputStream
@@ -57,7 +59,7 @@ class Envelope(private val context: Context, private val projects: Projects, pri
             } finally {
                 spare.delete()
             }
-            if (before > 0) throw IOException("Falta espaço para trocar este envelope com segurança. Guarde com outro nome.")
+            if (before > 0) throw IOException(tr(R.string.envelope_no_room))
         }
         try {
             open(to).use { write(it, onProgress) }
@@ -92,7 +94,7 @@ class Envelope(private val context: Context, private val projects: Projects, pri
         } catch (e: FileNotFoundException) {
             failure = e
         }
-        throw IOException("Não foi possível gravar neste lugar", failure)
+        throw IOException(tr(R.string.envelope_unwritten), failure)
     }
 
     internal suspend fun write(out: OutputStream, onProgress: (Float) -> Unit = {}): Int {
@@ -122,7 +124,7 @@ class Envelope(private val context: Context, private val projects: Projects, pri
     }
 
     suspend fun unpack(from: Uri, onProgress: (Float) -> Unit): Restored = withContext(Dispatchers.IO) {
-        (context.contentResolver.openInputStream(from) ?: throw IOException("Arquivo indisponível")).use { read(it, onProgress) }
+        (context.contentResolver.openInputStream(from) ?: throw IOException(tr(R.string.file_unavailable))).use { read(it, onProgress) }
     }
 
     /** Só mexe no que é do app depois de ler o envelope inteiro; o que já existe aqui nunca é trocado. */
@@ -142,10 +144,10 @@ class Envelope(private val context: Context, private val projects: Projects, pri
                     if (manifest == null) {
                         if (name != MANIFEST) throw notEnvelope()
                         manifest = JSONObject(text(zip))
-                        if (manifest!!.getInt("version") > VERSION) throw IllegalArgumentException("Este envelope é de uma versão mais nova do Haluvox")
+                        if (manifest!!.getInt("version") > VERSION) throw IllegalArgumentException(tr(R.string.envelope_newer))
                         // O envelope diz quanto traz: nada além disso é extraído, e só se couber.
                         limit = manifest!!.optLong("bytes").coerceIn(0, Long.MAX_VALUE / 2) + SLACK
-                        if (stage.usableSpace < limit) throw IOException("Falta espaço no celular para abrir este envelope")
+                        if (stage.usableSpace < limit) throw IOException(tr(R.string.envelope_too_big))
                     } else if (name == LIBRARY) packed = JSONObject(text(zip))
                     else if (ALLOWED.matches(name)) { // qualquer outro nome é ignorado, inclusive os que tentam sair da pasta
                         val file = File(stage, name)
@@ -167,11 +169,11 @@ class Envelope(private val context: Context, private val projects: Projects, pri
                 Restored(added, known)
             }
         } catch (e: ZipException) {
-            throw IOException("O envelope está danificado", e)
+            throw IOException(tr(R.string.envelope_damaged), e)
         } catch (e: EOFException) {
-            throw IOException("O envelope está incompleto", e)
+            throw IOException(tr(R.string.envelope_incomplete), e)
         } catch (e: JSONException) {
-            throw IOException("O envelope está danificado", e)
+            throw IOException(tr(R.string.envelope_damaged), e)
         } finally {
             stage.deleteRecursively()
         }
@@ -200,7 +202,7 @@ class Envelope(private val context: Context, private val projects: Projects, pri
         }
     }
 
-    private fun notEnvelope() = IllegalArgumentException("Este arquivo não é um envelope do Haluvox")
+    private fun notEnvelope() = IllegalArgumentException(tr(R.string.envelope_foreign))
 
     companion object {
         private const val VERSION = 1

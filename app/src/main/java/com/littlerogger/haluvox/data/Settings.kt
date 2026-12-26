@@ -4,11 +4,17 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.os.Build
 import androidx.core.content.edit
+import com.littlerogger.haluvox.R
+import com.littlerogger.haluvox.tr
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 
-enum class ThemeMode(val label: String) { DARK("Escuro"), LIGHT("Claro"), SYSTEM("Automático") }
+enum class ThemeMode(private val word: Int) {
+    DARK(R.string.theme_dark), LIGHT(R.string.theme_light), SYSTEM(R.string.automatic);
+
+    val label get() = tr(word)
+}
 
 enum class Format(val extension: String, val mime: String) {
     JPG("jpg", "image/jpeg"), PNG("png", "image/png"), WEBP("webp", "image/webp");

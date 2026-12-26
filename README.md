@@ -25,6 +25,7 @@ São 105 filmes de Kodak, Fujifilm, Polaroid, Ilford, Agfa, Rollei, Lomography e
 - **Laboratório de verdade.** Tira de teste, queimar e segurar com o dedo, vidro colorido para preto e branco, vazamentos de luz e papel.
 - **Edição completa.** Luz, curvas, cores separadas, fundo desfocado, textos, molduras e um apagador de objetos.
 - **Várias fotos juntas.** Revele um lote com o mesmo filme, iguale a cor a uma foto-guia e monte colagens.
+- **Três idiomas.** Português, inglês e espanhol, conforme o celular ou à sua escolha.
 - **O negativo fica.** A foto original continua inteira, e você pode reabrir a edição quando quiser.
 
 ## Como instalar

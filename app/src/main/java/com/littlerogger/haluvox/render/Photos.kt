@@ -7,8 +7,10 @@ import android.graphics.ColorSpace
 import android.graphics.Matrix
 import android.graphics.Paint
 import androidx.exifinterface.media.ExifInterface
+import com.littlerogger.haluvox.R
 import com.littlerogger.haluvox.model.Crop
 import com.littlerogger.haluvox.model.Geometry
+import com.littlerogger.haluvox.tr
 import java.io.File
 import java.io.IOException
 import kotlin.math.abs
@@ -22,14 +24,14 @@ object Photos {
     fun decode(file: File, maxSide: Int): Bitmap {
         val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeFile(file.path, options)
-        if (options.outWidth <= 0) throw IOException("Formato de imagem não suportado")
+        if (options.outWidth <= 0) throw IOException(tr(R.string.image_unsupported))
         var sample = 1
         while (max(options.outWidth, options.outHeight) / (sample * 2) >= maxSide) sample *= 2
         val raw = BitmapFactory.decodeFile(file.path, BitmapFactory.Options().apply {
             inSampleSize = sample
             inPreferredConfig = Bitmap.Config.ARGB_8888
             inPreferredColorSpace = ColorSpace.get(ColorSpace.Named.SRGB)
-        }) ?: throw IOException("Não foi possível abrir a imagem")
+        }) ?: throw IOException(tr(R.string.image_failed))
         val fitted = raw.shrinkTo(maxSide)
         if (fitted !== raw) raw.recycle()
         val oriented = orient(fitted, orientation(file))
@@ -41,7 +43,7 @@ object Photos {
     fun size(file: File): Pair<Int, Int> {
         val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeFile(file.path, options)
-        if (options.outWidth <= 0) throw IOException("Formato de imagem não suportado")
+        if (options.outWidth <= 0) throw IOException(tr(R.string.image_unsupported))
         return if (orientation(file) >= ExifInterface.ORIENTATION_TRANSPOSE) options.outHeight to options.outWidth else options.outWidth to options.outHeight
     }
 

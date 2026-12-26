@@ -1,6 +1,7 @@
 package com.littlerogger.haluvox
 
 import android.app.Application
+import android.content.res.Configuration
 import android.graphics.BitmapFactory
 import android.net.Uri
 import android.system.ErrnoException
@@ -21,6 +22,7 @@ import com.littlerogger.haluvox.render.Photos
 import com.littlerogger.haluvox.render.ThumbLab
 import java.io.FileNotFoundException
 import java.io.IOException
+import java.util.Locale
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
@@ -37,6 +39,17 @@ import kotlinx.coroutines.withContext
 
 /** Peças únicas do app, divididas pelas telas. */
 class Haluvox : Application() {
+    override fun onCreate() {
+        super.onCreate()
+        Words.open(this)
+    }
+
+    /** O idioma do celular mudou com o app aberto. */
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        Words.open(this)
+    }
+
     val renderer by lazy { GlRenderer() }
     val library by lazy { Library(this) }
     val darkroom by lazy { Darkroom(this, renderer, library) }
@@ -57,15 +70,15 @@ class Haluvox : Application() {
     /** Andamento do envelope de negativos (0 a 1); null quando não há nenhum em curso. Continua se a pessoa sair da tela. */
     val envelopeProgress = MutableStateFlow<Float?>(null)
 
-    fun packNegatives(to: Uri) = envelopeTask("Não foi possível guardar os negativos") {
+    fun packNegatives(to: Uri) = envelopeTask(tr(R.string.pack_failed)) {
         val count = envelope.pack(to) { envelopeProgress.value = it }
-        say(if (count == 1) "1 negativo guardado no envelope" else "$count negativos guardados no envelope")
+        say(many(R.plurals.packed, count))
     }
 
-    fun unpackNegatives(from: Uri) = envelopeTask("Não foi possível abrir o envelope") {
+    fun unpackNegatives(from: Uri) = envelopeTask(tr(R.string.unpack_failed)) {
         val r = envelope.unpack(from) { envelopeProgress.value = it }
-        val came = if (r.added == 1) "1 negativo voltou" else "${r.added} negativos voltaram"
-        say(if (r.known == 0) came else if (r.added == 0) "Todos os negativos já estavam aqui" else "$came, ${r.known} já estavam aqui")
+        val came = many(R.plurals.came_back, r.added)
+        say(if (r.known == 0) came else if (r.added == 0) tr(R.string.all_known) else tr(R.string.came_and_known, came, r.known))
     }
 
     fun stopEnvelope() { moving?.cancel() }
@@ -103,7 +116,9 @@ class Haluvox : Application() {
         exporter.settle()
     }
 
-    val guide by lazy { Guide.load(this, library.catalog) }
+    /** O guia no idioma do app; relido só quando ele muda. */
+    val guide: Guide get() = guideRead?.takeIf { it.first == Words.locale }?.second ?: Guide.load(library.catalog).also { guideRead = Words.locale to it }
+    private var guideRead: Pair<Locale, Guide>? = null
 
     /** Exemplos do guia, com a última foto editada ou, sem nenhuma, uma foto que vem no app. */
     val guideThumbs by lazy { ThumbLab(renderer, library) }
@@ -123,7 +138,7 @@ class Haluvox : Application() {
         guideLarge.show(photo)
     }
 
-    private fun nameOf(edit: EditState) = library.nameOf(edit.look, edit.style)
+    private fun nameOf(edit: EditState) = library.nameOf(edit.look, edit.style, Words::stored)
 
     /** Só a edição, sem a miniatura: é rápido e pode ser feito a cada passo. */
     suspend fun note(id: String, edit: EditState, draft: Boolean) = projects.save(id, edit, nameOf(edit), draft)
@@ -161,9 +176,9 @@ class Haluvox : Application() {
     fun explain(e: Exception, fallback: String): String {
         Log.e("Haluvox", fallback, e)
         return when (e) {
-            is FileNotFoundException -> "Arquivo não encontrado"
-            is SecurityException -> "Sem permissão para acessar este arquivo"
-            is IOException -> if ((e.cause as? ErrnoException)?.errno == OsConstants.ENOSPC) "Falta espaço no celular" else e.message ?: fallback
+            is FileNotFoundException -> tr(R.string.file_missing)
+            is SecurityException -> tr(R.string.no_permission_file)
+            is IOException -> if ((e.cause as? ErrnoException)?.errno == OsConstants.ENOSPC) tr(R.string.phone_full) else e.message ?: fallback
             is IllegalArgumentException -> e.message ?: fallback
             else -> fallback
         }

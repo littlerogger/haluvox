@@ -147,19 +147,19 @@ class EditorViewModel(app: Application, private val saved: SavedStateHandle) : A
         viewModelScope.launch(Dispatchers.Default) { renderLoop() }
         // O sistema fechou o app em segundo plano: a edição está no negativo, gravada a cada passo.
         saved.get<String>("project")?.let { id ->
-            if (projects.photo(id).exists()) task("Abrindo foto") { load(id, projects.edit(id) ?: EditState(chance = Chance.random()), saved["clean"] ?: false) }
+            if (projects.photo(id).exists()) task(tr(R.string.opening_photo)) { load(id, projects.edit(id) ?: EditState(chance = Chance.random()), saved["clean"] ?: false) }
         }
     }
 
     // region Foto
 
-    fun open(uri: Uri) = task("Abrindo foto") {
+    fun open(uri: Uri) = task(tr(R.string.opening_photo)) {
         leave()
         load(projects.create(uri), EditState(chance = Chance.random()), clean = true)
     }
 
     /** Volta a um negativo guardado, com os ajustes de antes. */
-    fun reopen(id: String) = task("Abrindo negativo") {
+    fun reopen(id: String) = task(tr(R.string.opening_negative)) {
         leave()
         load(id, projects.edit(id) ?: EditState(), projects.list.value.find { it.id == id }?.draft != true)
     }
@@ -203,7 +203,7 @@ class EditorViewModel(app: Application, private val saved: SavedStateHandle) : A
         val known = projects.list.value.find { it.id == id }
         when {
             // Nada a guardar, a não ser que ela esteja a caminho da galeria: aí é a própria exportação que a põe na lista.
-            state.edit.isBlank && known?.outputs.isNullOrEmpty() -> if (!leaving) core.finish("Não foi possível apagar a sobra") { projects.delete(listOf(id)) }
+            state.edit.isBlank && known?.outputs.isNullOrEmpty() -> if (!leaving) core.finish(tr(R.string.leftover_failed)) { projects.delete(listOf(id)) }
             state.edit != opened -> core.finish(UNSAVED) { core.keep(id, state.edit, !state.saved) }
         }
     }
@@ -268,7 +268,7 @@ class EditorViewModel(app: Application, private val saved: SavedStateHandle) : A
                     throw e
                 } catch (e: Exception) {
                     _ui.update { it.copy(healing = false) }
-                    report(e, "Não foi possível processar a foto")
+                    report(e, tr(R.string.process_failed))
                 }
             }
     }
@@ -462,7 +462,7 @@ class EditorViewModel(app: Application, private val saved: SavedStateHandle) : A
             val look = adjusted.restyled(Look(), style)
             it.copy(look = if (film != null) look.loaded(film, null, emptyMap()) else look, style = style)
         }
-        hint("surpresa", "Segure o Auto para sortear um filme")
+        hint("surpresa", tr(R.string.hint_auto))
     }
 
     fun filmOf(lut: String?): Film? = library.filmOf(lut)
@@ -507,34 +507,34 @@ class EditorViewModel(app: Application, private val saved: SavedStateHandle) : A
     fun toggleFavorite(id: String) = updateLibrary { it.copy(favorites = if (id in it.favorites) it.favorites - id else it.favorites + id) }
 
     fun saveRecipe(name: String) {
-        updateLibrary { it.copy(recipes = it.recipes + Recipe(UUID.randomUUID().toString(), name.trim().ifEmpty { "Minha receita" }, _ui.value.edit.look)) }
-        message("Receita salva em Minhas")
+        updateLibrary { it.copy(recipes = it.recipes + Recipe(UUID.randomUUID().toString(), name.trim().ifEmpty { tr(R.string.my_recipe) }, _ui.value.edit.look)) }
+        message(tr(R.string.recipe_saved))
     }
 
     fun deleteRecipe(recipe: Recipe) = updateLibrary { it.copy(recipes = it.recipes - recipe) }
 
-    fun importLut(uri: Uri, name: String) = task("Importando filtro") {
+    fun importLut(uri: Uri, name: String) = task(tr(R.string.importing_filter)) {
         val film = withContext(Dispatchers.IO) { library.importLut(uri, name) }
         updateLibrary { it.copy(customFilms = it.customFilms + film) }
         chooseFilm(film)
-        message("Filtro \"$name\" adicionado em Minhas")
+        message(tr(R.string.filter_added, name))
     }
 
-    fun copyStyle(uri: Uri) = task("Copiando estilo") {
+    fun copyStyle(uri: Uri) = task(tr(R.string.copying_style)) {
         val photo = proxy.value ?: return@task
         val film = withContext(Dispatchers.Default) {
             val temp = File(getApplication<Application>().cacheDir, "reference")
-            val input = getApplication<Application>().contentResolver.openInputStream(uri) ?: throw IOException("Arquivo indisponível")
+            val input = getApplication<Application>().contentResolver.openInputStream(uri) ?: throw IOException(tr(R.string.file_unavailable))
             input.use { source -> temp.outputStream().use { source.copyTo(it) } }
             val reference = Photos.decode(temp, 160)
             temp.delete()
             val lut = StyleTransfer.build(Photos.pixels(photo.shrinkTo(160)), Photos.pixels(reference))
-            val number = _ui.value.library.customFilms.count { it.name.startsWith("Estilo ") } + 1
-            library.store(lut, "Estilo $number")
+            val number = _ui.value.library.customFilms.count { it.name.startsWith(tr(R.string.style_number, 0).substringBefore("0")) } + 1
+            library.store(lut, tr(R.string.style_number, number))
         }
         updateLibrary { it.copy(customFilms = it.customFilms + film) }
         chooseFilm(film)
-        message("Estilo copiado! Ficou salvo em Minhas")
+        message(tr(R.string.style_copied))
     }
 
     fun deleteFilm(film: Film) {
@@ -595,7 +595,7 @@ class EditorViewModel(app: Application, private val saved: SavedStateHandle) : A
     private suspend fun finished(id: String, edit: EditState, uri: Uri, movie: Boolean) {
         // A foto já está na galeria: cancelar agora não pode deixar o negativo sem saber disso.
         withContext(NonCancellable) { core.deliver(id, edit, uri) }
-        if (!isOpen(id)) { core.say(if (movie) "O vídeo da foto anterior foi salvo" else "A foto anterior foi salva na galeria"); return }
+        if (!isOpen(id)) { core.say(if (movie) tr(R.string.previous_video_saved) else tr(R.string.previous_photo_saved)); return }
         val same = _ui.value.edit == edit
         if (same) autosave?.cancel()
         saved["clean"] = same
@@ -617,8 +617,8 @@ class EditorViewModel(app: Application, private val saved: SavedStateHandle) : A
                 if (isOpen(id)) export.update { it.copy(running = false) }
                 throw e
             } catch (e: Exception) {
-                val why = core.explain(e, "Não foi possível salvar")
-                if (isOpen(id)) export.update { it.copy(running = false, error = why) } else core.say("A foto anterior não foi salva. $why")
+                val why = core.explain(e, tr(R.string.save_failed))
+                if (isOpen(id)) export.update { it.copy(running = false, error = why) } else core.say(tr(R.string.previous_failed, why))
             }
         }
     }
@@ -647,7 +647,7 @@ class EditorViewModel(app: Application, private val saved: SavedStateHandle) : A
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                report(e, "Algo deu errado")
+                report(e, tr(R.string.something_wrong))
             } finally {
                 _ui.update { it.copy(busy = null) }
             }
@@ -659,6 +659,6 @@ class EditorViewModel(app: Application, private val saved: SavedStateHandle) : A
     companion object {
         /** Lado maior enquanto um controle é arrastado. */
         private const val DRAFT = 900
-        private const val UNSAVED = "Não foi possível guardar esta edição"
+        private val UNSAVED get() = tr(R.string.edit_unsaved)
     }
 }

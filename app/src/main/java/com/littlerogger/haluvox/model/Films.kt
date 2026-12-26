@@ -1,11 +1,16 @@
 package com.littlerogger.haluvox.model
 
+import com.littlerogger.haluvox.R
+import com.littlerogger.haluvox.tr
 import org.json.JSONArray
 
 /** Características medidas no próprio LUT (ver tools/build_luts.py). */
 data class LutStats(val warmth: Float, val contrast: Float, val saturation: Float, val fade: Float, val brightness: Float)
 
-data class Variant(val label: String, val lut: String, val stats: LutStats)
+/** [label] vem do catálogo e identifica a revelação: "Normal", "+1", "Suave". */
+data class Variant(val label: String, val lut: String, val stats: LutStats) {
+    val title get() = when (label) { "Suave" -> tr(R.string.variant_soft); "Rico" -> tr(R.string.variant_rich); else -> label }
+}
 
 data class Film(
     val id: String,
@@ -48,6 +53,7 @@ data class Film(
         /** O que vem com o filme e troca junto com ele. */
         val BODY = listOf(Param.GRAIN, Param.GRAIN_SIZE, Param.HALATION, Param.BLOOM)
         private val PUSH = Regex("^([+−])(\\d)")
+        // Marcas como estão no catálogo; o nome mostrado vem de Groups.label.
         /** Receitas de cor sem um filme por trás. */
         const val LAB = "Laboratório"
         const val CINEMA = "Cinema"

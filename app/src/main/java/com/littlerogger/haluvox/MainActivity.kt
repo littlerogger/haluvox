@@ -1,5 +1,6 @@
 package com.littlerogger.haluvox
 
+import android.content.Context
 import android.content.Intent
 import android.graphics.Color
 import android.net.Uri
@@ -27,6 +28,8 @@ class MainActivity : ComponentActivity() {
     private val camera: CameraViewModel by viewModels()
     private val gallery: GalleryViewModel by viewModels()
     private val batch: BatchViewModel by viewModels()
+
+    override fun attachBaseContext(base: Context) = super.attachBaseContext(Words.open(base))
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)

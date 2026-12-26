@@ -1,0 +1,633 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Português. As mesmas chaves existem em values, values-pt e values-es. -->
+<resources>
+
+    <!-- Idioma em que os textos deste arquivo estão -->
+    <string name="language_tag">pt-BR</string>
+
+    <!-- Palavras e botões de vários lugares -->
+    <string name="save">Salvar</string>
+    <string name="delete">Apagar</string>
+    <string name="cancel">Cancelar</string>
+    <string name="back">Voltar</string>
+    <string name="close">Fechar</string>
+    <string name="done">Pronto</string>
+    <string name="finish">Concluir</string>
+    <string name="stop">Parar</string>
+    <string name="undo">Desfazer</string>
+    <string name="redo">Refazer</string>
+    <string name="go_on">Continuar</string>
+    <string name="share">Compartilhar</string>
+    <string name="send">Enviar</string>
+    <string name="clear">Limpar</string>
+    <string name="photo">Foto</string>
+    <string name="video">Vídeo</string>
+    <string name="light">Luz</string>
+    <string name="color">Cor</string>
+    <string name="date">Data</string>
+    <string name="size">Tamanho</string>
+    <string name="automatic">Automático</string>
+    <string name="favorite">Favorito</string>
+    <string name="favorite_photo">Favorita</string>
+    <string name="make_favorite">Favoritar</string>
+    <string name="unfavorite_film">Tirar dos favoritos</string>
+    <string name="unfavorite_photo">Tirar das favoritas</string>
+    <string name="gallery">Galeria</string>
+    <string name="camera">Câmera</string>
+    <string name="negatives">Negativos</string>
+    <string name="collage">Colagem</string>
+    <string name="grid">Grade</string>
+    <string name="no_film">Sem filme</string>
+    <string name="film_guide">Guia dos filmes</string>
+    <string name="developing">Revelando</string>
+    <string name="developing_percent">REVELANDO %1$d%%</string>
+    <string name="saving">SALVANDO</string>
+    <string name="open_settings">Abrir configurações</string>
+    <string name="photo_number">Foto %1$d</string>
+    <string name="photo_in">Foto em %1$s</string>
+    <string name="develop_in_haluvox">Revelar no Haluvox</string>
+    <string name="and">%1$s e %2$s</string>
+    <string name="nor">%1$s e %2$s</string>
+
+    <!-- Avisos e falhas -->
+    <string name="file_missing">Arquivo não encontrado</string>
+    <string name="file_unavailable">Arquivo indisponível</string>
+    <string name="no_permission_file">Sem permissão para acessar este arquivo</string>
+    <string name="no_permission_save">Sem permissão para gravar na galeria</string>
+    <string name="no_permission_delete">Sem permissão para apagar</string>
+    <string name="phone_full">Falta espaço no celular</string>
+    <string name="low_memory">Memória insuficiente para salvar esta foto</string>
+    <string name="image_unsupported">Formato de imagem não suportado</string>
+    <string name="image_failed">Não foi possível abrir a imagem</string>
+    <string name="image_unwritten">Falha ao gravar a imagem</string>
+    <string name="gallery_unavailable">Galeria indisponível</string>
+    <string name="gallery_failed">Não foi possível salvar na galeria</string>
+    <string name="save_failed">Não foi possível salvar</string>
+    <string name="delete_failed">Não foi possível apagar</string>
+    <string name="edit_unsaved">Não foi possível guardar esta edição</string>
+    <string name="leftover_failed">Não foi possível apagar a sobra</string>
+    <string name="process_failed">Não foi possível processar a foto</string>
+    <string name="something_wrong">Algo deu errado</string>
+    <string name="develop_failed">Não foi possível revelar a foto</string>
+    <string name="shot_kept">%1$s. A foto ficou no início do app, como rascunho.</string>
+    <string name="video_failed">O vídeo não pôde ser salvo</string>
+    <string name="video_unwritten">O vídeo não pôde ser gravado</string>
+    <string name="video_saved">Vídeo salvo em Movies/Haluvox</string>
+    <string name="recording_unclosed">Não foi possível fechar a gravação</string>
+    <string name="opening_photo">Abrindo foto</string>
+    <string name="opening_negative">Abrindo negativo</string>
+    <string name="importing_filter">Importando filtro</string>
+    <string name="copying_style">Copiando estilo</string>
+    <string name="filter_added">Filtro “%1$s” adicionado em Minhas</string>
+    <string name="imported_filter">Filtro importado</string>
+    <string name="style_number">Estilo %1$d</string>
+    <string name="style_copied">Estilo copiado! Ficou salvo em Minhas</string>
+    <string name="my_recipe">Minha receita</string>
+    <string name="recipe_saved">Receita salva em Minhas</string>
+    <string name="hint_auto">Segure o Auto para sortear um filme</string>
+    <string name="hint_strip">Segure a régua da Exposição para ver uma tira de teste</string>
+    <string name="previous_video_saved">O vídeo da foto anterior foi salvo</string>
+    <string name="previous_photo_saved">A foto anterior foi salva na galeria</string>
+    <string name="previous_failed">A foto anterior não foi salva. %1$s</string>
+    <plurals name="photos_saved">
+        <item quantity="one">1 foto salva na galeria</item>
+        <item quantity="other">%1$d fotos salvas na galeria</item>
+    </plurals>
+    <plurals name="photos_deleted">
+        <item quantity="one">Foto apagada</item>
+        <item quantity="other">%1$d fotos apagadas</item>
+    </plurals>
+    <string name="batch_partial">%1$d salvas, %2$d não abriram</string>
+    <string name="guide_failed">Não foi possível abrir a foto guia</string>
+    <string name="guide_gone">A foto guia não está mais nos negativos</string>
+    <string name="none_opened">Nenhuma das fotos pôde ser aberta</string>
+    <string name="collage_saved">Colagem salva na galeria</string>
+    <string name="collage_failed">Não foi possível montar a colagem</string>
+    <string name="no_player">Nenhum app de vídeo instalado</string>
+    <string name="not_hald">Esta imagem não é um HaldCLUT. Para copiar as cores de uma foto, use “Copiar”.</string>
+    <string name="cube_size">Tamanho de filtro .cube não suportado</string>
+    <string name="cube_unexpected">Dados inesperados no arquivo .cube</string>
+    <string name="cube_incomplete">Arquivo .cube incompleto</string>
+    <string name="cube_domain">Domínio inválido no arquivo .cube</string>
+    <string name="cube_number">Número inválido no arquivo .cube</string>
+    <string name="other_album">Outras</string>
+
+    <!-- Envelope de negativos -->
+    <string name="pack_failed">Não foi possível guardar os negativos</string>
+    <string name="unpack_failed">Não foi possível abrir o envelope</string>
+    <plurals name="packed">
+        <item quantity="one">1 negativo guardado no envelope</item>
+        <item quantity="other">%1$d negativos guardados no envelope</item>
+    </plurals>
+    <plurals name="came_back">
+        <item quantity="one">1 negativo voltou</item>
+        <item quantity="other">%1$d negativos voltaram</item>
+    </plurals>
+    <string name="all_known">Todos os negativos já estavam aqui</string>
+    <string name="came_and_known">%1$s, %2$d já estavam aqui</string>
+    <string name="envelope_no_room">Falta espaço para trocar este envelope com segurança. Guarde com outro nome.</string>
+    <string name="envelope_unwritten">Não foi possível gravar neste lugar</string>
+    <string name="envelope_newer">Este envelope é de uma versão mais nova do Haluvox</string>
+    <string name="envelope_too_big">Falta espaço no celular para abrir este envelope</string>
+    <string name="envelope_damaged">O envelope está danificado</string>
+    <string name="envelope_incomplete">O envelope está incompleto</string>
+    <string name="envelope_foreign">Este arquivo não é um envelope do Haluvox</string>
+
+    <!-- Atualização -->
+    <string name="updated_to">Haluvox atualizado para a versão %1$s</string>
+    <string name="up_to_date">Você já tem a versão mais nova</string>
+    <string name="update_failed">Não foi possível atualizar</string>
+    <string name="offline">Sem conexão com a internet</string>
+    <string name="update_unsaved">Não foi possível guardar a atualização</string>
+    <string name="update_unfit">A atualização publicada não serve para este app</string>
+    <string name="github_silent">O GitHub não respondeu. Tente mais tarde</string>
+    <string name="download_cut">O download foi interrompido. Tente de novo</string>
+    <string name="update_conflict">A atualização não combina com o app instalado</string>
+    <string name="update_blocked">O celular bloqueou a instalação</string>
+    <string name="allow_update_q">Deixar o Haluvox se atualizar?</string>
+    <string name="allow_update">Na próxima tela do Android, ligue a chave que permite instalar aplicativos por aqui e volte. É só desta vez.</string>
+    <string name="downloading_percent">BAIXANDO %1$d%%</string>
+    <string name="installing">INSTALANDO</string>
+    <string name="update_to">Atualizar para a %1$s</string>
+    <string name="tap_to_install">Toque para baixar e instalar</string>
+    <string name="will_close">O app fecha para trocar de versão; é só abrir de novo.</string>
+    <string name="installs_over">Baixa e instala por cima, sem perder nada</string>
+    <string name="check_updates">Procurar atualização</string>
+    <string name="checking">Procurando…</string>
+    <string name="update_alone">Atualizar sozinho</string>
+    <string name="update_overnight">De madrugada, no Wi-Fi, com o celular parado</string>
+
+    <!-- Climas -->
+    <string name="mood_nostalgic">Nostálgico</string>
+    <string name="mood_cinematic">Cinema</string>
+    <string name="mood_modern">Moderno</string>
+    <string name="mood_vibrant">Vibrante</string>
+    <string name="mood_soft">Suave</string>
+    <string name="mood_warm">Quente</string>
+    <string name="mood_cold">Frio</string>
+    <string name="mood_aged">Envelhecido</string>
+    <string name="mood_dramatic">Dramático</string>
+    <string name="mood_mono">Preto e branco</string>
+    <string name="mood_neon">Neon</string>
+
+    <!-- Cenas -->
+    <string name="scene_portrait">Retrato</string>
+    <string name="scene_sunset">Pôr do sol</string>
+    <string name="scene_beach">Praia</string>
+    <string name="scene_nature">Natureza</string>
+    <string name="scene_flowers">Flores</string>
+    <string name="scene_snow">Neve</string>
+    <string name="scene_city">Cidade</string>
+    <string name="scene_night">Noite</string>
+    <string name="scene_party">Festa</string>
+    <string name="scene_food">Comida</string>
+    <string name="scene_pet">Bichinho</string>
+    <string name="scene_indoor">Interior</string>
+
+    <!-- Câmeras -->
+    <string name="camera_disposable">Descartável 90s</string>
+    <string name="camera_point_shoot">Compacta 35mm</string>
+    <string name="camera_instant_70">Instantânea 70s</string>
+    <string name="camera_instant_cold">Instantânea fria</string>
+    <string name="camera_instant_expired">Instantânea vencida</string>
+    <string name="camera_toy_lomo">Lomo</string>
+    <string name="camera_redscale">Redscale</string>
+    <string name="camera_cine_night">Cine Noite 800T</string>
+    <string name="camera_neon">Neon</string>
+    <string name="camera_blockbuster">Blockbuster</string>
+    <string name="camera_indie">Cinema indie</string>
+    <string name="camera_super8">Super 8</string>
+    <string name="camera_slide_60">Slide anos 60</string>
+    <string name="camera_landscape">Cromo paisagem</string>
+    <string name="camera_medium_format">Médio formato</string>
+    <string name="camera_wedding">Casamento</string>
+    <string name="camera_golden_hour">Hora dourada</string>
+    <string name="camera_street_bw">Rua P&amp;B</string>
+    <string name="camera_noir">Noir</string>
+    <string name="camera_fine_art_bw">P&amp;B fino</string>
+    <string name="camera_contact_sheet">Folha de contato</string>
+    <string name="camera_anno_1900">Daguerreótipo</string>
+    <string name="camera_digicam">Digicam 2003</string>
+    <string name="camera_clean_chrome">Cromo urbano</string>
+
+    <!-- Grupos de filmes -->
+    <string name="group_for_you">Para você</string>
+    <string name="group_cameras">Câmeras</string>
+    <string name="group_favorites">Favoritos</string>
+    <string name="group_mine">Minhas</string>
+    <string name="group_mono">P&amp;B</string>
+    <string name="group_cinema">Cinema</string>
+    <string name="group_lab">Laboratório</string>
+    <string name="variant_soft">Suave</string>
+    <string name="variant_rich">Rico</string>
+    <string name="empty_favorites">Segure um filme no editor\npara guardar aqui.</string>
+    <string name="empty_mine">Suas receitas e filtros\nimportados ficam aqui.</string>
+
+    <!-- Controles do editor: luz e cor -->
+    <string name="param_exposure">Exposição</string>
+    <string name="param_contrast">Contraste</string>
+    <string name="param_highlights">Realces</string>
+    <string name="param_shadows">Sombras</string>
+    <string name="param_temperature">Temperatura</string>
+    <string name="param_tint">Matiz</string>
+    <string name="param_saturation">Saturação</string>
+    <string name="param_vibrance">Vibração</string>
+    <string name="param_clarity">Claridade</string>
+    <string name="param_sharpness">Nitidez</string>
+    <string name="param_fade">Desbotado</string>
+
+    <!-- Controles do editor: textura -->
+    <string name="param_grain">Grão</string>
+    <string name="param_grain_size">Tamanho do grão</string>
+    <string name="param_halation">Halação</string>
+    <string name="param_bloom">Brilho difuso</string>
+    <string name="param_vignette">Vinheta</string>
+    <string name="param_light_leak">Vazamento de luz</string>
+    <string name="param_aberration">Aberração</string>
+    <string name="param_dust">Poeira e riscos</string>
+    <string name="param_expired">Filme vencido</string>
+    <string name="param_burn">Bordas queimadas</string>
+    <string name="param_paper">Papel</string>
+    <string name="param_vhs">VHS</string>
+    <string name="leak_side">Lateral</string>
+    <string name="leak_corner">Canto</string>
+    <string name="leak_bottom">Base</string>
+    <string name="leak_band">Faixa</string>
+    <string name="leak_double">Duplo</string>
+    <string name="leak_end">Fim de rolo</string>
+    <string name="leak_prism">Prisma</string>
+    <string name="leak_flash">Clarão</string>
+    <string name="leak_haze">Névoa</string>
+
+    <!-- Molduras -->
+    <string name="frame_none">Sem moldura</string>
+    <string name="frame_white">Branca</string>
+    <string name="frame_black">Preta</string>
+    <string name="frame_square">Quadrada</string>
+    <string name="frame_instant">Instantânea</string>
+    <string name="frame_strip">Filme 35mm</string>
+    <string name="frame_medium">Médio formato</string>
+    <string name="frame_slide">Slide</string>
+    <string name="frame_cinema">Cinema</string>
+
+    <!-- Vidros coloridos na frente da lente (preto e branco) -->
+    <string name="glass_none">Sem vidro</string>
+    <string name="glass_yellow">Amarelo</string>
+    <string name="glass_orange">Laranja</string>
+    <string name="glass_red">Vermelho</string>
+    <string name="glass_green">Verde</string>
+    <string name="glass_named">Vidro %1$s</string>
+
+    <!-- Curvas e cores -->
+    <string name="channel_all">Geral</string>
+    <string name="channel_red">Vermelho</string>
+    <string name="channel_green">Verde</string>
+    <string name="channel_blue">Azul</string>
+    <string name="hue_red">Vermelhos</string>
+    <string name="hue_orange">Pele e laranja</string>
+    <string name="hue_yellow">Amarelos</string>
+    <string name="hue_green">Verdes</string>
+    <string name="hue_cyan">Cianos</string>
+    <string name="hue_blue">Azuis</string>
+    <string name="hue_purple">Roxos</string>
+    <string name="hue_magenta">Magentas</string>
+    <string name="hue">Matiz</string>
+
+    <!-- Fundo atrás da pessoa -->
+    <string name="backdrop_same">Igual</string>
+    <string name="backdrop_blur">Desfocado</string>
+    <string name="backdrop_dark">Escuro</string>
+    <string name="backdrop_film">Outro filme</string>
+
+    <!-- Textos e carimbos -->
+    <string name="mark_typewriter">Máquina</string>
+    <string name="mark_hand">À mão</string>
+    <string name="mark_label">Etiqueta</string>
+    <string name="mark_mono">Técnica</string>
+    <string name="mark_sans">Limpa</string>
+    <string name="mark_tape">Fita</string>
+    <string name="mark_postmark">Carimbo postal</string>
+    <string name="mark_circle">Lápis: círculo</string>
+    <string name="mark_cross">Lápis: xis</string>
+    <string name="mark_arrow">Lápis: seta</string>
+    <string name="mark_star">Estrela</string>
+    <string name="mark_heart">Coração</string>
+
+    <!-- Colagens -->
+    <string name="collage_booth">Cabine</string>
+    <string name="collage_diptych">Díptico</string>
+    <string name="collage_album">Álbum</string>
+
+    <!-- Vídeos da foto em movimento -->
+    <string name="motion_subtle">Sutil</string>
+    <string name="motion_subtle_about">Só o grão e a luz respiram. Recomeça sem emenda.</string>
+    <string name="motion_home">Caseiro</string>
+    <string name="motion_home_about">Poeira, luz vazando e cintilação de projetor. Recomeça sem emenda.</string>
+    <string name="motion_tray">Bandeja</string>
+    <string name="motion_tray_about">A foto surge no papel sob a luz vermelha do laboratório.</string>
+    <string name="motion_instant_about">A foto instantânea vai aparecendo aos poucos.</string>
+    <string name="motion_length">%1$s Vídeo de %2$d segundos, sem som.</string>
+    <string name="motion_facts">%1$s · %2$d S · 24 QPS · MP4</string>
+
+    <!-- Início -->
+    <string name="settings">Preferências</string>
+    <string name="on_phone">NO CELULAR</string>
+    <string name="see_all">VER TODAS</string>
+    <string name="continue_edit">CONTINUAR EDIÇÃO</string>
+    <string name="no_negatives">NENHUM NEGATIVO ABERTO</string>
+    <string name="no_negatives_about">Abra uma foto para revelar com filmes clássicos.</string>
+    <string name="open_photo">Abrir foto</string>
+    <string name="more_options">Mais opções</string>
+    <string name="draft">Rascunho</string>
+    <string name="open_with_edits">Abrir com os ajustes</string>
+    <string name="use_as_guide">Usar como guia em outras fotos</string>
+    <string name="use_as_guide_about">Elas recebem o mesmo filme, a mesma luz e a mesma cor</string>
+    <string name="delete_negative">Apagar negativo</string>
+    <string name="delete_negative_about">As cópias já salvas na galeria continuam lá</string>
+    <string name="delete_negative_q">Apagar este negativo?</string>
+    <string name="draft_lost">A edição ainda não foi salva na galeria e será perdida.</string>
+    <string name="saved_stays">A foto salva continua na galeria, mas não poderá ser reaberta com os ajustes.</string>
+
+    <!-- Galeria -->
+    <string name="gallery_photo">Foto da galeria</string>
+    <string name="all_photos">Todas as fotos</string>
+    <string name="favorite_photos">Favoritas</string>
+    <string name="albums">Álbuns</string>
+    <string name="pick_album">Escolher álbum</string>
+    <string name="close_gallery">Fechar galeria</string>
+    <string name="cancel_selection">Cancelar seleção</string>
+    <string name="select">Selecionar</string>
+    <plurals name="selected">
+        <item quantity="one">1 SELECIONADA</item>
+        <item quantity="other">%1$d SELECIONADAS</item>
+    </plurals>
+    <string name="show_columns">Mostrar %1$d colunas</string>
+    <string name="pick_followers">Escolha as fotos que vão acompanhar a guia.</string>
+    <string name="no_favorites">NENHUMA FAVORITA AINDA</string>
+    <string name="no_photos">NENHUMA FOTO NESTE ÁLBUM</string>
+    <string name="develop">Revelar</string>
+    <plurals name="develop_photos">
+        <item quantity="one">Revelar 1 foto</item>
+        <item quantity="other">Revelar %1$d fotos</item>
+    </plurals>
+    <plurals name="delete_photos_q">
+        <item quantity="one">Apagar esta foto?</item>
+        <item quantity="other">Apagar %1$d fotos?</item>
+    </plurals>
+    <plurals name="no_trash">
+        <item quantity="one">Ela sai do celular. Neste Android não há lixeira.</item>
+        <item quantity="other">Elas saem do celular. Neste Android não há lixeira.</item>
+    </plurals>
+    <string name="partial_access">Mostrando só as fotos que você liberou.</string>
+    <string name="change">MUDAR</string>
+    <string name="your_photos">SUAS FOTOS</string>
+    <string name="access_denied">O acesso foi negado. Dá para liberar em Permissões, nas configurações do app.</string>
+    <string name="access_why">Para mostrar sua galeria aqui, o Haluvox precisa ler as fotos. Elas não saem do celular.</string>
+    <string name="allow_access">Permitir acesso</string>
+    <string name="pick_one">Escolher uma foto</string>
+    <string name="photo_failed">Não foi possível abrir esta foto</string>
+    <string name="reopen_edit">Reabrir edição</string>
+    <string name="from_scratch">Do zero</string>
+
+    <!-- Câmera ao vivo -->
+    <string name="camera_off">CÂMERA DESLIGADA</string>
+    <string name="camera_why">Para mostrar o filme ao vivo, o Haluvox precisa usar a câmera.</string>
+    <string name="camera_allow">Permitir câmera</string>
+    <string name="camera_failed">Não foi possível abrir a câmera</string>
+    <string name="camera_close">Fechar câmera</string>
+    <string name="camera_flip">Virar câmera</string>
+    <string name="flash_off">Flash desligado</string>
+    <string name="flash_auto">Flash automático</string>
+    <string name="flash_on">Flash ligado</string>
+    <string name="timer_off">Temporizador desligado</string>
+    <string name="timer_seconds">Temporizador de %1$d segundos</string>
+    <string name="ratio">Proporção %1$s</string>
+    <string name="reading_scene">LENDO A CENA</string>
+    <string name="read_scene">Ler cena</string>
+    <string name="read_scene_about">Sugerir filmes para esta cena</string>
+    <string name="last_shot">Abrir a última captura</string>
+    <string name="take_photo">Fotografar</string>
+    <string name="record_video">Gravar vídeo</string>
+    <string name="stop_recording">Parar gravação</string>
+    <string name="record_failed">Não foi possível começar a gravar</string>
+    <string name="no_sound">Gravando sem som</string>
+    <string name="shot_failed">A foto não saiu. Tente de novo.</string>
+    <string name="with_extras">Com %1$s</string>
+    <string name="without_extras">Sem %1$s</string>
+
+    <!-- Editor -->
+    <string name="tab_films">Filmes</string>
+    <string name="tab_adjust">Ajustes</string>
+    <string name="tab_texture">Textura</string>
+    <string name="tab_frame">Quadro</string>
+    <string name="tab_retouch">Retoque</string>
+    <string name="crop">Cortar</string>
+    <string name="border">Moldura</string>
+    <string name="text">Texto</string>
+    <string name="stamps">Carimbos</string>
+    <string name="erase">Apagar</string>
+    <string name="backdrop">Fundo</string>
+    <string name="light_and_color">Luz e cor</string>
+    <string name="curves">Curvas</string>
+    <string name="colors">Cores</string>
+    <string name="film">Filme</string>
+    <string name="lens">Lente</string>
+    <string name="flaws">Defeitos</string>
+    <string name="export">Exportar</string>
+    <string name="back_home">Voltar ao início</string>
+    <string name="edit_options">Opções desta edição</string>
+    <string name="status_saved">SALVO</string>
+    <string name="status_editing">EDITANDO</string>
+    <string name="rebuilding">Reconstruindo o fundo</string>
+    <string name="looking_person">Procurando a pessoa</string>
+    <string name="all_films">Todos os filmes</string>
+    <string name="swipe_hint">Deslize para passar por %1$s · segure para ver o original</string>
+    <string name="about_film">Sobre este filme</string>
+    <string name="pick_film_first">Escolha um filme primeiro</string>
+    <string name="save_as_recipe">Salvar como receita</string>
+    <string name="save_as_recipe_about">Guarda filme, ajustes, textura e moldura em Minhas</string>
+    <string name="save_recipe">Salvar receita</string>
+    <string name="recipe_name">Nome da receita</string>
+    <string name="revert">Voltar à foto original</string>
+    <string name="revert_about">Dá para desfazer</string>
+    <string name="original_photo">Foto original</string>
+    <string name="reset">Voltar ao padrão</string>
+
+    <!-- Editor: filmes -->
+    <string name="auto">Auto</string>
+    <string name="auto_about">Escolher o filme por mim</string>
+    <string name="draw_film">Sortear um filme</string>
+    <string name="mood">Clima</string>
+    <string name="mood_about">Pedir um clima</string>
+    <string name="mood_q">Que clima você quer?</string>
+    <string name="mood_example">Ex.: praia nostálgica, noite fria, tri-x</string>
+    <string name="in_photo">Na foto: %1$s</string>
+    <string name="see_suggestions">Ver sugestões</string>
+    <string name="recipe">Receita</string>
+    <string name="recipe_about">Salvar esta combinação como receita</string>
+    <string name="copy">Copiar</string>
+    <string name="copy_about">Copiar as cores de outra foto</string>
+    <string name="import_filter">Importar</string>
+    <string name="import_about">Importar filtro .cube ou HaldCLUT</string>
+    <string name="search_all">Buscar em todos os filmes</string>
+    <string name="compare_films">Comparar filmes lado a lado</string>
+    <string name="blend">Misturar</string>
+    <string name="blend_with">MISTURAR COM</string>
+    <string name="blend_named">Mistura: %1$s</string>
+    <string name="blend_undo">Desfazer mistura</string>
+    <string name="blend_other">Escolha outro filme para misturar</string>
+    <string name="strength">Intensidade</string>
+    <string name="about">Sobre</string>
+    <string name="in_favorites">%1$s nos favoritos</string>
+    <string name="left_favorites">%1$s saiu dos favoritos</string>
+    <string name="delete_named_q">Apagar “%1$s”?</string>
+    <string name="delete_filter_about">O filtro sai de todas as edições que o usam.</string>
+    <string name="delete_recipe_about">As fotos já salvas não mudam.</string>
+
+    <!-- Editor: ajustes, textura e quadro -->
+    <string name="reset_adjustments">Zerar ajustes</string>
+    <string name="fix_light">Acertar a luz</string>
+    <string name="see_strip">Ver tira de teste</string>
+    <string name="straight">Reta</string>
+    <string name="curve_about">Curva de tons, canal %1$s. Arraste um dos cinco pontos para cima ou para baixo.</string>
+    <string name="rotate">Girar</string>
+    <string name="mirror">Espelhar</string>
+    <string name="free">Livre</string>
+    <string name="straighten">Endireitar</string>
+    <string name="text_about">Escolha uma letra e escreva. Depois arraste o texto na foto.</string>
+    <string name="stamp_about">Toque para carimbar. Dois dedos aumentam e giram.</string>
+    <string name="color_number">Cor %1$d</string>
+    <string name="change_text">Mudar o texto</string>
+    <string name="duplicate">Duplicar</string>
+    <string name="turn">Giro</string>
+    <string name="postmark_place">Lugar do carimbo</string>
+    <string name="write_here">Escreva aqui</string>
+    <string name="put_on_photo">Colocar na foto</string>
+    <string name="marks_area">Área dos textos e carimbos</string>
+
+    <!-- Editor: retoque -->
+    <string name="erase_area">Passe o dedo sobre o que quer apagar</string>
+    <string name="erase_about">Passe o dedo sobre o que quer apagar. Dois dedos aproximam. Funciona melhor em coisas pequenas com fundo simples.</string>
+    <string name="brush">Pincel</string>
+    <string name="burn">Queimar</string>
+    <string name="dodge">Segurar</string>
+    <string name="remove_all">Tirar tudo</string>
+    <string name="dodge_area">Deixe o dedo onde quer clarear</string>
+    <string name="burn_area">Deixe o dedo onde quer escurecer</string>
+    <string name="dodge_about">Deixe o dedo na foto: ela clareia aos poucos. Solte para parar.</string>
+    <string name="burn_about">Deixe o dedo na foto: ela escurece aos poucos. Solte para parar.</string>
+    <string name="stops">%1$s PONTO</string>
+    <string name="no_person">Não encontrei uma pessoa nesta foto. O fundo fica como está.</string>
+    <string name="backdrop_about">Separa a pessoa do fundo. Escolha como o fundo vai ficar.</string>
+    <string name="blur">Desfoque</string>
+    <string name="amount">Quantidade</string>
+
+    <!-- Tira de teste -->
+    <string name="exposing">EXPONDO AS FAIXAS</string>
+    <string name="tap_best">TOQUE NA MELHOR FAIXA</string>
+    <string name="exposure_value">Exposição %1$s</string>
+
+    <!-- Exportar -->
+    <string name="home">Início</string>
+    <string name="movement">Movimento</string>
+    <string name="quality">Qualidade</string>
+    <string name="keep_exif">Manter dados EXIF</string>
+    <string name="keep_exif_about">Data, câmera e lente. A localização nunca vai junto.</string>
+    <string name="corner_date">Data no canto</string>
+    <string name="saved_in_movies">SALVO EM MOVIES/HALUVOX</string>
+    <string name="saved_in_gallery">SALVO NA GALERIA</string>
+    <string name="watch">Assistir</string>
+    <string name="new_photo">Nova foto</string>
+    <string name="develop_alike">Revelar outras iguais</string>
+    <string name="back_to_edit">Voltar à edição</string>
+    <string name="try_again">Tentar novamente</string>
+    <string name="save_video">Salvar vídeo</string>
+    <string name="save_to_gallery">Salvar na galeria</string>
+
+    <!-- Várias fotos de uma vez -->
+    <string name="develop_together">Revelar juntas</string>
+    <string name="guide">Guia</string>
+    <string name="fix_only_this">Corrigir só esta foto</string>
+    <string name="fixed_by_hand">Corrigida à mão</string>
+    <string name="match_guide">Igualar luz e cor à guia</string>
+    <string name="fix_each">Acertar a luz de cada foto</string>
+    <string name="tap_to_fix">Toque em uma foto para corrigir só ela</string>
+    <string name="developing_of">REVELANDO %1$d/%2$d</string>
+    <string name="all_saved">SALVAS NA GALERIA</string>
+    <plurals name="save_photos">
+        <item quantity="one">Salvar 1 foto</item>
+        <item quantity="other">Salvar %1$d fotos</item>
+    </plurals>
+    <string name="undo_fix">Desfazer a correção desta foto</string>
+    <string name="is_guide">Esta é a guia das outras</string>
+    <string name="make_guide">Usar como guia das outras</string>
+
+    <!-- Colagem -->
+    <string name="shuffle">Embaralhar</string>
+    <string name="photos_failed">AS FOTOS NÃO ABRIRAM</string>
+    <string name="collage_cell">Posição %1$d. Toque em duas fotos para trocá-las de lugar.</string>
+    <string name="building">Montando</string>
+    <string name="collage_done">Salva</string>
+
+    <!-- Páginas dos filmes e comparação -->
+    <string name="search_films">Buscar: portra, velvia, tri-x</string>
+    <string name="no_match">Nenhum filme com esse nome.</string>
+    <string name="film_example">Foto em %1$s. Segure para ver sem o filme.</string>
+    <string name="hold_to_compare">SEGURE PARA COMPARAR</string>
+    <string name="history">História</string>
+    <string name="when_to_use">Quando usar</string>
+    <string name="good_for">Vai bem em</string>
+    <string name="temperament">TEMPERAMENTO</string>
+    <string name="temperament_about">Medido no próprio filtro, comparado com a média do catálogo.</string>
+    <string name="trait_cold">Frio</string>
+    <string name="trait_warm">Quente</string>
+    <string name="trait_soft">Suave</string>
+    <string name="trait_contrast">Contrastado</string>
+    <string name="trait_muted">Contido</string>
+    <string name="trait_saturated">Saturado</string>
+    <string name="trait_clean">Limpo</string>
+    <string name="trait_faded">Desbotado</string>
+    <string name="trait_dark">Escuro</string>
+    <string name="trait_bright">Claro</string>
+    <string name="use_film">Usar este filme</string>
+    <string name="compare">Comparar</string>
+    <string name="empty_group">Nada neste grupo ainda.</string>
+    <string name="films_count">%1$d filmes</string>
+    <string name="previous_films">Anteriores</string>
+    <string name="next_films">Próximos</string>
+
+    <!-- Preferências -->
+    <string name="theme">Tema</string>
+    <string name="theme_dark">Escuro</string>
+    <string name="theme_light">Claro</string>
+    <string name="language">Idioma</string>
+    <string name="animations">Animações</string>
+    <string name="animations_about">Abertura, trocas de filme e de câmera, passagem entre telas</string>
+    <plurals name="kept">
+        <item quantity="one">%1$d guardado · %2$s</item>
+        <item quantity="other">%1$d guardados · %2$s</item>
+    </plurals>
+    <string name="kept_about">O app guarda uma cópia da foto original para você reabrir a edição quando quiser. Essas cópias não aparecem na galeria.</string>
+    <string name="free_space">Liberar espaço</string>
+    <string name="nothing_to_delete">Nada para apagar</string>
+    <plurals name="deletes_saved">
+        <item quantity="one">Apaga 1 negativo já salvo na galeria</item>
+        <item quantity="other">Apaga %1$d negativos já salvos na galeria</item>
+    </plurals>
+    <plurals name="delete_negatives_q">
+        <item quantity="one">Apagar 1 negativo?</item>
+        <item quantity="other">Apagar %1$d negativos?</item>
+    </plurals>
+    <string name="delete_negatives_about">As fotos salvas continuam na galeria, mas não poderão ser reabertas com os ajustes. Rascunhos ficam.</string>
+    <string name="pack">Guardar em um envelope</string>
+    <string name="pack_about">Um arquivo com fotos originais, ajustes, receitas e filtros, para o Drive ou o computador</string>
+    <string name="unpack">Abrir um envelope</string>
+    <string name="unpack_about">Traz tudo de volta sem mexer no que já está aqui</string>
+    <string name="envelope_percent">ENVELOPE %1$d%%</string>
+    <string name="update_section">Atualização</string>
+    <string name="film_guide_about">História e uso de cada filme</string>
+    <string name="credits">Créditos e licenças</string>
+    <string name="internet_updates">A internet só é usada para procurar versões novas do app no GitHub: suas fotos não saem do celular.</string>
+    <string name="internet_none">O app não tem acesso à internet: suas fotos não saem do celular.</string>
+    <string name="credits_text">As simulações de filme são obras da comunidade de fotografia livre, sob licença Creative Commons Atribuição-CompartilhaIgual 4.0 (CC BY-SA 4.0). Foram convertidas para cubos de 33 pontos para uso no celular.\n\nRawTherapee Film Simulation Collection: Pat David, Pavlov Dmitry e Michael Ezra\nPictureFX: Marc Roovers\nCópias de cinema (2383, 2393, 3510, 3513): Juan Melara\nColeção Vintage: repositório cyangraphics/clut\n\ncreativecommons.org/licenses/by-sa/4.0\n\nÍcones: Lucide (licença ISC). Letras: Inter, JetBrains Mono, Reenie Beanie e Anybody (SIL Open Font License 1.1) e Special Elite (Apache 2.0). Foto de exemplo do guia: Chelsea, de Stéfan van der Walt (CC0).\n\nOs nomes de marcas e filmes servem apenas para indicar qual película cada simulação procura imitar. O Haluvox não tem vínculo com Kodak, Fujifilm, Polaroid, Ilford, Agfa, Rollei ou Lomography, nem é endossado por elas.\n\nA sugestão automática e o recorte de pessoas usam o ML Kit do Google direto no aparelho.</string>
+</resources>

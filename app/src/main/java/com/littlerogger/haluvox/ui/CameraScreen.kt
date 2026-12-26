@@ -95,7 +95,9 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.littlerogger.haluvox.CameraUi
 import com.littlerogger.haluvox.CameraViewModel
+import com.littlerogger.haluvox.R
 import com.littlerogger.haluvox.ShotRatio
+import com.littlerogger.haluvox.Words
 import com.littlerogger.haluvox.camera.LiveCamera
 import com.littlerogger.haluvox.model.Chance
 import com.littlerogger.haluvox.model.FrameStyle
@@ -103,6 +105,7 @@ import com.littlerogger.haluvox.model.Glass
 import com.littlerogger.haluvox.model.Look
 import com.littlerogger.haluvox.render.LiveRenderer
 import com.littlerogger.haluvox.render.MovieWriter
+import com.littlerogger.haluvox.tr
 import com.littlerogger.haluvox.ui.kit.IconTap
 import com.littlerogger.haluvox.ui.kit.Icons
 import com.littlerogger.haluvox.ui.kit.LocalMoving
@@ -152,24 +155,26 @@ fun CameraScreen(model: CameraViewModel, onClose: () -> Unit, onOpen: (String) -
             val blocked = refused && NEEDED.none { context.activity()?.shouldShowRequestPermissionRationale(it) == true }
             ViewfinderCorners(Modifier.fillMaxWidth().height(340.dp)) {
                 Column(Modifier.padding(horizontal = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("CÂMERA DESLIGADA", style = Tokens.Type.micro, color = c.text)
+                    Text(tr(R.string.camera_off), style = Tokens.Type.micro, color = c.text)
                     Text(
-                        "Para mostrar o filme ao vivo, o Haluvox precisa usar a câmera.", Modifier.padding(top = 10.dp, bottom = 22.dp),
+                        tr(R.string.camera_why), Modifier.padding(top = 10.dp, bottom = 22.dp),
                         style = Tokens.Type.body, color = c.secondary, textAlign = TextAlign.Center,
                     )
-                    if (blocked) PrimaryButton("Abrir configurações", Modifier.fillMaxWidth()) { openSettings(context) }
-                    else PrimaryButton("Permitir câmera", Modifier.fillMaxWidth()) { ask.launch(NEEDED.toTypedArray()) }
-                    SecondaryButton("Voltar", Modifier.padding(top = 10.dp).fillMaxWidth(), onClick = onClose)
+                    if (blocked) PrimaryButton(tr(R.string.open_settings), Modifier.fillMaxWidth()) { openSettings(context) }
+                    else PrimaryButton(tr(R.string.camera_allow), Modifier.fillMaxWidth()) { ask.launch(NEEDED.toTypedArray()) }
+                    SecondaryButton(tr(R.string.back), Modifier.padding(top = 10.dp).fillMaxWidth(), onClick = onClose)
                 }
             }
         }
     }
 }
 
-private enum class Flash(val mode: Int, val icon: ImageVector, val label: String) {
-    OFF(ImageCapture.FLASH_MODE_OFF, Icons.FlashOff, "Flash desligado"),
-    AUTO(ImageCapture.FLASH_MODE_AUTO, Icons.Flash, "Flash automático"),
-    ON(ImageCapture.FLASH_MODE_ON, Icons.Flash, "Flash ligado"),
+private enum class Flash(val mode: Int, val icon: ImageVector, private val word: Int) {
+    OFF(ImageCapture.FLASH_MODE_OFF, Icons.FlashOff, R.string.flash_off),
+    AUTO(ImageCapture.FLASH_MODE_AUTO, Icons.Flash, R.string.flash_auto),
+    ON(ImageCapture.FLASH_MODE_ON, Icons.Flash, R.string.flash_on);
+
+    val label get() = tr(word)
 }
 
 @Composable
@@ -263,7 +268,7 @@ private fun Viewfinder(model: CameraViewModel, onClose: () -> Unit, onOpen: (Str
         } catch (e: Exception) {
             Log.e("Haluvox", "câmera", e)
             renderer.hush(false) // se a outra continua ligada, o visor volta com ela
-            model.say("Não foi possível abrir a câmera")
+            model.say(tr(R.string.camera_failed))
         }
     }
     // Abre quando a câmera dá a primeira imagem; ao virar, fecha até a outra chegar.
@@ -320,14 +325,14 @@ private fun Viewfinder(model: CameraViewModel, onClose: () -> Unit, onOpen: (Str
                 throw e
             } catch (e: Exception) {
                 writer?.let { model.discard(it, renderer) }
-                model.report(e, "Não foi possível começar a gravar")
+                model.report(e, tr(R.string.record_failed))
             } finally {
                 starting = false
             }
         }
     }
     val microphone = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (!granted) model.say("Gravando sem som")
+        if (!granted) model.say(tr(R.string.no_sound))
         roll(granted)
     }
 
@@ -349,7 +354,7 @@ private fun Viewfinder(model: CameraViewModel, onClose: () -> Unit, onOpen: (Str
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                model.report(e, "A foto não saiu. Tente de novo.")
+                model.report(e, tr(R.string.shot_failed))
             } finally {
                 shooting = null
             }
@@ -375,7 +380,7 @@ private fun Viewfinder(model: CameraViewModel, onClose: () -> Unit, onOpen: (Str
 
     Column(Modifier.fillMaxSize().safeDrawingPadding()) {
         Row(Modifier.fillMaxWidth().height(52.dp).padding(horizontal = 4.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-            IconTap(Icons.Close, "Fechar câmera", enabled = movie == null) { leave(onClose) }
+            IconTap(Icons.Close, tr(R.string.camera_close), enabled = movie == null) { leave(onClose) }
             if (movie != null) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.padding(end = 8.dp).size(8.dp).background(c.danger, CircleShape))
@@ -386,16 +391,16 @@ private fun Viewfinder(model: CameraViewModel, onClose: () -> Unit, onOpen: (Str
                 IconTap(if (hasFlash) flash.icon else Icons.FlashOff, flash.label, enabled = hasFlash && !filming, tint = if (flash != Flash.OFF) c.accent else c.text, size = 20.dp) { flash = Flash.entries[(flash.ordinal + 1) % 3] }
                 Row(
                     Modifier.height(48.dp).clip(CircleShape).clickable(role = Role.Button) { timer = when (timer) { 0 -> 3; 3 -> 10; else -> 0 } }.padding(horizontal = 12.dp)
-                        .semantics { contentDescription = if (timer == 0) "Temporizador desligado" else "Temporizador de $timer segundos" },
+                        .semantics { contentDescription = if (timer == 0) tr(R.string.timer_off) else tr(R.string.timer_seconds, timer) },
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Icon(Icons.Timer, null, Modifier.size(20.dp), tint = if (timer > 0) c.accent else c.text)
                     if (timer > 0) Text("$timer", Modifier.padding(start = 4.dp), style = Tokens.Type.code, color = c.accent)
                 }
-                IconTap(Icons.Grid, "Grade", tint = if (grid) c.accent else c.text, size = 20.dp) { grid = !grid }
+                IconTap(Icons.Grid, tr(R.string.grid), tint = if (grid) c.accent else c.text, size = 20.dp) { grid = !grid }
                 Box(
                     Modifier.height(48.dp).clip(CircleShape).clickable(role = Role.Button) { model.change { it.copy(ratio = ShotRatio.entries[(it.ratio.ordinal + 1) % ShotRatio.entries.size]) } }
-                        .padding(horizontal = 14.dp).semantics { contentDescription = "Proporção ${state.ratio.label}" },
+                        .padding(horizontal = 14.dp).semantics { contentDescription = tr(R.string.ratio, state.ratio.label) },
                     Alignment.Center,
                 ) { Text(state.ratio.label, style = Tokens.Type.value, color = c.text) }
             }
@@ -449,8 +454,8 @@ private fun Viewfinder(model: CameraViewModel, onClose: () -> Unit, onOpen: (Str
                 AnimatedContent(countdown, Modifier.align(Alignment.Center), { scaleIn(Tokens.Motion.long(), 1.7f) + fadeIn(Tokens.Motion.quick()) togetherWith scaleOut(Tokens.Motion.normal(), 0.6f) + fadeOut(Tokens.Motion.quick()) }, contentAlignment = Alignment.Center) { left ->
                     if (left > 0) Text("$left", style = Tokens.Type.value.copy(fontSize = 88.sp, lineHeight = 96.sp), color = c.text)
                 }
-                if (zoom > 1.01f || zoom < 0.99f) Engraved("%.1f×".format(zoom), Modifier.align(Alignment.TopCenter).padding(12.dp))
-                if (state.analyzing) Engraved("LENDO A CENA", Modifier.align(Alignment.BottomCenter).padding(12.dp))
+                if (zoom > 1.01f || zoom < 0.99f) Engraved("%.1f×".format(Words.locale, zoom), Modifier.align(Alignment.TopCenter).padding(12.dp))
+                if (state.analyzing) Engraved(tr(R.string.reading_scene), Modifier.align(Alignment.BottomCenter).padding(12.dp))
                 LightRuler(focus != null, light, Modifier.align(Alignment.BottomCenter)) { light = it; camera.brightness(it) }
             }
         }
@@ -458,8 +463,8 @@ private fun Viewfinder(model: CameraViewModel, onClose: () -> Unit, onOpen: (Str
         StyleArea(model, state, filming) { scope.launch { renderer.snapshot()?.let(model::suggest) } }
 
         Row(Modifier.fillMaxWidth().padding(top = 2.dp), Arrangement.Center) {
-            TextTab("Foto", !filming) { if (movie == null && countdown == 0) filming = false }
-            TextTab("Vídeo", filming) { if (countdown == 0) filming = true }
+            TextTab(tr(R.string.photo), !filming) { if (movie == null && countdown == 0) filming = false }
+            TextTab(tr(R.string.video), filming) { if (countdown == 0) filming = true }
         }
         val flipped by animateFloatAsState(if (front) 180f else 0f, Tokens.Motion.long())
         Row(Modifier.fillMaxWidth().padding(start = 28.dp, end = 28.dp, top = 6.dp, bottom = 14.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
@@ -468,7 +473,7 @@ private fun Viewfinder(model: CameraViewModel, onClose: () -> Unit, onOpen: (Str
                 Modifier.size(52.dp).clip(Tokens.Radius.frame).background(c.elevated).border(1.dp, c.hairline, Tokens.Radius.frame)
                     .clickable(enabled = movie == null, role = Role.Button) {
                         if (last?.project != null) leave { onOpen(last.project) } else if (last?.movie != null) openMovie(context, last.movie) else leave(onGallery)
-                    }.semantics { contentDescription = if (last == null) "Galeria" else "Abrir a última captura" },
+                    }.semantics { contentDescription = if (last == null) tr(R.string.gallery) else tr(R.string.last_shot) },
                 Alignment.Center,
             ) {
                 // O filme avança: a foto nova empurra a anterior.
@@ -482,7 +487,7 @@ private fun Viewfinder(model: CameraViewModel, onClose: () -> Unit, onOpen: (Str
                 if (state.developing > 0) ProgressLine(null, Modifier.align(Alignment.BottomCenter))
             }
             Shutter(running, countdown > 0, filming, movie != null) { if (movie != null) stopMovie() else shoot() }
-            IconTap(Icons.SwitchCamera, "Virar câmera", Modifier.size(52.dp).graphicsLayer { rotationZ = flipped }, enabled = movie == null && countdown == 0) { front = !front }
+            IconTap(Icons.SwitchCamera, tr(R.string.camera_flip), Modifier.size(52.dp).graphicsLayer { rotationZ = flipped }, enabled = movie == null && countdown == 0) { front = !front }
         }
     }
 }
@@ -491,8 +496,8 @@ private fun Viewfinder(model: CameraViewModel, onClose: () -> Unit, onOpen: (Str
 private fun LightRuler(visible: Boolean, value: Float, modifier: Modifier, onChange: (Float) -> Unit) =
     AnimatedVisibility(visible, modifier, enter = fadeIn(Tokens.Motion.quick()), exit = fadeOut(Tokens.Motion.quick())) {
         PrecisionRulerSlider(
-            "Luz", value, onChange, {}, Modifier.background(Tokens.colors.glass).padding(top = 8.dp), min = -1f, step = 0.02f,
-            format = { "%+.1f EV".format(it * 2).replace('-', '−') },
+            tr(R.string.light), value, onChange, {}, Modifier.background(Tokens.colors.glass).padding(top = 8.dp), min = -1f, step = 0.02f,
+            format = { "%+.1f EV".format(Words.locale, it * 2).replace('-', '−') },
         )
     }
 
@@ -507,7 +512,7 @@ private fun Shutter(ready: Boolean, waiting: Boolean, filming: Boolean, recordin
     val fill by animateColorAsState(if (!ready) c.strong else if (filming || waiting) c.danger else c.text, Tokens.Motion.normal())
     Box(
         Modifier.size(76.dp).clip(CircleShape).border(2.dp, c.text, CircleShape).clickable(source, LocalIndication.current, enabled = ready, role = Role.Button, onClick = onClick)
-            .semantics { contentDescription = if (waiting) "Cancelar" else if (recording) "Parar gravação" else if (filming) "Gravar vídeo" else "Fotografar" },
+            .semantics { contentDescription = if (waiting) tr(R.string.cancel) else if (recording) tr(R.string.stop_recording) else if (filming) tr(R.string.record_video) else tr(R.string.take_photo) },
         Alignment.Center,
     ) {
         Box(Modifier.size(inner).graphicsLayer { scaleX = squeeze; scaleY = squeeze }.background(fill, RoundedCornerShape(corner)))
@@ -528,17 +533,17 @@ private fun StyleArea(model: CameraViewModel, state: CameraUi, filming: Boolean,
             val on = state.style.glass == g
             Box(
                 Modifier.size(38.dp, 34.dp).clip(CircleShape).clickable(role = Role.Checkbox) { model.style(state.style.copy(glass = if (on) Glass.NONE else g)) }
-                    .semantics { contentDescription = "Vidro ${g.label.lowercase()}"; selected = on },
+                    .semantics { contentDescription = tr(R.string.glass_named, g.label.lowercase()); selected = on },
                 Alignment.Center,
             ) {
                 Box(Modifier.size(16.dp).background(Color(g.color), CircleShape))
                 if (on) Box(Modifier.size(24.dp).border(1.5.dp, c.accent, CircleShape))
             }
         }
-        val extras = listOfNotNull("moldura".takeIf { state.style.frame != FrameStyle.NONE }, "data".takeIf { state.style.dateStamp })
+        val extras = listOfNotNull(tr(R.string.border).takeIf { state.style.frame != FrameStyle.NONE }, tr(R.string.date).takeIf { state.style.dateStamp })
         // Moldura e data são desenhadas na foto pronta; o vídeo leva só o filme.
         if (extras.isNotEmpty() && !filming) Text(
-            ((if (state.extras) "Com " else "Sem ") + extras.joinToString(" e ")).uppercase(),
+            tr(if (state.extras) R.string.with_extras else R.string.without_extras, extras.reduce { a, b -> tr(if (state.extras) R.string.and else R.string.nor, a, b) }).uppercase(),
             Modifier.clip(Tokens.Radius.frame).clickable(role = Role.Switch) { model.change { it.copy(extras = !it.extras) } }.padding(horizontal = 8.dp, vertical = 8.dp),
             style = Tokens.Type.micro, color = if (state.extras) c.accent else c.secondary,
         )
@@ -546,7 +551,7 @@ private fun StyleArea(model: CameraViewModel, state: CameraUi, filming: Boolean,
     StylePicker(
         library.catalog, saved, state.suggestions, model.thumbs, { it.look.copy(glass = state.style.glass) == state.style }, { model.pick(it.look) }, start = Groups.CAMERAS,
         noneSelected = state.style.copy(glass = Glass.NONE) == Look(), onNone = { model.style(Look()) },
-        leading = { group -> if (group == Groups.FOR_YOU) actionTile("Ler cena", "Sugerir filmes para esta cena", Icons.Sparkles, onClick = onSuggest) },
+        leading = { group -> if (group == Groups.FOR_YOU) actionTile(tr(R.string.read_scene), tr(R.string.read_scene_about), Icons.Sparkles, onClick = onSuggest) },
         onGroup = { if (it == Groups.FOR_YOU) onSuggest() },
     )
 }

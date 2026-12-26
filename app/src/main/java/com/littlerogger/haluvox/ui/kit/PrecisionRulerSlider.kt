@@ -49,6 +49,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
+import com.littlerogger.haluvox.R
+import com.littlerogger.haluvox.tr
 import com.littlerogger.haluvox.ui.Tokens
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -147,7 +149,7 @@ fun PrecisionRulerSlider(
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(label.uppercase(), Modifier.weight(1f).clearAndSetSemantics { }, style = Tokens.Type.micro, color = c.secondary, maxLines = 1)
             Row(
-                Modifier.clip(Tokens.Radius.frame).clickable(enabled = enabled && changed, onClickLabel = "Voltar ao padrão") { ruler.reset() }
+                Modifier.clip(Tokens.Radius.frame).clickable(enabled = enabled && changed, onClickLabel = tr(R.string.reset)) { ruler.reset() }
                     .padding(horizontal = 8.dp, vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {

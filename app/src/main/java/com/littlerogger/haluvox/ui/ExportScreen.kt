@@ -44,12 +44,14 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.littlerogger.haluvox.EditorUi
 import com.littlerogger.haluvox.EditorViewModel
 import com.littlerogger.haluvox.ExportUi
+import com.littlerogger.haluvox.R
 import com.littlerogger.haluvox.Stage
 import com.littlerogger.haluvox.data.ExportOptions
 import com.littlerogger.haluvox.data.Format
 import com.littlerogger.haluvox.data.Motion
 import com.littlerogger.haluvox.data.Resolution
 import com.littlerogger.haluvox.model.FrameStyle
+import com.littlerogger.haluvox.tr
 import com.littlerogger.haluvox.ui.kit.Hairline
 import com.littlerogger.haluvox.ui.kit.Icons
 import com.littlerogger.haluvox.ui.kit.PrecisionRulerSlider
@@ -88,7 +90,7 @@ fun ExportScreen(model: EditorViewModel, ui: EditorUi, options: ExportOptions, o
     var moving by rememberSaveable { mutableStateOf(false) }
     var motion by rememberSaveable { mutableStateOf(Motion.SUBTLE) }
     var frame by rememberSaveable { mutableStateOf(ui.edit.look.frame) }
-    val gate = rememberStorageGate { model.message("Sem permissão para gravar na galeria") }
+    val gate = rememberStorageGate { model.message(tr(R.string.no_permission_save)) }
     val haptics = rememberHaptics()
 
     LaunchedEffect(Unit) { model.show(Stage.DEVELOP) }
@@ -99,8 +101,8 @@ fun ExportScreen(model: EditorViewModel, ui: EditorUi, options: ExportOptions, o
     BackHandler(export.running) { model.cancelExport() }
 
     Column(Modifier.fillMaxSize().safeDrawingPadding()) {
-        TopBar("Exportar", { if (export.running) model.cancelExport() else onBack() }) {
-            if (export.done != null) com.littlerogger.haluvox.ui.kit.TextTab("Início", false, onClick = onHome)
+        TopBar(tr(R.string.export), { if (export.running) model.cancelExport() else onBack() }) {
+            if (export.done != null) com.littlerogger.haluvox.ui.kit.TextTab(tr(R.string.home), false, onClick = onHome)
         }
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
             val height = (LocalConfiguration.current.screenHeightDp * 0.42f).dp
@@ -116,12 +118,12 @@ fun ExportScreen(model: EditorViewModel, ui: EditorUi, options: ExportOptions, o
             }
             Text(summary(model, ui, export, options, motion.takeIf { moving }), Modifier.padding(horizontal = 16.dp), style = Tokens.Type.code, color = c.secondary, textAlign = TextAlign.Center)
             Column(Modifier.padding(top = 16.dp).fillMaxWidth(), Arrangement.spacedBy(14.dp)) {
-                Segmented(listOf(false, true), moving, Modifier.padding(horizontal = 16.dp), !export.running, { if (it) "Movimento" else "Foto" }) { moving = it }
+                Segmented(listOf(false, true), moving, Modifier.padding(horizontal = 16.dp), !export.running, { if (it) tr(R.string.movement) else tr(R.string.photo) }) { moving = it }
                 if (moving) MotionOptions(motion, ui.edit.look.frame == FrameStyle.INSTANT, !export.running) { motion = it }
                 else {
                     Segmented(Format.entries, options.format, Modifier.padding(horizontal = 16.dp), !export.running, { it.name }) { onOptions(options.copy(format = it)) }
                     if (options.format.hasQuality) PrecisionRulerSlider(
-                        "Qualidade", options.quality.toFloat(), { onOptions(options.copy(quality = it.roundToInt())) }, {}, min = 60f, max = 100f, default = 95f, step = 1f,
+                        tr(R.string.quality), options.quality.toFloat(), { onOptions(options.copy(quality = it.roundToInt())) }, {}, min = 60f, max = 100f, default = 95f, step = 1f,
                         snaps = listOf(85f), enabled = !export.running, format = { "${it.roundToInt()}%" },
                     )
                     Segmented(Resolution.entries, options.resolution, Modifier.padding(horizontal = 16.dp), !export.running, { it.label }) { onOptions(options.copy(resolution = it)) }
@@ -129,13 +131,13 @@ fun ExportScreen(model: EditorViewModel, ui: EditorUi, options: ExportOptions, o
                 Column(Modifier.fillMaxWidth()) {
                     Hairline()
                     if (!moving) {
-                        ToggleRow("Manter dados EXIF", options.exif, detail = "Data, câmera e lente. A localização nunca vai junto.", enabled = !export.running) { onOptions(options.copy(exif = it)) }
+                        ToggleRow(tr(R.string.keep_exif), options.exif, detail = tr(R.string.keep_exif_about), enabled = !export.running) { onOptions(options.copy(exif = it)) }
                         Hairline()
                     }
-                    ToggleRow("Data no canto", ui.edit.look.dateStamp, enabled = !export.running) { on -> model.look { it.copy(dateStamp = on) } }
+                    ToggleRow(tr(R.string.corner_date), ui.edit.look.dateStamp, enabled = !export.running) { on -> model.look { it.copy(dateStamp = on) } }
                     if (frame != FrameStyle.NONE) {
                         Hairline()
-                        ToggleRow("Moldura", ui.edit.look.frame != FrameStyle.NONE, detail = frame.label, enabled = !export.running) { on -> model.look { it.copy(frame = if (on) frame else FrameStyle.NONE) } }
+                        ToggleRow(tr(R.string.border), ui.edit.look.frame != FrameStyle.NONE, detail = frame.label, enabled = !export.running) { on -> model.look { it.copy(frame = if (on) frame else FrameStyle.NONE) } }
                     }
                     Hairline()
                 }
@@ -156,7 +158,7 @@ fun ExportScreen(model: EditorViewModel, ui: EditorUi, options: ExportOptions, o
 private fun MotionOptions(motion: Motion, instant: Boolean, enabled: Boolean, onSelect: (Motion) -> Unit) = Column(Modifier.padding(horizontal = 16.dp)) {
     Segmented(Motion.entries, motion, enabled = enabled, label = { it.label }, onSelect = onSelect)
     Text(
-        (if (motion == Motion.TRAY && instant) "A foto instantânea vai aparecendo aos poucos." else motion.detail) + " Vídeo de ${motion.seconds} segundos, sem som.", Modifier.padding(top = 10.dp),
+        tr(R.string.motion_length, if (motion == Motion.TRAY && instant) tr(R.string.motion_instant_about) else motion.detail, motion.seconds), Modifier.padding(top = 10.dp),
         style = Tokens.Type.small, color = Tokens.colors.secondary,
     )
 }
@@ -164,7 +166,7 @@ private fun MotionOptions(motion: Motion, instant: Boolean, enabled: Boolean, on
 @Composable
 private fun summary(model: EditorViewModel, ui: EditorUi, export: ExportUi, options: ExportOptions, motion: Motion?): String {
     val film = styleName(model, ui).uppercase()
-    if (motion != null) return "$film · ${motion.seconds} S · 24 QPS · MP4"
+    if (motion != null) return tr(R.string.motion_facts, film, motion.seconds)
     val size = export.size?.let { (w, h) -> " · $w\u00A0×\u00A0$h" }.orEmpty()
     return film + size + " · ${options.format.name}" + export.bytes?.let { " · ~${weight(it)}" }.orEmpty()
 }
@@ -177,25 +179,25 @@ private fun Footer(export: ExportUi, moving: Boolean, onSave: () -> Unit, onShar
         Column(Modifier.fillMaxWidth().padding(16.dp).semantics { liveRegion = LiveRegionMode.Polite }, Arrangement.spacedBy(12.dp)) {
             when {
                 export.running -> Text(
-                    if (export.progress >= 0.93f) "SALVANDO" else "REVELANDO ${(export.progress * 100).roundToInt()}%", Modifier.fillMaxWidth().padding(vertical = 17.dp),
+                    if (export.progress >= 0.93f) tr(R.string.saving) else tr(R.string.developing_percent, (export.progress * 100).roundToInt()), Modifier.fillMaxWidth().padding(vertical = 17.dp),
                     style = Tokens.Type.code, color = c.text, textAlign = TextAlign.Center,
                 )
                 export.done != null -> {
                     Row(Modifier.fillMaxWidth(), Arrangement.Center, Alignment.CenterVertically) {
                         Icon(Icons.Check, null, Modifier.padding(end = 8.dp).size(18.dp), tint = c.accent)
-                        Text(if (export.movie) "SALVO EM MOVIES/HALUVOX" else "SALVO NA GALERIA", style = Tokens.Type.micro, color = c.text)
+                        Text(if (export.movie) tr(R.string.saved_in_movies) else tr(R.string.saved_in_gallery), style = Tokens.Type.micro, color = c.text)
                     }
                     Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp)) {
-                        PrimaryButton("Compartilhar", Modifier.weight(1f), side = 8.dp, onClick = onShareDone)
-                        if (export.movie) SecondaryButton("Assistir", Modifier.weight(1f), onClick = onPlay) else SecondaryButton("Nova foto", Modifier.weight(1f), onClick = onHome)
+                        PrimaryButton(tr(R.string.share), Modifier.weight(1f), side = 8.dp, onClick = onShareDone)
+                        if (export.movie) SecondaryButton(tr(R.string.watch), Modifier.weight(1f), onClick = onPlay) else SecondaryButton(tr(R.string.new_photo), Modifier.weight(1f), onClick = onHome)
                     }
-                    if (!export.movie) SecondaryButton("Revelar outras iguais", Modifier.fillMaxWidth(), Icons.Layers, height = 44.dp, onClick = onMore)
-                    SecondaryButton("Voltar à edição", Modifier.fillMaxWidth(), height = 44.dp, onClick = onBack)
+                    if (!export.movie) SecondaryButton(tr(R.string.develop_alike), Modifier.fillMaxWidth(), Icons.Layers, height = 44.dp, onClick = onMore)
+                    SecondaryButton(tr(R.string.back_to_edit), Modifier.fillMaxWidth(), height = 44.dp, onClick = onBack)
                 }
                 else -> {
                     if (export.error != null) Text(export.error, style = Tokens.Type.small, color = c.danger)
-                    PrimaryButton(if (export.error != null) "Tentar novamente" else if (moving) "Salvar vídeo" else "Salvar na galeria", Modifier.fillMaxWidth(), onClick = onSave)
-                    if (!moving) SecondaryButton("Compartilhar", Modifier.fillMaxWidth(), Icons.Share, height = 46.dp, onClick = onShare)
+                    PrimaryButton(if (export.error != null) tr(R.string.try_again) else if (moving) tr(R.string.save_video) else tr(R.string.save_to_gallery), Modifier.fillMaxWidth(), onClick = onSave)
+                    if (!moving) SecondaryButton(tr(R.string.share), Modifier.fillMaxWidth(), Icons.Share, height = 46.dp, onClick = onShare)
                 }
             }
         }

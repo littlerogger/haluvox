@@ -223,7 +223,7 @@ class CoreTest {
             assertEquals(12, s.size)
             assertEquals(12, s.map { it.id }.toSet().size)
             assertTrue("$scene sem câmera", s.any { it.id.startsWith("camera_") })
-            assertTrue("$scene sem P&B", s.any { it.title in setOf("Rua P&B", "Noir", "P&B fino", "Folha de contato") || catalog.byId(it.id)?.mono == true })
+            assertTrue("$scene sem P&B", s.any { it.id in setOf("camera_street_bw", "camera_noir", "camera_fine_art_bw", "camera_contact_sheet") || catalog.byId(it.id)?.mono == true })
         }
     }
 

@@ -73,11 +73,14 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.littlerogger.haluvox.GalleryViewModel
+import com.littlerogger.haluvox.R
 import com.littlerogger.haluvox.data.Album
 import com.littlerogger.haluvox.data.Gallery
 import com.littlerogger.haluvox.data.GalleryAccess
 import com.littlerogger.haluvox.data.GalleryPhoto
 import com.littlerogger.haluvox.data.Project
+import com.littlerogger.haluvox.many
+import com.littlerogger.haluvox.tr
 import com.littlerogger.haluvox.ui.kit.ConfirmSheet
 import com.littlerogger.haluvox.ui.kit.Hairline
 import com.littlerogger.haluvox.ui.kit.IconTap
@@ -102,7 +105,7 @@ internal fun Context.activity(): Activity? {
 @Composable
 internal fun GalleryThumb(model: GalleryViewModel, uri: Uri, modifier: Modifier) {
     val thumb by produceState(model.gallery.cached(uri), uri) { model.gallery.thumb(uri)?.let { value = it } }
-    Box(modifier.background(Tokens.colors.elevated)) { thumb?.let { Picture(it, Modifier.fillMaxSize(), "Foto da galeria") } }
+    Box(modifier.background(Tokens.colors.elevated)) { thumb?.let { Picture(it, Modifier.fillMaxSize(), tr(R.string.gallery_photo)) } }
 }
 
 /** Pede para apagar com a tela do sistema (Android 10 em diante) ou com a nossa confirmação. */
@@ -130,40 +133,40 @@ fun GalleryScreen(
     val grid = rememberLazyGridState()
     LifecycleResumeEffect(Unit) { model.refresh(); onPauseOrDispose { } }
     val delete = rememberDelete(model) { removing = it }
-    val gate = rememberStorageGate { context.core.say("Sem permissão para apagar") }
+    val gate = rememberStorageGate { context.core.say(tr(R.string.no_permission_delete)) }
 
     val photos = remember(ui.photos, album, settings.favorites) {
         when (album) { ALL -> ui.photos; FAVORITE -> ui.photos.filter { it.key in settings.favorites }; else -> ui.photos.filter { it.albumId == album } }
     }
     // Fotos apagadas fora do app saem da seleção.
     LaunchedEffect(ui.photos) { if (ui.photos.isNotEmpty()) selection = selection.filter { key -> ui.photos.any { it.key == key } } }
-    val name = when (album) { ALL -> "Todas as fotos"; FAVORITE -> "Favoritas"; else -> ui.albums.find { it.id == album }?.name ?: "Todas as fotos" }
+    val name = when (album) { ALL -> tr(R.string.all_photos); FAVORITE -> tr(R.string.favorite_photos); else -> ui.albums.find { it.id == album }?.name ?: tr(R.string.all_photos) }
     BackHandler { if (selection.isNotEmpty()) selection = emptyList() else onClose() }
 
     Column(Modifier.fillMaxSize().safeDrawingPadding()) {
         val c = Tokens.colors
         Box(Modifier.fillMaxWidth().height(52.dp).padding(horizontal = 4.dp)) {
-            IconTap(Icons.Close, if (selection.isEmpty()) "Fechar galeria" else "Cancelar seleção", Modifier.align(Alignment.CenterStart)) { if (selection.isEmpty()) onClose() else selection = emptyList() }
-            if (selection.isNotEmpty()) Text("${selection.size} " + if (selection.size == 1) "SELECIONADA" else "SELECIONADAS", Modifier.align(Alignment.Center), style = Tokens.Type.code, color = c.text)
+            IconTap(Icons.Close, if (selection.isEmpty()) tr(R.string.close_gallery) else tr(R.string.cancel_selection), Modifier.align(Alignment.CenterStart)) { if (selection.isEmpty()) onClose() else selection = emptyList() }
+            if (selection.isNotEmpty()) Text(many(R.plurals.selected, selection.size), Modifier.align(Alignment.Center), style = Tokens.Type.code, color = c.text)
             else if (ui.access != GalleryAccess.NONE) Row(
                 Modifier.align(Alignment.Center).height(40.dp).clip(Tokens.Radius.control).background(c.elevated).border(1.dp, c.hairline, Tokens.Radius.control)
-                    .clickable(role = Role.Button, onClickLabel = "Escolher álbum") { choosing = true }.padding(start = 14.dp, end = 10.dp),
+                    .clickable(role = Role.Button, onClickLabel = tr(R.string.pick_album)) { choosing = true }.padding(start = 14.dp, end = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(name.uppercase(), Modifier.padding(end = 6.dp), style = Tokens.Type.micro, color = c.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Icon(Icons.Down, null, Modifier.size(14.dp), tint = c.secondary)
             }
-            if (ui.access != GalleryAccess.NONE && selection.isEmpty()) IconTap(if (settings.columns == 3) Icons.Grid else Icons.Grid4, "Mostrar ${if (settings.columns == 3) 4 else 3} colunas", Modifier.align(Alignment.CenterEnd), tint = c.secondary, size = 20.dp) {
+            if (ui.access != GalleryAccess.NONE && selection.isEmpty()) IconTap(if (settings.columns == 3) Icons.Grid else Icons.Grid4, tr(R.string.show_columns, if (settings.columns == 3) 4 else 3), Modifier.align(Alignment.CenterEnd), tint = c.secondary, size = 20.dp) {
                 model.settings.update { it.copy(columns = if (it.columns == 3) 4 else 3) }
             }
         }
         if (ui.access == GalleryAccess.PARTIAL) LimitedNotice(context)
-        if (guided && ui.access != GalleryAccess.NONE) Text("Escolha as fotos que vão acompanhar a guia.", Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), style = Tokens.Type.small, color = c.secondary, textAlign = TextAlign.Center)
+        if (guided && ui.access != GalleryAccess.NONE) Text(tr(R.string.pick_followers), Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), style = Tokens.Type.small, color = c.secondary, textAlign = TextAlign.Center)
         Box(Modifier.weight(1f)) {
             when {
                 ui.access == GalleryAccess.NONE -> AskAccess(model, onEdit)
                 ui.loading -> Skeletons(settings.columns)
-                photos.isEmpty() -> Text(if (album == FAVORITE) "NENHUMA FAVORITA AINDA" else "NENHUMA FOTO NESTE ÁLBUM", Modifier.align(Alignment.Center), style = Tokens.Type.micro, color = c.secondary)
+                photos.isEmpty() -> Text(if (album == FAVORITE) tr(R.string.no_favorites) else tr(R.string.no_photos), Modifier.align(Alignment.Center), style = Tokens.Type.micro, color = c.secondary)
                 else -> PhotoGrid(model, photos, settings.columns, settings.favorites, selection, grid, guided, { selection = it }) { viewing = it.key }
             }
         }
@@ -171,14 +174,14 @@ fun GalleryScreen(
             val chosen = selection.mapNotNull { key -> ui.photos.find { it.key == key } }
             Hairline()
             if (guided) Box(Modifier.background(c.surface).padding(16.dp)) {
-                PrimaryButton(if (selection.size == 1) "Revelar 1 foto" else "Revelar ${selection.size} fotos", Modifier.fillMaxWidth()) { onBatch(selection) }
+                PrimaryButton(many(R.plurals.develop_photos, selection.size), Modifier.fillMaxWidth()) { onBatch(selection) }
             } else Row(Modifier.fillMaxWidth().background(c.surface).padding(horizontal = 4.dp, vertical = 6.dp)) {
                 val allFavorites = selection.all { it in settings.favorites }
-                Act(if (allFavorites) Icons.HeartFull else Icons.Heart, "Favoritar") { model.favorite(selection, !allFavorites); selection = emptyList() }
-                Act(Icons.Layers, "Revelar") { onBatch(selection) }
-                Act(Icons.Collage, "Colagem", selection.size in 2..24) { onCollage(selection) }
-                Act(Icons.Share, "Enviar") { share(context, chosen.map { it.uri }) }
-                Act(Icons.Trash, "Apagar", color = c.danger) { delete(chosen) }
+                Act(if (allFavorites) Icons.HeartFull else Icons.Heart, tr(R.string.make_favorite)) { model.favorite(selection, !allFavorites); selection = emptyList() }
+                Act(Icons.Layers, tr(R.string.develop)) { onBatch(selection) }
+                Act(Icons.Collage, tr(R.string.collage), selection.size in 2..24) { onCollage(selection) }
+                Act(Icons.Share, tr(R.string.send)) { share(context, chosen.map { it.uri }) }
+                Act(Icons.Trash, tr(R.string.delete), color = c.danger) { delete(chosen) }
             }
         }
     }
@@ -191,7 +194,7 @@ fun GalleryScreen(
         else if (!ui.loading) LaunchedEffect(key) { viewing = null }
     }
     removing?.let { list ->
-        ConfirmSheet(if (list.size == 1) "Apagar esta foto?" else "Apagar ${list.size} fotos?", "Ela sai do celular. Neste Android não há lixeira.".takeIf { list.size == 1 } ?: "Elas saem do celular. Neste Android não há lixeira.", "Apagar", onClose = { removing = null }) {
+        ConfirmSheet(many(R.plurals.delete_photos_q, list.size), many(R.plurals.no_trash, list.size), tr(R.string.delete), onClose = { removing = null }) {
             gate { model.delete(list) }
         }
     }
@@ -229,12 +232,12 @@ private fun PhotoGrid(
                 fun toggle() = onSelection(if (at >= 0) selection - p.key else selection + p.key)
                 Box(
                     Modifier.aspectRatio(1f).graphicsLayer { scaleX = scale; scaleY = scale }
-                        .combinedClickable(source, null, onLongClickLabel = "Selecionar", onLongClick = { haptics.hold(); toggle() }) { haptics.tick(); if (selection.isEmpty() && !choosing) onView(p) else toggle() }
+                        .combinedClickable(source, null, onLongClickLabel = tr(R.string.select), onLongClick = { haptics.hold(); toggle() }) { haptics.tick(); if (selection.isEmpty() && !choosing) onView(p) else toggle() }
                         .semantics { if (selection.isNotEmpty()) selected = at >= 0 },
                 ) {
                     GalleryThumb(model, p.uri, Modifier.fillMaxSize())
                     if (p.raw) Engraved("RAW", Modifier.align(Alignment.BottomEnd).padding(4.dp))
-                    if (p.key in favorites) Icon(Icons.HeartFull, "Favorita", Modifier.align(Alignment.BottomStart).padding(6.dp).size(12.dp), tint = DarkPalette.text)
+                    if (p.key in favorites) Icon(Icons.HeartFull, tr(R.string.favorite_photo), Modifier.align(Alignment.BottomStart).padding(6.dp).size(12.dp), tint = DarkPalette.text)
                     if (at >= 0) {
                         Box(Modifier.fillMaxSize().background(DarkPalette.canvas.copy(alpha = 0.35f)).border(1.5.dp, c.accent))
                         Text(
@@ -261,8 +264,8 @@ private fun LimitedNotice(context: Context) {
     val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { }
     Hairline()
     Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text("Mostrando só as fotos que você liberou.", Modifier.weight(1f), style = Tokens.Type.small, color = Tokens.colors.secondary)
-        Text("MUDAR", Modifier.clip(Tokens.Radius.frame).clickable { ask.launch(Gallery.PERMISSIONS) }.padding(horizontal = 10.dp, vertical = 14.dp), style = Tokens.Type.micro, color = Tokens.colors.text)
+        Text(tr(R.string.partial_access), Modifier.weight(1f), style = Tokens.Type.small, color = Tokens.colors.secondary)
+        Text(tr(R.string.change), Modifier.clip(Tokens.Radius.frame).clickable { ask.launch(Gallery.PERMISSIONS) }.padding(horizontal = 10.dp, vertical = 14.dp), style = Tokens.Type.micro, color = Tokens.colors.text)
     }
     Hairline()
 }
@@ -279,24 +282,24 @@ private fun AskAccess(model: GalleryViewModel, onEdit: (Uri) -> Unit) {
     Box(Modifier.fillMaxSize().padding(24.dp), Alignment.Center) {
         ViewfinderCorners(Modifier.fillMaxWidth().height(360.dp)) {
             Column(Modifier.padding(horizontal = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                Text("SUAS FOTOS", style = Tokens.Type.micro, color = c.text)
+                Text(tr(R.string.your_photos), style = Tokens.Type.micro, color = c.text)
                 Text(
-                    if (blocked) "O acesso foi negado. Dá para liberar em Permissões, nas configurações do app."
-                    else "Para mostrar sua galeria aqui, o Haluvox precisa ler as fotos. Elas não saem do celular.",
+                    if (blocked) tr(R.string.access_denied)
+                    else tr(R.string.access_why),
                     Modifier.padding(top = 10.dp, bottom = 22.dp), style = Tokens.Type.body, color = c.secondary, textAlign = TextAlign.Center,
                 )
-                if (blocked) PrimaryButton("Abrir configurações", Modifier.fillMaxWidth()) { openSettings(context) }
-                else PrimaryButton("Permitir acesso", Modifier.fillMaxWidth()) { ask.launch(Gallery.PERMISSIONS) }
-                SecondaryButton("Escolher uma foto", Modifier.padding(top = 10.dp).fillMaxWidth()) { pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
+                if (blocked) PrimaryButton(tr(R.string.open_settings), Modifier.fillMaxWidth()) { openSettings(context) }
+                else PrimaryButton(tr(R.string.allow_access), Modifier.fillMaxWidth()) { ask.launch(Gallery.PERMISSIONS) }
+                SecondaryButton(tr(R.string.pick_one), Modifier.padding(top = 10.dp).fillMaxWidth()) { pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
             }
         }
     }
 }
 
 @Composable
-private fun AlbumSheet(model: GalleryViewModel, albums: List<Album>, photos: List<GalleryPhoto>, favorites: Set<String>, selected: Long, onClose: () -> Unit, onSelect: (Long) -> Unit) = Sheet(onClose, "Álbuns") {
+private fun AlbumSheet(model: GalleryViewModel, albums: List<Album>, photos: List<GalleryPhoto>, favorites: Set<String>, selected: Long, onClose: () -> Unit, onSelect: (Long) -> Unit) = Sheet(onClose, tr(R.string.albums)) {
     val liked = remember(photos, favorites) { photos.filter { it.key in favorites } }
-    val rows = listOf(Album(ALL, "Todas as fotos", photos.size, photos.firstOrNull()?.uri ?: Uri.EMPTY), Album(FAVORITE, "Favoritas", liked.size, liked.firstOrNull()?.uri ?: Uri.EMPTY)) + albums
+    val rows = listOf(Album(ALL, tr(R.string.all_photos), photos.size, photos.firstOrNull()?.uri ?: Uri.EMPTY), Album(FAVORITE, tr(R.string.favorite_photos), liked.size, liked.firstOrNull()?.uri ?: Uri.EMPTY)) + albums
     LazyColumn(Modifier.heightIn(max = 460.dp)) {
         items(rows.size, key = { rows[it].id }) { i ->
             val a = rows[i]
@@ -332,27 +335,27 @@ private fun PhotoViewer(
             val image by produceState(model.gallery.cached(uri), uri) { model.gallery.large(uri)?.let { value = it } ?: run { failed = true } }
             Box(Modifier.fillMaxSize(), Alignment.Center) {
                 image?.let { ZoomableImage(it, Modifier.fillMaxSize(), doubleTap = true) { controls = !controls } }
-                    ?: if (failed) Text("Não foi possível abrir esta foto", style = Tokens.Type.body, color = c.secondary) else ProgressLine(null, Modifier.size(120.dp, 2.dp))
+                    ?: if (failed) Text(tr(R.string.photo_failed), style = Tokens.Type.body, color = c.secondary) else ProgressLine(null, Modifier.size(120.dp, 2.dp))
             }
         }
         val photo = photos.getOrNull(pager.currentPage) ?: return@FullScreen
         val project = projects.firstOrNull { photo.key in it.outputs }
         AnimatedVisibility(controls, Modifier.align(Alignment.TopCenter), enter = fadeIn(Tokens.Motion.quick()), exit = fadeOut(Tokens.Motion.quick())) {
             Row(Modifier.fillMaxWidth().background(c.glass).safeDrawingPadding().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                IconTap(Icons.Back, "Voltar", onClick = onClose)
-                Text(project?.film?.uppercase() ?: dateOf(photo.addedAt * 1000).let { "${it.short()} ${it.year}" }, Modifier.weight(1f), style = Tokens.Type.code, color = c.text, textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                IconTap(Icons.Back, tr(R.string.back), onClick = onClose)
+                Text(project?.title()?.uppercase() ?: dateOf(photo.addedAt * 1000).let { "${it.short()} ${it.year}" }, Modifier.weight(1f), style = Tokens.Type.code, color = c.text, textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 val liked = photo.key in favorites
-                IconTap(if (liked) Icons.HeartFull else Icons.Heart, if (liked) "Tirar das favoritas" else "Favoritar", tint = if (liked) c.accent else c.text) { model.toggleFavorite(photo.key) }
-                IconTap(Icons.Trash, "Apagar") { onDelete(listOf(photo)) }
+                IconTap(if (liked) Icons.HeartFull else Icons.Heart, if (liked) tr(R.string.unfavorite_photo) else tr(R.string.make_favorite), tint = if (liked) c.accent else c.text) { model.toggleFavorite(photo.key) }
+                IconTap(Icons.Trash, tr(R.string.delete)) { onDelete(listOf(photo)) }
             }
         }
         AnimatedVisibility(controls, Modifier.align(Alignment.BottomCenter), enter = fadeIn(Tokens.Motion.quick()), exit = fadeOut(Tokens.Motion.quick())) {
             Column(Modifier.fillMaxWidth().background(c.glass).safeDrawingPadding().padding(16.dp), Arrangement.spacedBy(10.dp)) {
-                if (project != null) PrimaryButton("Reabrir edição", Modifier.fillMaxWidth(), Icons.Reset) { onReopen(project) }
+                if (project != null) PrimaryButton(tr(R.string.reopen_edit), Modifier.fillMaxWidth(), Icons.Reset) { onReopen(project) }
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    SecondaryButton("Enviar", Modifier.weight(1f), Icons.Share) { share(context, listOf(photo.uri)) }
-                    if (project != null) SecondaryButton("Do zero", Modifier.weight(1f), Icons.Film) { onEdit(photo.uri) }
-                    else PrimaryButton("Revelar", Modifier.weight(1f), Icons.Film) { onEdit(photo.uri) }
+                    SecondaryButton(tr(R.string.send), Modifier.weight(1f), Icons.Share) { share(context, listOf(photo.uri)) }
+                    if (project != null) SecondaryButton(tr(R.string.from_scratch), Modifier.weight(1f), Icons.Film) { onEdit(photo.uri) }
+                    else PrimaryButton(tr(R.string.develop), Modifier.weight(1f), Icons.Film) { onEdit(photo.uri) }
                 }
             }
         }

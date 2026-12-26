@@ -103,7 +103,7 @@ class CameraViewModel(app: Application) : AndroidViewModel(app) {
      * Guarda o negativo, revela e salva na galeria, sem travar a câmera: dá para continuar fotografando. O negativo vem
      * primeiro: se algo falhar depois, a foto está no início do app como rascunho.
      */
-    fun develop(raw: File, taken: CameraUi) = background("Não foi possível revelar a foto") {
+    fun develop(raw: File, taken: CameraUi) = background(tr(R.string.develop_failed)) {
         val style = if (taken.extras) taken.style else taken.style.copy(frame = FrameStyle.NONE, dateStamp = false)
         val crop = withContext(Dispatchers.IO) { taken.ratio.crop(Photos.ratio(raw)) }
         val edit = EditState(style, Geometry(crop = crop), library.recipeOf(style), chance = taken.chance)
@@ -114,7 +114,7 @@ class CameraViewModel(app: Application) : AndroidViewModel(app) {
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            core.say(core.explain(e, "Não foi possível salvar na galeria") + ". A foto ficou no início do app, como rascunho.")
+            core.say(tr(R.string.shot_kept, core.explain(e, tr(R.string.gallery_failed))))
             core.picture(project, edit)
         }
         val thumb = core.projects.list.value.find { it.id == project }?.let { core.projects.thumb(it) }
@@ -122,18 +122,18 @@ class CameraViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /** Para de gravar, fecha o arquivo do vídeo e o entrega à galeria. [live] é a câmera, se ela ainda desenha nele. */
-    fun finish(movie: MovieWriter, live: LiveRenderer? = null) = background("O vídeo não pôde ser salvo") {
+    fun finish(movie: MovieWriter, live: LiveRenderer? = null) = background(tr(R.string.video_failed)) {
         val cover = live?.snapshot()
         val file = withContext(Dispatchers.IO) { live?.unrecord(movie.surface); movie.finish() }
         val uri = core.exporter.saveMovie(file)
         file.delete()
         ui.update { it.copy(lastShot = Shot(null, uri, cover)) }
-        core.say("Vídeo salvo em Movies/Haluvox")
+        core.say(tr(R.string.video_saved))
     }
 
     /** A tela fechou antes de a gravação começar para valer: solta o microfone e joga fora o arquivo. */
     fun discard(movie: MovieWriter, live: LiveRenderer) {
-        core.finish("Não foi possível fechar a gravação") {
+        core.finish(tr(R.string.recording_unclosed)) {
             withContext(Dispatchers.IO) {
                 live.unrecord(movie.surface)
                 try { movie.finish().delete() } catch (_: IOException) { } // sem nenhum quadro, não há o que guardar

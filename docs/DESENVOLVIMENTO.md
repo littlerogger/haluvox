@@ -20,7 +20,7 @@ Sem `keystore.properties` na raiz (`storeFile`, `storePassword`, `keyAlias`, `ke
 ## Lançar uma versão
 
 1. Em `app/build.gradle.kts`, aumente `versionCode` e `versionName`.
-2. Escreva as novidades em `novidades.md`; a primeira linha aparece no convite dentro do app.
+2. Escreva as novidades em `novidades.md`: em português, depois sob `**English**` e `**Español**`. O app mostra as do idioma em uso, e a primeira linha aparece no convite.
 3. Envie para a `main`. O GitHub testa, assina e publica em *Releases*, e os celulares recebem a atualização de lá.
 
 A assinatura usa os segredos `HALUVOX_CHAVE` e `HALUVOX_SENHA` do repositório. Se a chave se perder, os celulares não aceitam mais atualizações.
@@ -44,7 +44,15 @@ Câmera ao vivo, prévia, miniaturas, vídeo e foto final usam o mesmo shader. M
 
 O acaso de cada negativo (`Chance`) só muda sementes no shader: a mesma edição sempre dá a mesma foto. As passadas de queimar e segurar viram um mapa pequeno, somado à exposição antes do filme.
 
-Para criar uma câmera nova, acrescente uma entrada em `model/Cameras.kt`. As páginas do guia ficam em `app/src/main/assets/guide.json`.
+Para criar uma câmera nova, acrescente uma entrada em `model/Cameras.kt`. O nome dela é um texto traduzido, `camera_<id>`.
+
+## Idiomas
+
+Inglês (`res/values`, também usado quando o celular está em outro idioma), português (`res/values-pt`) e espanhol (`res/values-es`). No código, os textos vêm de `tr(R.string.x)` e `many(R.plurals.x, n)`, em `Words.kt`. As páginas do guia ficam em `guide.json`, nas pastas `res/raw`, `raw-pt` e `raw-es`. O teste `LanguageTest` avisa se faltar algo em um dos idiomas.
+
+Para acrescentar um idioma: copie as duas pastas, traduza, e inclua o idioma em `Language` (`Words.kt`), em `res/xml/locales_config.xml` e em `localeFilters` (`app/build.gradle.kts`).
+
+Os nomes que o app dá aos negativos ficam guardados em português e são traduzidos só na hora de mostrar (`Library.shown`).
 
 ## Site
 

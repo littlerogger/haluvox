@@ -42,6 +42,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -51,12 +52,14 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.littlerogger.haluvox.EditorUi
 import com.littlerogger.haluvox.EditorViewModel
+import com.littlerogger.haluvox.R
 import com.littlerogger.haluvox.data.LibraryState
 import com.littlerogger.haluvox.data.Trait
 import com.littlerogger.haluvox.model.Film
 import com.littlerogger.haluvox.model.FilmCatalog
 import com.littlerogger.haluvox.model.Look
 import com.littlerogger.haluvox.render.ThumbLab
+import com.littlerogger.haluvox.tr
 import com.littlerogger.haluvox.ui.kit.FrameTile
 import com.littlerogger.haluvox.ui.kit.IconTap
 import com.littlerogger.haluvox.ui.kit.Icons
@@ -76,23 +79,23 @@ internal fun Modifier.cover(color: androidx.compose.ui.graphics.Color) =
 
 /** Todos os filmes, com busca. Serve para escolher um filme no editor e para abrir as páginas do guia. */
 @Composable
-fun FilmBrowser(catalog: FilmCatalog, library: LibraryState, lab: ThumbLab, title: String, isSelected: (Film) -> Boolean, onClose: () -> Unit, onPick: (Film) -> Unit) {
+fun FilmBrowser(catalog: FilmCatalog, library: LibraryState, lab: ThumbLab, title: String, back: ImageVector, isSelected: (Film) -> Boolean, onClose: () -> Unit, onPick: (Film) -> Unit) {
     var query by rememberSaveable { mutableStateOf("") }
     val films = remember(query, library.customFilms) {
         val q = searchable(query)
-        (library.customFilms + catalog.films).filter { q in searchable(it.brand + it.fullName) || q in searchable(it.name) }
+        (library.customFilms + catalog.films).filter { q in searchable(Groups.label(it.brand) + it.fullName) || q in searchable(it.name) }
             .groupBy { it.brand }.toList().sortedBy { (b, _) -> catalog.brands.indexOf(b) }
     }
     BackHandler(onBack = onClose)
     Column(Modifier.cover(Tokens.colors.canvas).safeDrawingPadding()) {
-        TopBar(title, onClose, back = if (title.startsWith("Todos")) Icons.Close else Icons.Back)
-        Input(query, { query = it }, "Buscar: portra, velvia, tri-x", Modifier.padding(horizontal = 16.dp, vertical = 6.dp), Icons.Search)
-        if (films.isEmpty()) Text("Nenhum filme com esse nome.", Modifier.padding(16.dp), style = Tokens.Type.body, color = Tokens.colors.secondary)
+        TopBar(title, onClose, back = back)
+        Input(query, { query = it }, tr(R.string.search_films), Modifier.padding(horizontal = 16.dp, vertical = 6.dp), Icons.Search)
+        if (films.isEmpty()) Text(tr(R.string.no_match), Modifier.padding(16.dp), style = Tokens.Type.body, color = Tokens.colors.secondary)
         LazyVerticalGrid(GridCells.Adaptive(76.dp), Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp, 4.dp, 16.dp, 24.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             films.forEach { (brand, group) ->
                 item(key = brand, span = { GridItemSpan(maxLineSpan) }) {
                     Row(Modifier.padding(top = 10.dp)) {
-                        Text(brand.uppercase(), Modifier.weight(1f), style = Tokens.Type.micro, color = Tokens.colors.secondary)
+                        Text(Groups.label(brand).uppercase(), Modifier.weight(1f), style = Tokens.Type.micro, color = Tokens.colors.secondary)
                         Text("${group.size}", style = Tokens.Type.code, color = Tokens.colors.muted)
                     }
                 }
@@ -117,8 +120,8 @@ fun FilmPageScreen(film: Film, library: LibraryState, lab: ThumbLab, onClose: ()
     val favorite = film.id in library.favorites
     BackHandler(onBack = onClose)
     Column(Modifier.cover(c.canvas).safeDrawingPadding()) {
-        TopBar(film.brand, onClose) {
-            IconTap(if (favorite) Icons.HeartFull else Icons.Heart, if (favorite) "Tirar dos favoritos" else "Favoritar", tint = if (favorite) c.accent else c.text) {
+        TopBar(Groups.label(film.brand), onClose) {
+            IconTap(if (favorite) Icons.HeartFull else Icons.Heart, if (favorite) tr(R.string.unfavorite_film) else tr(R.string.make_favorite), tint = if (favorite) c.accent else c.text) {
                 core.library.update { it.copy(favorites = if (favorite) it.favorites - film.id else it.favorites + film.id) }
             }
         }
@@ -126,26 +129,26 @@ fun FilmPageScreen(film: Film, library: LibraryState, lab: ThumbLab, onClose: ()
             Box(
                 Modifier.fillMaxWidth().heightIn(min = 180.dp, max = 340.dp).clip(Tokens.Radius.frame).background(c.elevated).border(1.dp, c.hairline, Tokens.Radius.frame)
                     .pointerInput(Unit) { awaitEachGesture { awaitFirstDown(requireUnconsumed = false); before = true; waitForUpOrCancellation(); before = false } }
-                    .semantics { contentDescription = "Foto em ${film.fullName}. Segure para ver sem o filme." },
+                    .semantics { contentDescription = tr(R.string.film_example, film.fullName) },
                 Alignment.Center,
             ) {
                 (if (before) plain else shot)?.let { Picture(it, Modifier.fillMaxWidth(), scale = ContentScale.Fit) }
-                Engraved(if (before) "SEM FILME" else "SEGURE PARA COMPARAR", Modifier.align(Alignment.BottomStart).padding(8.dp))
+                Engraved(if (before) tr(R.string.no_film).uppercase() else tr(R.string.hold_to_compare), Modifier.align(Alignment.BottomStart).padding(8.dp))
             }
             Text(film.fullName, Modifier.padding(top = 18.dp), style = Tokens.Type.title, color = c.text)
             page.kind?.let { Text(it, Modifier.padding(top = 4.dp), style = Tokens.Type.code, color = c.secondary) }
             page.years?.let { Text(it, Modifier.padding(top = 2.dp), style = Tokens.Type.code, color = c.secondary) }
-            if (page.story.isNotEmpty()) Section("História", page.story)
-            page.use?.let { Section("Quando usar", it) }
-            if (page.scenes.isNotEmpty()) Section("Vai bem em", page.scenes.joinToString(" · ") { it.label })
+            if (page.story.isNotEmpty()) Section(tr(R.string.history), page.story)
+            page.use?.let { Section(tr(R.string.when_to_use), it) }
+            if (page.scenes.isNotEmpty()) Section(tr(R.string.good_for), page.scenes.joinToString(" · ") { it.label })
             if (page.traits.isNotEmpty()) {
-                Text("TEMPERAMENTO", Modifier.padding(top = 20.dp, bottom = 6.dp), style = Tokens.Type.micro, color = c.secondary)
+                Text(tr(R.string.temperament), Modifier.padding(top = 20.dp, bottom = 6.dp), style = Tokens.Type.micro, color = c.secondary)
                 page.traits.forEach { TraitLine(it) }
-                Text("Medido no próprio filtro, comparado com a média do catálogo.", Modifier.padding(top = 8.dp), style = Tokens.Type.small, color = c.secondary)
+                Text(tr(R.string.temperament_about), Modifier.padding(top = 8.dp), style = Tokens.Type.small, color = c.secondary)
             }
             Box(Modifier.height(24.dp))
         }
-        if (use != null) PrimaryButton("Usar este filme", Modifier.fillMaxWidth().padding(16.dp), onClick = use)
+        if (use != null) PrimaryButton(tr(R.string.use_film), Modifier.fillMaxWidth().padding(16.dp), onClick = use)
     }
 }
 
@@ -185,7 +188,7 @@ fun CompareScreen(model: EditorViewModel, ui: EditorUi, start: String, onClose: 
     val shown = options.drop(page.coerceAtMost(pages - 1) * count).take(count)
     BackHandler(onBack = onClose)
     Column(Modifier.cover(c.canvas).safeDrawingPadding()) {
-        TopBar("Comparar", onClose, back = Icons.Close)
+        TopBar(tr(R.string.compare), onClose, back = Icons.Close)
         val side = if (many) 3 else 2
         Column(Modifier.weight(1f).padding(horizontal = 12.dp), Arrangement.spacedBy(6.dp)) {
             repeat(side) { row ->
@@ -200,16 +203,16 @@ fun CompareScreen(model: EditorViewModel, ui: EditorUi, start: String, onClose: 
                     }
                 }
             }
-            if (options.isEmpty()) Text("Nada neste grupo ainda.", Modifier.padding(16.dp), style = Tokens.Type.body, color = c.secondary)
+            if (options.isEmpty()) Text(tr(R.string.empty_group), Modifier.padding(16.dp), style = Tokens.Type.body, color = c.secondary)
         }
         androidx.compose.foundation.lazy.LazyRow(Modifier.padding(top = 8.dp), contentPadding = PaddingValues(horizontal = 6.dp)) {
-            items(Groups.all(model.catalog).size, key = { it }) { i -> Groups.all(model.catalog)[i].let { g -> TextTab(g, g == group) { group = g; page = 0 } } }
+            items(Groups.all(model.catalog).size, key = { it }) { i -> Groups.all(model.catalog)[i].let { g -> TextTab(Groups.label(g), g == group) { group = g; page = 0 } } }
         }
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
-            Segmented(listOf(false, true), many, Modifier.width(140.dp), label = { if (it) "9 filmes" else "4 filmes" }) { many = it; page = 0 }
+            Segmented(listOf(false, true), many, Modifier.width(140.dp), label = { tr(R.string.films_count, if (it) 9 else 4) }) { many = it; page = 0 }
             Text("${page.coerceAtMost(pages - 1) + 1}/$pages", Modifier.weight(1f), style = Tokens.Type.code, color = c.secondary, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-            IconTap(Icons.Back, "Anteriores", enabled = page > 0) { page-- }
-            IconTap(Icons.Right, "Próximos", enabled = page < pages - 1) { page++ }
+            IconTap(Icons.Back, tr(R.string.previous_films), enabled = page > 0) { page-- }
+            IconTap(Icons.Right, tr(R.string.next_films), enabled = page < pages - 1) { page++ }
         }
     }
 }

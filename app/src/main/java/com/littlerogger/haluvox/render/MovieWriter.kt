@@ -10,6 +10,8 @@ import android.media.MediaMuxer
 import android.media.MediaRecorder
 import android.util.Log
 import android.view.Surface
+import com.littlerogger.haluvox.R
+import com.littlerogger.haluvox.tr
 import java.io.File
 import java.io.IOException
 import java.nio.ByteBuffer
@@ -87,7 +89,7 @@ class MovieWriter(private val file: File, val width: Int, val height: Int, fps: 
             ok = false
         }
         try { muxer.release() } catch (_: IllegalStateException) { } // sem nenhum quadro, ele reclama de novo ao soltar
-        if (!ok || written == 0) { file.delete(); throw IOException("O vídeo não pôde ser gravado", failure) }
+        if (!ok || written == 0) { file.delete(); throw IOException(tr(R.string.video_unwritten), failure) }
         return file
     }
 

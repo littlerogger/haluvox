@@ -26,6 +26,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
+import com.littlerogger.haluvox.R
 import com.littlerogger.haluvox.data.LibraryState
 import com.littlerogger.haluvox.model.Cameras
 import com.littlerogger.haluvox.model.Film
@@ -33,6 +34,7 @@ import com.littlerogger.haluvox.model.FilmCatalog
 import com.littlerogger.haluvox.model.Look
 import com.littlerogger.haluvox.render.ThumbLab
 import com.littlerogger.haluvox.smart.Suggestion
+import com.littlerogger.haluvox.tr
 import com.littlerogger.haluvox.ui.kit.FrameTile
 import com.littlerogger.haluvox.ui.kit.LocalMoving
 import com.littlerogger.haluvox.ui.kit.RowEdge
@@ -41,9 +43,10 @@ import com.littlerogger.haluvox.ui.kit.TextTab
 import com.littlerogger.haluvox.ui.kit.rememberHaptics
 
 /** Um visual oferecido na tira: filme do catálogo, câmera, receita ou filtro da pessoa. */
-class StyleOption(val id: String, val title: String, val look: Look, val film: Film? = null, val recipe: Boolean = false, val why: String = "")
+class StyleOption(val id: String, val title: String, val look: Look, val film: Film? = null, val recipe: Boolean = false)
 
 object Groups {
+    // Identificam o grupo (ficam guardados com a tela); o nome mostrado vem de label.
     const val FOR_YOU = "Para você"
     const val CAMERAS = "Câmeras"
     const val FAVORITES = "Favoritos"
@@ -51,12 +54,24 @@ object Groups {
     const val MONO = "P&B"
 
     fun all(catalog: FilmCatalog) = listOf(FOR_YOU, CAMERAS, FAVORITES, MINE) + catalog.brands.take(2) + MONO + catalog.brands.drop(2)
+
+    /** Nome mostrado do grupo; marcas de filme são nomes próprios e ficam como são. */
+    fun label(group: String): String = when (group) {
+        FOR_YOU -> tr(R.string.group_for_you)
+        CAMERAS -> tr(R.string.group_cameras)
+        FAVORITES -> tr(R.string.group_favorites)
+        MINE, Film.CUSTOM -> tr(R.string.group_mine)
+        MONO -> tr(R.string.group_mono)
+        Film.CINEMA -> tr(R.string.group_cinema)
+        Film.LAB -> tr(R.string.group_lab)
+        else -> group
+    }
 }
 
 internal fun Film.option() = StyleOption(id, name, look(), this)
 
 internal fun optionsOf(group: String, catalog: FilmCatalog, library: LibraryState, suggestions: List<Suggestion>): List<StyleOption> = when (group) {
-    Groups.FOR_YOU -> suggestions.map { StyleOption(it.id, it.title, it.look, catalog.byId(it.id), why = it.reason) }
+    Groups.FOR_YOU -> suggestions.map { StyleOption(it.id, it.title, it.look, catalog.byId(it.id)) }
     Groups.CAMERAS -> Cameras.all.map { StyleOption(it.id, it.name, it.look(catalog)) }
     Groups.FAVORITES -> (catalog.films + library.customFilms).filter { it.id in library.favorites }.map { it.option() }
     Groups.MINE -> library.recipes.map { StyleOption(it.id, it.name, it.look, recipe = true) } + library.customFilms.map { it.option() }
@@ -112,11 +127,11 @@ fun StylePicker(
         // Altura fixa: os ícones de busca são mais altos que as abas e saem da tela ao rolar.
         LazyRow(Modifier.height(48.dp), contentPadding = PaddingValues(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             beforeGroups()
-            items(groups, key = { it }) { g -> TextTab(g, g == group) { group = g; onGroup(g) } }
+            items(groups, key = { it }) { g -> TextTab(Groups.label(g), g == group) { group = g; onGroup(g) } }
         }
         LazyRow(Modifier.padding(top = 4.dp).height(102.dp), strip, contentPadding = RowEdge, horizontalArrangement = RowGap) {
             leading(group)
-            if (onNone != null && group != Groups.MINE) item(key = "none") { FrameTile("Sem filme", noneSelected, rememberThumb(lab, Look()), Modifier.pulled(0), onClick = { haptics.tick(); onNone() }) }
+            if (onNone != null && group != Groups.MINE) item(key = "none") { FrameTile(tr(R.string.no_film), noneSelected, rememberThumb(lab, Look()), Modifier.pulled(0), onClick = { haptics.tick(); onNone() }) }
             itemsIndexed(options, key = { _, o -> o.id }) { i, o ->
                 FrameTile(
                     o.title, isSelected(o), rememberThumb(lab, o.look), Modifier.pulled(i + 1), favorite = o.film?.id in library.favorites,
@@ -125,7 +140,7 @@ fun StylePicker(
             }
             if (options.isEmpty() && (group == Groups.FAVORITES || group == Groups.MINE)) item(key = "empty") {
                 Text(
-                    if (group == Groups.FAVORITES) "Segure um filme no editor\npara guardar aqui." else "Suas receitas e filtros\nimportados ficam aqui.",
+                    if (group == Groups.FAVORITES) tr(R.string.empty_favorites) else tr(R.string.empty_mine),
                     Modifier.padding(horizontal = 8.dp, vertical = 16.dp), style = Tokens.Type.small, color = Tokens.colors.secondary,
                 )
             }

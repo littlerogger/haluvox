@@ -12,11 +12,13 @@ import android.provider.DocumentsContract
 import android.provider.MediaStore
 import androidx.core.content.FileProvider
 import androidx.exifinterface.media.ExifInterface
+import com.littlerogger.haluvox.R
 import com.littlerogger.haluvox.model.EditState
 import com.littlerogger.haluvox.model.Geometry
 import com.littlerogger.haluvox.render.Frames
 import com.littlerogger.haluvox.render.Photos
 import com.littlerogger.haluvox.render.shrinkTo
+import com.littlerogger.haluvox.tr
 import java.io.File
 import java.io.IOException
 import java.time.Instant
@@ -68,7 +70,7 @@ class Exporter(private val context: Context, private val darkroom: Darkroom) {
             try {
                 return darkroom.develop(photo, edit, limit, onProgress).shrinkTo(options.resolution.limit)
             } catch (e: OutOfMemoryError) {
-                if (limit <= 2000) throw IOException("Memória insuficiente para salvar esta foto", e)
+                if (limit <= 2000) throw IOException(tr(R.string.low_memory), e)
                 limit /= 2
             }
         }
@@ -96,7 +98,7 @@ class Exporter(private val context: Context, private val darkroom: Darkroom) {
     private fun write(bitmap: Bitmap, options: ExportOptions): File {
         val out = temp(options.format.extension)
         out.outputStream().use {
-            if (!bitmap.compress(options.format.codec(), options.quality, it)) throw IOException("Falha ao gravar a imagem")
+            if (!bitmap.compress(options.format.codec(), options.quality, it)) throw IOException(tr(R.string.image_unwritten))
         }
         return out
     }
@@ -136,9 +138,9 @@ class Exporter(private val context: Context, private val darkroom: Darkroom) {
                 put(MediaStore.MediaColumns.IS_PENDING, 1)
             }
             val table = if (movie) MediaStore.Video.Media.EXTERNAL_CONTENT_URI else MediaStore.Images.Media.EXTERNAL_CONTENT_URI
-            val uri = resolver.insert(table, values) ?: throw IOException("Galeria indisponível")
+            val uri = resolver.insert(table, values) ?: throw IOException(tr(R.string.gallery_unavailable))
             try {
-                (resolver.openOutputStream(uri) ?: throw IOException("Galeria indisponível")).use { out -> file.inputStream().use { it.copyTo(out) } }
+                (resolver.openOutputStream(uri) ?: throw IOException(tr(R.string.gallery_unavailable))).use { out -> file.inputStream().use { it.copyTo(out) } }
             } catch (e: Exception) {
                 resolver.delete(uri, null, null)
                 throw e

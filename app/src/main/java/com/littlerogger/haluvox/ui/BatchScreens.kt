@@ -52,9 +52,12 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.littlerogger.haluvox.BatchUi
 import com.littlerogger.haluvox.BatchViewModel
 import com.littlerogger.haluvox.GalleryViewModel
+import com.littlerogger.haluvox.R
 import com.littlerogger.haluvox.Tweak
+import com.littlerogger.haluvox.many
 import com.littlerogger.haluvox.model.Look
 import com.littlerogger.haluvox.render.CollageLayout
+import com.littlerogger.haluvox.tr
 import com.littlerogger.haluvox.ui.kit.FrameTile
 import com.littlerogger.haluvox.ui.kit.Hairline
 import com.littlerogger.haluvox.ui.kit.IconTap
@@ -78,14 +81,14 @@ fun BatchScreen(model: BatchViewModel, keys: List<String>, guide: String?, onDon
     val library by model.library.collectAsStateWithLifecycle()
     val c = Tokens.colors
     val haptics = rememberHaptics()
-    val gate = rememberStorageGate { model.message("Sem permissão para gravar na galeria") }
+    val gate = rememberStorageGate { model.message(tr(R.string.no_permission_save)) }
     LaunchedEffect(keys) { model.startBatch(keys, guide) }
     var printing by remember { mutableStateOf<Int?>(null) }
     LaunchedEffect(ui.finished) { if (ui.finished) haptics.success() }
     fun leave() { if (ui.running) model.cancelBatch() else { model.leave(); if (ui.finished) onDone() else onClose() } }
     BackHandler { leave() }
     Column(Modifier.fillMaxSize().safeDrawingPadding()) {
-        TopBar("Revelar juntas", ::leave)
+        TopBar(tr(R.string.develop_together), ::leave)
         LazyVerticalGrid(
             GridCells.Fixed(if (keys.size <= 4) 2 else 3), Modifier.weight(1f), contentPadding = PaddingValues(16.dp, 4.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -93,11 +96,11 @@ fun BatchScreen(model: BatchViewModel, keys: List<String>, guide: String?, onDon
             items(keys, key = { it }) { key ->
                 Box(
                     Modifier.aspectRatio(1f).clip(Tokens.Radius.frame).background(c.elevated).border(1.dp, c.hairline, Tokens.Radius.frame)
-                        .clickable(enabled = !ui.running && key in ui.pictures, onClickLabel = "Corrigir só esta foto") { printing = keys.indexOf(key) },
+                        .clickable(enabled = !ui.running && key in ui.pictures, onClickLabel = tr(R.string.fix_only_this)) { printing = keys.indexOf(key) },
                 ) {
-                    ui.pictures[key]?.let { Picture(it, Modifier.fillMaxSize(), "Foto ${keys.indexOf(key) + 1}") }
-                    if (ui.guided && ui.master?.key == key) Engraved("GUIA", Modifier.align(Alignment.TopStart).padding(5.dp))
-                    if (key in ui.tweaks) Box(Modifier.align(Alignment.BottomEnd).padding(8.dp).size(6.dp).background(c.accent, CircleShape).semantics { contentDescription = "Corrigida à mão" })
+                    ui.pictures[key]?.let { Picture(it, Modifier.fillMaxSize(), tr(R.string.photo_number, keys.indexOf(key) + 1)) }
+                    if (ui.guided && ui.master?.key == key) Engraved(tr(R.string.guide).uppercase(), Modifier.align(Alignment.TopStart).padding(5.dp))
+                    if (key in ui.tweaks) Box(Modifier.align(Alignment.BottomEnd).padding(8.dp).size(6.dp).background(c.accent, CircleShape).semantics { contentDescription = tr(R.string.fixed_by_hand) })
                 }
             }
         }
@@ -105,23 +108,23 @@ fun BatchScreen(model: BatchViewModel, keys: List<String>, guide: String?, onDon
         Column(Modifier.background(c.surface)) {
             StylePicker(
                 model.catalog, library, emptyList(), model.thumbs, { !ui.guided && it.look == ui.style }, { model.style(it.look) }, Modifier.padding(top = 2.dp, bottom = 4.dp),
-                noneSelected = !ui.guided && ui.style == Look(), onNone = { model.style(Look()) }, leading = { ui.master?.let { m -> item(key = "guide") { FrameTile("Guia", ui.guided, m.thumb, onClick = model::follow) } } }, start = Groups.CAMERAS, groups = remember { Groups.all(model.catalog) - Groups.FOR_YOU }, first = ui.master,
+                noneSelected = !ui.guided && ui.style == Look(), onNone = { model.style(Look()) }, leading = { ui.master?.let { m -> item(key = "guide") { FrameTile(tr(R.string.guide), ui.guided, m.thumb, onClick = model::follow) } } }, start = Groups.CAMERAS, groups = remember { Groups.all(model.catalog) - Groups.FOR_YOU }, first = ui.master,
             )
             Hairline()
-            ToggleRow(if (ui.guided) "Igualar luz e cor à guia" else "Acertar a luz de cada foto", ui.balance, detail = "Toque em uma foto para corrigir só ela", enabled = !ui.running, onChange = model::balance)
+            ToggleRow(if (ui.guided) tr(R.string.match_guide) else tr(R.string.fix_each), ui.balance, detail = tr(R.string.tap_to_fix), enabled = !ui.running, onChange = model::balance)
             if (ui.running) ProgressLine(ui.done / keys.size.toFloat()) else Hairline()
             Row(Modifier.fillMaxWidth().padding(16.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
                 when {
                     ui.running -> {
-                        Text("REVELANDO ${ui.done + 1}/${keys.size}".takeIf { ui.done < keys.size } ?: "SALVANDO", Modifier.weight(1f), style = Tokens.Type.code, color = c.text)
-                        SecondaryButton("Parar") { model.cancelBatch() }
+                        Text(if (ui.done < keys.size) tr(R.string.developing_of, ui.done + 1, keys.size) else tr(R.string.saving), Modifier.weight(1f), style = Tokens.Type.code, color = c.text)
+                        SecondaryButton(tr(R.string.stop)) { model.cancelBatch() }
                     }
                     ui.finished -> {
                         Icon(Icons.Check, null, Modifier.size(18.dp), tint = c.accent)
-                        Text("SALVAS NA GALERIA", Modifier.weight(1f), style = Tokens.Type.micro, color = c.text)
-                        PrimaryButton("Concluir") { model.leave(); onDone() }
+                        Text(tr(R.string.all_saved), Modifier.weight(1f), style = Tokens.Type.micro, color = c.text)
+                        PrimaryButton(tr(R.string.finish)) { model.leave(); onDone() }
                     }
-                    else -> PrimaryButton(if (keys.size == 1) "Salvar 1 foto" else "Salvar ${keys.size} fotos", Modifier.fillMaxWidth()) { gate(model::saveBatch) }
+                    else -> PrimaryButton(many(R.plurals.save_photos, keys.size), Modifier.fillMaxWidth()) { gate(model::saveBatch) }
                 }
             }
         }
@@ -143,21 +146,21 @@ private fun PrintDesk(model: BatchViewModel, ui: BatchUi, start: Int, onClose: (
     val tweak by rememberUpdatedState(ui.tweaks[key] ?: Tweak())
     Column(Modifier.fillMaxSize().background(c.canvas).pointerInput(Unit) { awaitEachGesture { awaitFirstDown().consume() } }.safeDrawingPadding()) {
         TopBar("${pager.settledPage + 1}/${keys.size}", onClose) {
-            IconTap(Icons.Reset, "Desfazer a correção desta foto", enabled = tweak != Tweak(), tint = c.secondary, size = 20.dp) { model.tweak(key, Tweak()) }
+            IconTap(Icons.Reset, tr(R.string.undo_fix), enabled = tweak != Tweak(), tint = c.secondary, size = 20.dp) { model.tweak(key, Tweak()) }
         }
         HorizontalPager(pager, Modifier.weight(1f).fillMaxWidth(), pageSpacing = 12.dp, key = { keys[it] }) { page ->
             val image = print?.takeIf { it.first == keys[page] }?.second ?: ui.pictures[keys[page]]
-            Box(Modifier.fillMaxSize().padding(16.dp), Alignment.Center) { image?.let { Picture(it, Modifier.fillMaxSize(), "Foto ${page + 1}", ContentScale.Fit) } }
+            Box(Modifier.fillMaxSize().padding(16.dp), Alignment.Center) { image?.let { Picture(it, Modifier.fillMaxSize(), tr(R.string.photo_number, page + 1), ContentScale.Fit) } }
         }
         Hairline()
         Column(Modifier.background(c.surface).padding(top = 12.dp)) {
             // Cada foto tem as suas réguas, para uma não herdar o movimento da outra.
             key(key) {
-                PrecisionRulerSlider("Luz", tweak.light, { model.tweak(key, tweak.copy(light = it)) }, {}, min = -0.5f, max = 0.5f, format = ::signed)
-                PrecisionRulerSlider("Cor", tweak.color, { model.tweak(key, tweak.copy(color = it)) }, {}, min = -0.5f, max = 0.5f, toneGradient = Tokens.Swatch.temperature, format = ::signed)
+                PrecisionRulerSlider(tr(R.string.light), tweak.light, { model.tweak(key, tweak.copy(light = it)) }, {}, min = -0.5f, max = 0.5f, format = ::signed)
+                PrecisionRulerSlider(tr(R.string.color), tweak.color, { model.tweak(key, tweak.copy(color = it)) }, {}, min = -0.5f, max = 0.5f, toneGradient = Tokens.Swatch.temperature, format = ::signed)
             }
             val leads = ui.guided && ui.master?.key == key && tweak == Tweak()
-            SecondaryButton(if (leads) "Esta é a guia das outras" else "Usar como guia das outras", Modifier.padding(16.dp).fillMaxWidth(), if (leads) Icons.Check else null, !leads, 46.dp) { model.lead(key) }
+            SecondaryButton(if (leads) tr(R.string.is_guide) else tr(R.string.make_guide), Modifier.padding(16.dp).fillMaxWidth(), if (leads) Icons.Check else null, !leads, 46.dp) { model.lead(key) }
         }
     }
 }
@@ -170,17 +173,17 @@ fun CollageScreen(model: BatchViewModel, gallery: GalleryViewModel, keys: List<S
     val library by model.library.collectAsStateWithLifecycle()
     val c = Tokens.colors
     var lifted by remember { mutableStateOf<Int?>(null) }
-    val gate = rememberStorageGate { model.message("Sem permissão para gravar na galeria") }
+    val gate = rememberStorageGate { model.message(tr(R.string.no_permission_save)) }
     LaunchedEffect(Unit) { model.startCollage(keys) }
     fun leave() { model.leave(); if (ui.saved != null) onDone() else onClose() }
     BackHandler { leave() }
     Column(Modifier.fillMaxSize().safeDrawingPadding()) {
-        TopBar("Colagem", ::leave) {
-            IconTap(Icons.Shuffle, "Embaralhar", tint = c.secondary, size = 20.dp) { lifted = null; model.changeCollage { it.copy(keys = it.keys.shuffled()) } }
+        TopBar(tr(R.string.collage), ::leave) {
+            IconTap(Icons.Shuffle, tr(R.string.shuffle), tint = c.secondary, size = 20.dp) { lifted = null; model.changeCollage { it.copy(keys = it.keys.shuffled()) } }
         }
         Box(Modifier.weight(1f).fillMaxWidth(), Alignment.Center) {
             ui.page?.let { FittedStage(it, Modifier.fillMaxSize(), 16.dp) { Box(Modifier.fillMaxSize().border(1.dp, c.hairline)) } }
-                ?: if (ui.broken) Text("AS FOTOS NÃO ABRIRAM", style = Tokens.Type.micro, color = c.secondary) else ProgressLine(null, Modifier.size(120.dp, 2.dp))
+                ?: if (ui.broken) Text(tr(R.string.photos_failed), style = Tokens.Type.micro, color = c.secondary) else ProgressLine(null, Modifier.size(120.dp, 2.dp))
         }
         Hairline()
         Column(Modifier.background(c.surface)) {
@@ -191,7 +194,7 @@ fun CollageScreen(model: BatchViewModel, gallery: GalleryViewModel, keys: List<S
                         Modifier.size(44.dp).clip(Tokens.Radius.frame).border(if (lifted == i) 1.5.dp else 1.dp, if (lifted == i) c.accent else c.hairline, Tokens.Radius.frame).clickable {
                             val from = lifted
                             lifted = when (from) { null -> i; i -> null; else -> { model.changeCollage { s -> s.copy(keys = s.keys.toMutableList().apply { this[i] = set(from, this[i]) }) }; null } }
-                        }.semantics { contentDescription = "Posição ${i + 1}. Toque em duas fotos para trocá-las de lugar." },
+                        }.semantics { contentDescription = tr(R.string.collage_cell, i + 1) },
                     )
                 }
             }
@@ -204,8 +207,8 @@ fun CollageScreen(model: BatchViewModel, gallery: GalleryViewModel, keys: List<S
             )
             if (ui.busy) ProgressLine(null) else Hairline()
             Row(Modifier.fillMaxWidth().padding(16.dp), Arrangement.spacedBy(10.dp)) {
-                SecondaryButton("Enviar", Modifier.weight(1f), Icons.Share, !ui.busy && !ui.broken) { model.saveCollage { share(context, listOf(it)) } }
-                PrimaryButton(if (ui.busy) "Montando" else if (ui.saved != null) "Salva" else "Salvar", Modifier.weight(1f), if (ui.saved != null) Icons.Check else null, !ui.busy && !ui.broken && ui.saved == null) { gate { model.saveCollage() } }
+                SecondaryButton(tr(R.string.send), Modifier.weight(1f), Icons.Share, !ui.busy && !ui.broken) { model.saveCollage { share(context, listOf(it)) } }
+                PrimaryButton(if (ui.busy) tr(R.string.building) else if (ui.saved != null) tr(R.string.collage_done) else tr(R.string.save), Modifier.weight(1f), if (ui.saved != null) Icons.Check else null, !ui.busy && !ui.broken && ui.saved == null) { gate { model.saveCollage() } }
             }
         }
     }

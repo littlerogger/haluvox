@@ -21,8 +21,8 @@ android {
         applicationId = "com.littlerogger.haluvox"
         minSdk = 26
         targetSdk = 36
-        versionCode = 7
-        versionName = "3.3"
+        versionCode = 8
+        versionName = "3.4"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -71,7 +71,12 @@ android {
         }
     }
     buildFeatures { compose = true; buildConfig = true }
-    androidResources { noCompress += "webp" }
+    androidResources {
+        noCompress += "webp"
+        localeFilters += listOf("en", "pt", "es")
+    }
+    // Todos os idiomas no pacote da Play Store: a pessoa pode escolher um que não é o do celular.
+    bundle { language { enableSplit = false } }
     testOptions { unitTests.isReturnDefaultValues = true }
 }
 

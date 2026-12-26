@@ -5,6 +5,7 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
 import android.util.LruCache
+import com.littlerogger.haluvox.R
 import com.littlerogger.haluvox.model.EditState
 import com.littlerogger.haluvox.render.shrinkTo
 import kotlinx.coroutines.Dispatchers
@@ -15,6 +16,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import com.littlerogger.haluvox.tr
 import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
@@ -79,7 +81,7 @@ class Projects(private val context: Context) {
 
     /** Copia a foto para dentro do app. Só entra na lista quando houver uma edição ([save]). */
     suspend fun create(uri: Uri): String = withContext(Dispatchers.IO) {
-        val input = context.contentResolver.openInputStream(uri) ?: throw IOException("Arquivo indisponível")
+        val input = context.contentResolver.openInputStream(uri) ?: throw IOException(tr(R.string.file_unavailable))
         create { target ->
             input.use { from -> target.outputStream().use { from.copyTo(it) } }
             // Fotos sem data gravada (de mensagens, por exemplo) guardam aqui a da galeria.
@@ -139,7 +141,7 @@ class Projects(private val context: Context) {
         // Grava ao lado e troca: se o app cair no meio, o arquivo antigo continua inteiro.
         val fresh = File(folder(id), "edit.new")
         fresh.writeText(text)
-        if (!fresh.renameTo(File(folder(id), "edit.json"))) throw IOException("Não foi possível guardar esta edição")
+        if (!fresh.renameTo(File(folder(id), "edit.json"))) throw IOException(tr(R.string.edit_unsaved))
         show(id)
     }
 

@@ -5,6 +5,8 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
 import android.util.LruCache
+import com.littlerogger.haluvox.R
+import com.littlerogger.haluvox.Words
 import com.littlerogger.haluvox.lut.FloatCube
 import com.littlerogger.haluvox.lut.Grading
 import com.littlerogger.haluvox.lut.Lut
@@ -24,6 +26,7 @@ import java.util.UUID
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
+import com.littlerogger.haluvox.tr
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -63,18 +66,24 @@ class Library(private val context: Context) {
 
     fun filmOf(lut: String?): Film? = catalog.ofLut(lut) ?: current.value.customFilms.find { it.id == lut }
 
-    /** Nome curto do visual, para legendas: câmera, receita ou filme. */
-    fun nameOf(look: Look, style: Look = look): String {
+    /** Nome curto do visual, para legendas: câmera, receita ou filme. [say] diz em que idioma. */
+    fun nameOf(look: Look, style: Look = look, say: (Int) -> String = { tr(it) }): String {
         val camera = Cameras.all.find { style != Look() && it.look(catalog) == style }
         val recipe = current.value.recipes.find { style != Look() && it.look == style }
         val film = filmOf(look.lut)
         return when {
-            camera != null && look.lut == style.lut -> camera.name
+            camera != null && look.lut == style.lut -> say(camera.title)
             recipe != null && look.lut == style.lut -> recipe.name
             film != null -> film.shortName + (filmOf(look.lut2)?.let { " + ${it.shortName}" } ?: "")
-            else -> "Sem filme"
+            else -> say(R.string.no_film)
         }
     }
+
+    /** Os nomes dados pelo app ficam guardados em português, como sempre foi; aqui voltam no idioma atual. */
+    private val given by lazy { (Cameras.all.map { it.title } + R.string.no_film).associateBy(Words::stored) }
+
+    /** Como mostrar o nome guardado com um negativo. */
+    fun shown(name: String): String = given[name]?.let { tr(it) } ?: name
 
     /** Um filme puro não conta como receita: trocar por outro leva o corpo dele junto. */
     fun recipeOf(style: Look): Look {
@@ -199,9 +208,9 @@ class Library(private val context: Context) {
             val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
             resolver.open(uri).use { BitmapFactory.decodeStream(it, null, bounds) }
             val size = FloatCube.haldSize(bounds.outWidth, bounds.outHeight)
-                ?: throw IllegalArgumentException("Esta imagem não é um HaldCLUT. Para copiar as cores de uma foto, use \"Copiar estilo\".")
+                ?: throw IllegalArgumentException(tr(R.string.not_hald))
             val bitmap = resolver.open(uri).use { BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inScaled = false }) }
-                ?: throw IOException("Não foi possível ler a imagem")
+                ?: throw IOException(tr(R.string.image_failed))
             FloatCube.fromHald(Photos.pixels(bitmap), size)
         } else {
             resolver.open(uri).bufferedReader().useLines { FloatCube.parseCube(it) }
@@ -209,7 +218,7 @@ class Library(private val context: Context) {
         return store(cube.toLut(), name)
     }
 
-    private fun android.content.ContentResolver.open(uri: Uri) = openInputStream(uri) ?: throw IOException("Arquivo indisponível")
+    private fun android.content.ContentResolver.open(uri: Uri) = openInputStream(uri) ?: throw IOException(tr(R.string.file_unavailable))
 
     companion object {
         const val CUSTOM_PREFIX = "custom_"

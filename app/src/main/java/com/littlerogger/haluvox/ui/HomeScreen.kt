@@ -53,8 +53,10 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.littlerogger.haluvox.GalleryViewModel
+import com.littlerogger.haluvox.R
 import com.littlerogger.haluvox.data.Project
 import com.littlerogger.haluvox.data.Projects
+import com.littlerogger.haluvox.tr
 import com.littlerogger.haluvox.ui.kit.ActionRow
 import com.littlerogger.haluvox.ui.kit.ConfirmSheet
 import com.littlerogger.haluvox.ui.kit.IconTap
@@ -110,8 +112,8 @@ fun HomeScreen(
     Column(Modifier.fillMaxSize().safeDrawingPadding()) {
         Row(Modifier.fillMaxWidth().height(56.dp).padding(start = 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             Text("HALUVOX", Modifier.weight(1f), style = Tokens.Type.title.copy(fontSize = 16.sp, letterSpacing = 0.16.em), color = c.text)
-            IconTap(Icons.Book, "Guia dos filmes", tint = c.secondary, size = 20.dp, onClick = onGuide)
-            IconTap(Icons.Settings, "Preferências", tint = c.secondary, size = 20.dp, onClick = onSettings)
+            IconTap(Icons.Book, tr(R.string.film_guide), tint = c.secondary, size = 20.dp, onClick = onGuide)
+            IconTap(Icons.Settings, tr(R.string.settings), tint = c.secondary, size = 20.dp, onClick = onSettings)
         }
         LazyVerticalGrid(
             GridCells.Fixed(columns), Modifier.weight(1f), state, contentPadding = PaddingValues(16.dp, 4.dp, 16.dp, 20.dp),
@@ -122,9 +124,9 @@ fun HomeScreen(
             if (ui.photos.isNotEmpty()) item(key = "recent", span = full) {
                 Column(Modifier.padding(top = 4.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("NO CELULAR", Modifier.weight(1f), style = Tokens.Type.micro, color = c.secondary)
+                        Text(tr(R.string.on_phone), Modifier.weight(1f), style = Tokens.Type.micro, color = c.secondary)
                         Text(
-                            "VER TODAS", Modifier.clip(Tokens.Radius.frame).clickable(role = Role.Button) { onGallery(null) }.padding(horizontal = 8.dp, vertical = 10.dp),
+                            tr(R.string.see_all), Modifier.clip(Tokens.Radius.frame).clickable(role = Role.Button) { onGallery(null) }.padding(horizontal = 8.dp, vertical = 10.dp),
                             style = Tokens.Type.micro, color = c.text,
                         )
                     }
@@ -141,7 +143,7 @@ fun HomeScreen(
             if (projects.isEmpty()) item(key = "empty", span = full) { EmptyTable { onGallery(null) } }
             else item(key = "title", span = full) {
                 Row(Modifier.padding(top = 8.dp)) {
-                    Text("NEGATIVOS", Modifier.weight(1f), style = Tokens.Type.micro, color = c.secondary)
+                    Text(tr(R.string.negatives).uppercase(), Modifier.weight(1f), style = Tokens.Type.micro, color = c.secondary)
                     Text("${projects.size}", style = Tokens.Type.code, color = c.secondary)
                 }
             }
@@ -150,10 +152,10 @@ fun HomeScreen(
             }
         }
         Row(Modifier.fillMaxWidth().background(c.canvas).padding(horizontal = 16.dp, vertical = 12.dp), Arrangement.spacedBy(16.dp), Alignment.CenterVertically) {
-            SecondaryButton("Galeria", Modifier.weight(1f), Icons.Images, height = 56.dp) { onGallery(null) }
+            SecondaryButton(tr(R.string.gallery), Modifier.weight(1f), Icons.Images, height = 56.dp) { onGallery(null) }
             Box(
                 Modifier.size(68.dp).clip(CircleShape).border(1.5.dp, c.text, CircleShape).padding(6.dp).background(c.text, CircleShape)
-                    .clickable(role = Role.Button, onClick = onCamera).semantics { contentDescription = "Câmera" },
+                    .clickable(role = Role.Button, onClick = onCamera).semantics { contentDescription = tr(R.string.camera) },
                 Alignment.Center,
             ) {
                 Icon(Icons.Camera, null, Modifier.size(24.dp), tint = c.canvas)
@@ -162,14 +164,14 @@ fun HomeScreen(
         }
     }
     held?.let { p ->
-        Sheet({ held = null }, p.film) {
-            ActionRow(Icons.Film, "Abrir com os ajustes") { held = null; from = p.id; onOpen(p) }
-            ActionRow(Icons.Layers, "Usar como guia em outras fotos", "Elas recebem o mesmo filme, a mesma luz e a mesma cor") { held = null; onLead(p) }
-            ActionRow(Icons.Trash, "Apagar negativo", "As cópias já salvas na galeria continuam lá", c.danger) { held = null; removing = p }
+        Sheet({ held = null }, p.title()) {
+            ActionRow(Icons.Film, tr(R.string.open_with_edits)) { held = null; from = p.id; onOpen(p) }
+            ActionRow(Icons.Layers, tr(R.string.use_as_guide), tr(R.string.use_as_guide_about)) { held = null; onLead(p) }
+            ActionRow(Icons.Trash, tr(R.string.delete_negative), tr(R.string.delete_negative_about), c.danger) { held = null; removing = p }
         }
     }
     removing?.let { p ->
-        ConfirmSheet("Apagar este negativo?", if (p.draft) "A edição ainda não foi salva na galeria e será perdida." else "A foto salva continua na galeria, mas não poderá ser reaberta com os ajustes.", "Apagar", onClose = { removing = null }) { onDelete(p) }
+        ConfirmSheet(tr(R.string.delete_negative_q), if (p.draft) tr(R.string.draft_lost) else tr(R.string.saved_stays), tr(R.string.delete), onClose = { removing = null }) { onDelete(p) }
     }
 }
 
@@ -184,9 +186,9 @@ private fun DraftCard(projects: Projects, p: Project, travels: Boolean, onClick:
         Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.padding(end = 7.dp).size(4.dp).background(c.accent, CircleShape))
-                Text("CONTINUAR EDIÇÃO", style = Tokens.Type.micro, color = c.text)
+                Text(tr(R.string.continue_edit), style = Tokens.Type.micro, color = c.text)
             }
-            Text(p.film, Modifier.padding(top = 5.dp), style = Tokens.Type.body, color = c.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(p.title(), Modifier.padding(top = 5.dp), style = Tokens.Type.body, color = c.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(dateOf(p.updated).short(), style = Tokens.Type.code, color = c.secondary)
         }
         Icon(Icons.Right, null, Modifier.padding(end = 6.dp).size(18.dp), tint = c.secondary)
@@ -197,14 +199,14 @@ private fun DraftCard(projects: Projects, p: Project, travels: Boolean, onClick:
 @Composable
 private fun Negative(projects: Projects, p: Project, number: Int, travels: Boolean, onHold: () -> Unit, onClick: () -> Unit) {
     val c = Tokens.colors
-    Column(Modifier.combinedClickable(onLongClickLabel = "Mais opções", onLongClick = onHold, onClick = onClick)) {
+    Column(Modifier.combinedClickable(onLongClickLabel = tr(R.string.more_options), onLongClick = onHold, onClick = onClick)) {
         Box(Modifier.fillMaxWidth().aspectRatio(0.86f).travels(travels).clip(Tokens.Radius.frame).background(c.elevated).border(1.dp, c.hairline, Tokens.Radius.frame)) {
-            rememberProjectThumb(projects, p)?.let { Picture(it, Modifier.fillMaxSize(), "Foto em ${p.film}") }
-            if (p.draft) Box(Modifier.align(Alignment.TopEnd).padding(8.dp).size(6.dp).background(c.accent, CircleShape).semantics { contentDescription = "Rascunho" })
+            rememberProjectThumb(projects, p)?.let { Picture(it, Modifier.fillMaxSize(), tr(R.string.photo_in, p.title())) }
+            if (p.draft) Box(Modifier.align(Alignment.TopEnd).padding(8.dp).size(6.dp).background(c.accent, CircleShape).semantics { contentDescription = tr(R.string.draft) })
         }
         Row(Modifier.padding(top = 6.dp)) {
             Text("%02dA".format(number), style = Tokens.Type.code, color = c.accent)
-            Text(p.film.uppercase(), Modifier.weight(1f).padding(horizontal = 6.dp), style = Tokens.Type.code, color = c.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(p.title().uppercase(), Modifier.weight(1f).padding(horizontal = 6.dp), style = Tokens.Type.code, color = c.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         Text(dateOf(p.updated).short(), style = Tokens.Type.code, color = c.secondary)
     }
@@ -214,8 +216,8 @@ private fun Negative(projects: Projects, p: Project, number: Int, travels: Boole
 private fun EmptyTable(onOpen: () -> Unit) = ViewfinderCorners(Modifier.padding(top = 24.dp).fillMaxWidth().height(300.dp)) {
     val c = Tokens.colors
     Column(Modifier.padding(horizontal = 28.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Text("NENHUM NEGATIVO ABERTO", style = Tokens.Type.micro, color = c.text, textAlign = TextAlign.Center)
-        Text("Abra uma foto para revelar com filmes clássicos.", Modifier.padding(top = 10.dp, bottom = 22.dp), style = Tokens.Type.body, color = c.secondary, textAlign = TextAlign.Center)
-        PrimaryButton("Abrir foto", onClick = onOpen)
+        Text(tr(R.string.no_negatives), style = Tokens.Type.micro, color = c.text, textAlign = TextAlign.Center)
+        Text(tr(R.string.no_negatives_about), Modifier.padding(top = 10.dp, bottom = 22.dp), style = Tokens.Type.body, color = c.secondary, textAlign = TextAlign.Center)
+        PrimaryButton(tr(R.string.open_photo), onClick = onOpen)
     }
 }

@@ -1,6 +1,7 @@
 package com.littlerogger.haluvox
 
 import android.content.Context
+import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
@@ -21,6 +22,7 @@ import com.littlerogger.haluvox.data.Projects
 import com.littlerogger.haluvox.data.Resolution
 import com.littlerogger.haluvox.model.Backdrop
 import com.littlerogger.haluvox.model.BackdropMode
+import com.littlerogger.haluvox.model.Cameras
 import com.littlerogger.haluvox.model.EditState
 import com.littlerogger.haluvox.model.FrameStyle
 import com.littlerogger.haluvox.model.Look
@@ -37,6 +39,7 @@ import com.littlerogger.haluvox.render.Marks
 import com.littlerogger.haluvox.render.Photos
 import com.littlerogger.haluvox.render.Source
 import com.littlerogger.haluvox.smart.PersonFinder
+import java.util.Locale
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -225,8 +228,26 @@ class HaluvoxRenderTest {
     }
 
     @Test fun guiaTemPaginaParaTodoFilme() {
-        val guide = Guide.load(context, library.catalog)
+        val guide = Guide.load(library.catalog)
         library.catalog.films.forEach { assertTrue(it.id, guide.page(it).story.isNotBlank()) }
+    }
+
+    /** Os negativos guardam o nome em português; cada idioma mostra o seu, e nome de filme não muda. */
+    @Test fun nomeGuardadoVoltaNoIdiomaDoApp() {
+        try {
+            for (tag in listOf("en", "es", "pt")) {
+                Words.open(context.createConfigurationContext(Configuration().apply { setLocale(Locale.forLanguageTag(tag)) }))
+                assertEquals(tag, Words.locale.language)
+                for (camera in Cameras.all) {
+                    val stored = library.nameOf(camera.look(library.catalog), say = Words::stored)
+                    assertEquals(camera.name, library.shown(stored))
+                }
+                assertEquals("Rua P&B", Words.stored(R.string.camera_street_bw))
+                assertEquals("Portra 400", library.shown("Portra 400"))
+            }
+        } finally {
+            Words.open(context)
+        }
     }
 
     /** Sem ninguém na foto, o app avisa em vez de recortar qualquer coisa. */

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Idiomas oferecidos nas configurações do Android 13 em diante. Os mesmos de Language, em Words.kt. -->
+<locale-config xmlns:android="http://schemas.android.com/apk/res/android">
+    <locale android:name="en" />
+    <locale android:name="pt" />
+    <locale android:name="es" />
+</locale-config>

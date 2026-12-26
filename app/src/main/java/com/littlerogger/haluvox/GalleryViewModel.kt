@@ -78,7 +78,7 @@ class GalleryViewModel(app: Application) : AndroidViewModel(app) {
                 throw e
             } catch (e: Exception) {
                 deleting = emptyList()
-                core.say(core.explain(e, "Não foi possível apagar"))
+                core.say(core.explain(e, tr(R.string.delete_failed)))
             }
         }
     }
@@ -88,7 +88,7 @@ class GalleryViewModel(app: Application) : AndroidViewModel(app) {
         if (n == 0) { refresh(); return } // o app foi fechado com a tela do sistema aberta
         favorite(deleting.map { it.toString() }, on = false)
         deleting = emptyList()
-        core.say(if (n == 1) "Foto apagada" else "$n fotos apagadas")
+        core.say(many(R.plurals.photos_deleted, n))
         refresh()
     }
 }

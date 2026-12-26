@@ -8,14 +8,18 @@ import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RectF
 import android.graphics.Typeface
+import com.littlerogger.haluvox.R
+import com.littlerogger.haluvox.tr
 import kotlin.math.ceil
 import kotlin.math.max
 import kotlin.math.roundToInt
 import kotlin.math.sqrt
 import kotlin.random.Random
 
-enum class CollageLayout(val label: String, val min: Int, val max: Int) {
-    CONTACT("Folha de contato", 2, 24), BOOTH("Cabine", 2, 6), DIPTYCH("Díptico", 2, 3), ALBUM("Álbum", 1, 6), GRID("Grade", 2, 12)
+enum class CollageLayout(private val word: Int, val min: Int, val max: Int) {
+    CONTACT(R.string.camera_contact_sheet, 2, 24), BOOTH(R.string.collage_booth, 2, 6), DIPTYCH(R.string.collage_diptych, 2, 3), ALBUM(R.string.collage_album, 1, 6), GRID(R.string.grid, 2, 12);
+
+    val label get() = tr(word)
 }
 
 /** Página pronta para montar: [width] x [height] em unidades livres e onde vai cada foto. */

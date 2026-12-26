@@ -25,7 +25,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.littlerogger.haluvox.R
 import com.littlerogger.haluvox.data.UpdateState
+import com.littlerogger.haluvox.tr
 import com.littlerogger.haluvox.ui.kit.ConfirmSheet
 import com.littlerogger.haluvox.ui.kit.Icons
 import com.littlerogger.haluvox.ui.kit.ProgressLine
@@ -38,13 +40,13 @@ fun rememberInstallPermission(then: () -> Unit): () -> Unit {
     var asking by remember { mutableStateOf(false) }
     val screen = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { if (updates.allowed()) then() }
     if (asking) ConfirmSheet(
-        "Deixar o Haluvox se atualizar?", "Na próxima tela do Android, ligue a chave que permite instalar aplicativos por aqui e volte. É só desta vez.",
-        "Continuar", danger = false, onClose = { asking = false },
+        tr(R.string.allow_update_q), tr(R.string.allow_update),
+        tr(R.string.go_on), danger = false, onClose = { asking = false },
     ) { screen.launch(updates.permission()) }
     return { if (updates.allowed()) then() else asking = true }
 }
 
-fun UpdateState.step(): String? = progress?.let { if (it < 1f) "BAIXANDO ${(it * 100).roundToInt()}%" else "INSTALANDO" }
+fun UpdateState.step(): String? = progress?.let { if (it < 1f) tr(R.string.downloading_percent, (it * 100).roundToInt()) else tr(R.string.installing) }
 
 /** Convite no alto do início quando há uma versão mais nova. */
 @Composable
@@ -61,11 +63,11 @@ fun UpdateCard(state: UpdateState, modifier: Modifier = Modifier) {
             Column(Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.padding(end = 7.dp).size(4.dp).background(c.accent, CircleShape))
-                    Text(step ?: "ATUALIZAR PARA A ${state.version}", style = Tokens.Type.micro, color = c.text)
+                    Text(step ?: tr(R.string.update_to, state.version).uppercase(), style = Tokens.Type.micro, color = c.text)
                 }
-                val news = state.notes.lineSequence().map { it.trim().trimStart('-', '*', '#', ' ') }.firstOrNull { it.isNotEmpty() }
+                val news = state.news.lineSequence().map { it.trim().trimStart('-', '*', '#', ' ') }.firstOrNull { it.isNotEmpty() }
                 Text(
-                    if (step == null) news ?: "Toque para baixar e instalar" else "O app fecha para trocar de versão; é só abrir de novo.",
+                    if (step == null) news ?: tr(R.string.tap_to_install) else tr(R.string.will_close),
                     Modifier.padding(top = 5.dp), style = Tokens.Type.small, color = c.secondary, maxLines = 2, overflow = TextOverflow.Ellipsis,
                 )
             }

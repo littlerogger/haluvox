@@ -19,6 +19,8 @@ import androidx.core.content.edit
 import androidx.core.content.pm.PackageInfoCompat
 import com.littlerogger.haluvox.BuildConfig
 import com.littlerogger.haluvox.Haluvox
+import com.littlerogger.haluvox.R
+import com.littlerogger.haluvox.tr
 import java.io.File
 import java.io.IOException
 import java.net.HttpURLConnection
@@ -71,7 +73,7 @@ class Updates(private val app: Haluvox) {
         val before = prefs.getString("version", null)
         if (before != current) {
             prefs.edit { putString("version", current) }
-            if (before != null) app.say("Haluvox atualizado para a versão $current")
+            if (before != null) app.say(tr(R.string.updated_to, current))
         }
         if (installing?.isActive != true) {
             ended() // a pergunta do Android ficou sem resposta: dá para tentar de novo
@@ -89,7 +91,7 @@ class Updates(private val app: Haluvox) {
             ui.update { it.copy(checking = true) }
             try {
                 look()
-                if (!quiet && release == null) app.say("Você já tem a versão mais nova")
+                if (!quiet && release == null) app.say(tr(R.string.up_to_date))
             } catch (e: IOException) {
                 if (quiet) Log.w("Haluvox", "atualização", e) else app.say(app.explain(e, NO_ANSWER))
             } finally {
@@ -126,7 +128,7 @@ class Updates(private val app: Haluvox) {
                 ui.update { it.copy(progress = 0f) }
                 look() // o que foi visto há horas pode já ter sido trocado
                 val r = release
-                if (r == null) { ended(); app.say("Você já tem a versão mais nova"); return@launch }
+                if (r == null) { ended(); app.say(tr(R.string.up_to_date)); return@launch }
                 val apk = fetch(r)
                 app.settle()
                 hand(apk, quiet = false)
@@ -136,7 +138,7 @@ class Updates(private val app: Haluvox) {
                 throw e
             } catch (e: Exception) {
                 ended()
-                app.say(app.explain(e, "Não foi possível atualizar"))
+                app.say(app.explain(e, tr(R.string.update_failed)))
             }
         }
     }
@@ -193,22 +195,22 @@ class Updates(private val app: Haluvox) {
         setRequestProperty("User-Agent", "Haluvox")
     }
 
-    private fun answer(c: HttpURLConnection): Int = try { c.responseCode } catch (e: IOException) { throw IOException("Sem conexão com a internet", e) }
+    private fun answer(c: HttpURLConnection): Int = try { c.responseCode } catch (e: IOException) { throw IOException(tr(R.string.offline), e) }
 
     private suspend fun fetch(r: Release): File = withContext(Dispatchers.IO) {
         ui.update { it.copy(progress = 0f) }
         val apk = File(folder, "${r.version}.apk")
         if (!apk.exists() || hash(apk) != r.sha256) {
             folder.deleteRecursively(); folder.mkdirs()
-            if (folder.usableSpace < r.size * 2 + SPARE) throw IOException("Falta espaço no celular")
+            if (folder.usableSpace < r.size * 2 + SPARE) throw IOException(tr(R.string.phone_full))
             val part = File(folder, "part")
             try { download(r, part) } catch (e: Exception) { part.delete(); throw e }
-            if (!part.renameTo(apk)) throw IOException("Não foi possível guardar a atualização")
+            if (!part.renameTo(apk)) throw IOException(tr(R.string.update_unsaved))
         }
         val inside = app.packageManager.getPackageArchiveInfo(apk.path, 0)
         if (inside == null || inside.packageName != app.packageName || PackageInfoCompat.getLongVersionCode(inside) <= PackageInfoCompat.getLongVersionCode(installed)) {
             folder.deleteRecursively()
-            throw IOException("A atualização publicada não serve para este app")
+            throw IOException(tr(R.string.update_unfit))
         }
         ui.update { it.copy(progress = 1f) }
         apk
@@ -288,8 +290,8 @@ class Updates(private val app: Haluvox) {
     private companion object {
         const val JOB = 1
         const val SPARE = 50L * 1024 * 1024
-        const val NO_ANSWER = "O GitHub não respondeu. Tente mais tarde"
-        const val CUT = "O download foi interrompido. Tente de novo"
+        val NO_ANSWER get() = tr(R.string.github_silent)
+        val CUT get() = tr(R.string.download_cut)
         val PAUSE = TimeUnit.HOURS.toMillis(6)
     }
 }
@@ -314,10 +316,10 @@ class UpdateReceiver : BroadcastReceiver() {
                 Log.w("Haluvox", "instalação: $status ${intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE)}")
                 if (!quiet) when (status) {
                     PackageInstaller.STATUS_FAILURE_ABORTED -> Unit // a pessoa cancelou
-                    PackageInstaller.STATUS_FAILURE_STORAGE -> app.say("Falta espaço no celular")
-                    PackageInstaller.STATUS_FAILURE_CONFLICT -> app.say("A atualização não combina com o app instalado")
-                    PackageInstaller.STATUS_FAILURE_BLOCKED -> app.say("O celular bloqueou a instalação")
-                    else -> app.say("Não foi possível atualizar")
+                    PackageInstaller.STATUS_FAILURE_STORAGE -> app.say(tr(R.string.phone_full))
+                    PackageInstaller.STATUS_FAILURE_CONFLICT -> app.say(tr(R.string.update_conflict))
+                    PackageInstaller.STATUS_FAILURE_BLOCKED -> app.say(tr(R.string.update_blocked))
+                    else -> app.say(tr(R.string.update_failed))
                 }
             }
         }

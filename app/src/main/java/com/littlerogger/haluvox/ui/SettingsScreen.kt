@@ -1,5 +1,6 @@
 package com.littlerogger.haluvox.ui
 
+import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Column
@@ -27,7 +28,12 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.littlerogger.haluvox.Language
+import com.littlerogger.haluvox.R
+import com.littlerogger.haluvox.Words
 import com.littlerogger.haluvox.data.ThemeMode
+import com.littlerogger.haluvox.many
+import com.littlerogger.haluvox.tr
 import com.littlerogger.haluvox.ui.kit.ActionRow
 import com.littlerogger.haluvox.ui.kit.ConfirmSheet
 import com.littlerogger.haluvox.ui.kit.Hairline
@@ -61,47 +67,53 @@ fun SettingsScreen(onClose: () -> Unit, onGuide: () -> Unit) {
     val version = remember { context.packageManager.getPackageInfo(context.packageName, 0).versionName }
 
     Column(Modifier.fillMaxSize().safeDrawingPadding()) {
-        TopBar("Preferências", onClose)
+        TopBar(tr(R.string.settings), onClose)
         Column(Modifier.verticalScroll(rememberScrollState())) {
-            Label("Tema")
+            Label(tr(R.string.theme))
             Segmented(ThemeMode.entries, settings.theme, Modifier.padding(horizontal = 16.dp), label = { it.label }) { mode -> core.settings.update { it.copy(theme = mode) } }
-            ToggleRow("Animações", settings.motion, Modifier.padding(top = 10.dp), "Abertura, trocas de filme e de câmera, passagem entre telas") { on -> core.settings.update { it.copy(motion = on) } }
-            Label("Negativos")
+            Label(tr(R.string.language))
+            var language by remember { mutableStateOf(Words.chosen(context)) }
+            val screen = LocalActivity.current
+            Segmented(Language.entries, language, Modifier.padding(horizontal = 16.dp), label = { it.label }) { l ->
+                if (l != language && screen != null) { language = l; Words.choose(screen, l) }
+            }
+            ToggleRow(tr(R.string.animations), settings.motion, Modifier.padding(top = 10.dp), tr(R.string.animations_about)) { on -> core.settings.update { it.copy(motion = on) } }
+            Label(tr(R.string.negatives))
             Text(
-                "${projects.size} guardados · ${weight(bytes).takeIf { bytes > 0 } ?: "0 KB"}", Modifier.padding(horizontal = 16.dp), style = Tokens.Type.value, color = c.text,
+                many(R.plurals.kept, projects.size, weight(bytes).takeIf { bytes > 0 } ?: "0 KB"), Modifier.padding(horizontal = 16.dp), style = Tokens.Type.value, color = c.text,
             )
             Text(
-                "O app guarda uma cópia da foto original para você reabrir a edição quando quiser. Essas cópias não aparecem na galeria.",
+                tr(R.string.kept_about),
                 Modifier.padding(16.dp, 6.dp), style = Tokens.Type.small, color = c.secondary,
             )
-            ActionRow(Icons.Trash, "Liberar espaço", if (finished.isEmpty()) "Nada para apagar" else if (finished.size == 1) "Apaga 1 negativo já salvo na galeria" else "Apaga ${finished.size} negativos já salvos na galeria", enabled = finished.isNotEmpty()) { clearing = true }
+            ActionRow(Icons.Trash, tr(R.string.free_space), if (finished.isEmpty()) tr(R.string.nothing_to_delete) else many(R.plurals.deletes_saved, finished.size), enabled = finished.isNotEmpty()) { clearing = true }
             val progress = moving
             if (progress == null) {
-                ActionRow(Icons.Pack, "Guardar em um envelope", "Um arquivo com fotos originais, ajustes, receitas e filtros, para o Drive ou o computador", enabled = projects.isNotEmpty() || library.recipes.isNotEmpty() || library.customFilms.isNotEmpty()) {
+                ActionRow(Icons.Pack, tr(R.string.pack), tr(R.string.pack_about), enabled = projects.isNotEmpty() || library.recipes.isNotEmpty() || library.customFilms.isNotEmpty()) {
                     save.launch("Haluvox ${java.time.LocalDate.now()}.zip")
                 }
-                ActionRow(Icons.Unpack, "Abrir um envelope", "Traz tudo de volta sem mexer no que já está aqui") { open.launch(arrayOf("application/zip", "application/x-zip-compressed", "application/octet-stream")) }
+                ActionRow(Icons.Unpack, tr(R.string.unpack), tr(R.string.unpack_about)) { open.launch(arrayOf("application/zip", "application/x-zip-compressed", "application/octet-stream")) }
             } else Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f).padding(end = 12.dp)) {
-                    Text("ENVELOPE ${(progress * 100).roundToInt()}%", Modifier.padding(bottom = 10.dp), style = Tokens.Type.code, color = c.text)
+                    Text(tr(R.string.envelope_percent, (progress * 100).roundToInt()), Modifier.padding(bottom = 10.dp), style = Tokens.Type.code, color = c.text)
                     ProgressLine(progress)
                 }
-                SecondaryButton("Parar", height = 44.dp) { core.stopEnvelope() }
+                SecondaryButton(tr(R.string.stop), height = 44.dp) { core.stopEnvelope() }
             }
             if (core.updates.supported) {
-                Label("Atualização")
+                Label(tr(R.string.update_section))
                 UpdateRows("Haluvox $version")
             }
             Hairline(Modifier.padding(top = 8.dp))
-            ActionRow(Icons.Book, "Guia dos filmes", "História e uso de cada filme", onClick = onGuide)
-            ActionRow(Icons.Info, "Créditos e licenças", "Haluvox $version") { credits = true }
+            ActionRow(Icons.Book, tr(R.string.film_guide), tr(R.string.film_guide_about), onClick = onGuide)
+            ActionRow(Icons.Info, tr(R.string.credits), "Haluvox $version") { credits = true }
         }
     }
-    if (clearing) ConfirmSheet("Apagar ${finished.size} negativos?", "As fotos salvas continuam na galeria, mas não poderão ser reabertas com os ajustes. Rascunhos ficam.", "Apagar", onClose = { clearing = false }) {
+    if (clearing) ConfirmSheet(many(R.plurals.delete_negatives_q, finished.size), tr(R.string.delete_negatives_about), tr(R.string.delete), onClose = { clearing = false }) {
         scope.launch { core.projects.delete(finished.map { it.id }); bytes = core.projects.bytes() }
     }
-    if (credits) Sheet({ credits = false }, "Créditos e licenças") {
-        Column(Modifier.heightIn(max = 520.dp).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) { Text(CREDITS + if (core.updates.supported) " A internet só é usada para procurar versões novas do app no GitHub: suas fotos não saem do celular." else " O app não tem acesso à internet: suas fotos não saem do celular.", style = Tokens.Type.body, color = c.secondary) }
+    if (credits) Sheet({ credits = false }, tr(R.string.credits)) {
+        Column(Modifier.heightIn(max = 520.dp).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) { Text(tr(R.string.credits_text) + " " + tr(if (core.updates.supported) R.string.internet_updates else R.string.internet_none), style = Tokens.Type.body, color = c.secondary) }
     }
 }
 
@@ -120,10 +132,10 @@ private fun UpdateRows(installed: String) {
             Text(step, Modifier.padding(bottom = 10.dp), style = Tokens.Type.code, color = Tokens.colors.text)
             ProgressLine(state.progress?.takeIf { it < 1f })
         }
-        if (state.progress!! < 1f) SecondaryButton("Parar", height = 44.dp) { updates.stop() }
-    } else if (state.version != null) ActionRow(Icons.Download, "Atualizar para a ${state.version}", state.notes.ifBlank { "Baixa e instala por cima, sem perder nada" }, onClick = install)
-    else ActionRow(Icons.Download, "Procurar atualização", if (state.checking) "Procurando…" else installed, enabled = !state.checking) { updates.check() }
-    if (updates.canBeAutomatic) ToggleRow("Atualizar sozinho", state.automatic && allowed, detail = "De madrugada, no Wi-Fi, com o celular parado") { on -> if (on) turnOn() else updates.automatic(false) }
+        if (state.progress!! < 1f) SecondaryButton(tr(R.string.stop), height = 44.dp) { updates.stop() }
+    } else if (state.version != null) ActionRow(Icons.Download, tr(R.string.update_to, state.version), state.news.ifBlank { tr(R.string.installs_over) }, onClick = install)
+    else ActionRow(Icons.Download, tr(R.string.check_updates), if (state.checking) tr(R.string.checking) else installed, enabled = !state.checking) { updates.check() }
+    if (updates.canBeAutomatic) ToggleRow(tr(R.string.update_alone), state.automatic && allowed, detail = tr(R.string.update_overnight)) { on -> if (on) turnOn() else updates.automatic(false) }
 }
 
 @Composable
@@ -136,23 +148,9 @@ fun GuideScreen(onClose: () -> Unit) {
     val library by core.library.state.collectAsStateWithLifecycle()
     var open by rememberSaveable { mutableStateOf<String?>(null) }
     LaunchedEffect(Unit) { core.prepareGuide() }
-    FilmBrowser(core.library.catalog, library, core.guideThumbs, "Guia dos filmes", { false }, onClose) { open = it.id }
+    FilmBrowser(core.library.catalog, library, core.guideThumbs, tr(R.string.film_guide), Icons.Back, { false }, onClose) { open = it.id }
     open?.let { id ->
         val film = core.library.catalog.byId(id) ?: library.customFilms.find { it.id == id }
         if (film != null) FilmPageScreen(film, library, core.guideLarge, { open = null }, use = null)
     }
 }
-
-private const val CREDITS =
-    "As simulações de filme são obras da comunidade de fotografia livre, sob licença Creative Commons Atribuição-CompartilhaIgual 4.0 (CC BY-SA 4.0). " +
-        "Foram convertidas para cubos de 33 pontos para uso no celular.\n\n" +
-        "RawTherapee Film Simulation Collection: Pat David, Pavlov Dmitry e Michael Ezra\n" +
-        "PictureFX: Marc Roovers\n" +
-        "Cópias de cinema (2383, 2393, 3510, 3513): Juan Melara\n" +
-        "Coleção Vintage: repositório cyangraphics/clut\n\n" +
-        "creativecommons.org/licenses/by-sa/4.0\n\n" +
-        "Ícones: Lucide (licença ISC). Letras: Inter, JetBrains Mono, Reenie Beanie e Anybody (SIL Open Font License 1.1) e Special Elite (Apache 2.0). " +
-        "Foto de exemplo do guia: Chelsea, de Stéfan van der Walt (CC0).\n\n" +
-        "Os nomes de marcas e filmes servem apenas para indicar qual película cada simulação procura imitar. O Haluvox não tem vínculo com Kodak, Fujifilm, " +
-        "Polaroid, Ilford, Agfa, Rollei ou Lomography, nem é endossado por elas.\n\n" +
-        "A sugestão automática e o recorte de pessoas usam o ML Kit do Google direto no aparelho."

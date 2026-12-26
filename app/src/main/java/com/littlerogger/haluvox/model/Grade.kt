@@ -1,11 +1,17 @@
 package com.littlerogger.haluvox.model
 
+import com.littlerogger.haluvox.R
+import com.littlerogger.haluvox.tr
 import org.json.JSONArray
 import org.json.JSONObject
 import kotlin.math.abs
 
 /** Canais da curva de tons. */
-enum class Channel(val label: String) { ALL("Geral"), RED("Vermelho"), GREEN("Verde"), BLUE("Azul") }
+enum class Channel(private val word: Int) {
+    ALL(R.string.channel_all), RED(R.string.channel_red), GREEN(R.string.channel_green), BLUE(R.string.channel_blue);
+
+    val label get() = tr(word)
+}
 
 /** Curva em cinco pontos de posição fixa (sombras a realces); cada um só sobe ou desce. */
 data class Curve(val y: List<Float> = FLAT) {
@@ -35,9 +41,11 @@ data class Curve(val y: List<Float> = FLAT) {
 }
 
 /** Famílias de cor; [center] em graus no círculo de matizes. */
-enum class Hue(val label: String, val center: Float) {
-    RED("Vermelhos", 0f), ORANGE("Pele e laranja", 28f), YELLOW("Amarelos", 58f), GREEN("Verdes", 115f),
-    CYAN("Cianos", 180f), BLUE("Azuis", 220f), PURPLE("Roxos", 268f), MAGENTA("Magentas", 315f);
+enum class Hue(private val word: Int, val center: Float) {
+    RED(R.string.hue_red, 0f), ORANGE(R.string.hue_orange, 28f), YELLOW(R.string.hue_yellow, 58f), GREEN(R.string.hue_green, 115f),
+    CYAN(R.string.hue_cyan, 180f), BLUE(R.string.hue_blue, 220f), PURPLE(R.string.hue_purple, 268f), MAGENTA(R.string.hue_magenta, 315f);
+
+    val label get() = tr(word)
 
     companion object {
         /** Peso de cada família em um matiz: as duas vizinhas se misturam e somam 1. */
@@ -102,7 +110,11 @@ private fun JSONArray.numbers(group: Int): List<Float> =
     List(length() - length() % group) { i -> getDouble(i).toFloat().let { if (it.isFinite()) it.coerceIn(-4f, 4f) else 0f } }
 
 /** O que fazer com o que está atrás da pessoa. A ordem é a usada pelo shader. */
-enum class BackdropMode(val label: String) { NONE("Igual"), BLUR("Desfocado"), MONO("P&B"), DARK("Escuro"), FILM("Outro filme") }
+enum class BackdropMode(private val word: Int) {
+    NONE(R.string.backdrop_same), BLUR(R.string.backdrop_blur), MONO(R.string.group_mono), DARK(R.string.backdrop_dark), FILM(R.string.backdrop_film);
+
+    val label get() = tr(word)
+}
 
 data class Backdrop(val mode: BackdropMode = BackdropMode.NONE, val amount: Float = 0.6f, val lut: String? = null) {
     fun toJson(): JSONObject = JSONObject().put("mode", mode.name).put("amount", amount.toDouble()).apply { lut?.let { put("lut", it) } }
@@ -139,10 +151,12 @@ data class Light(val dabs: List<Float>, val radius: Float) {
     }
 }
 
-enum class MarkKind(val label: String, val isText: Boolean) {
-    TYPEWRITER("Máquina", true), HAND("À mão", true), LABEL("Etiqueta", true), MONO("Técnica", true), SANS("Limpa", true),
-    TAPE("Fita", false), POSTMARK("Carimbo postal", false), CIRCLE("Lápis: círculo", false), CROSS("Lápis: xis", false),
-    ARROW("Lápis: seta", false), STAR("Estrela", false), HEART("Coração", false), REC("REC", false),
+enum class MarkKind(private val word: Int?, val isText: Boolean) {
+    TYPEWRITER(R.string.mark_typewriter, true), HAND(R.string.mark_hand, true), LABEL(R.string.mark_label, true), MONO(R.string.mark_mono, true), SANS(R.string.mark_sans, true),
+    TAPE(R.string.mark_tape, false), POSTMARK(R.string.mark_postmark, false), CIRCLE(R.string.mark_circle, false), CROSS(R.string.mark_cross, false),
+    ARROW(R.string.mark_arrow, false), STAR(R.string.mark_star, false), HEART(R.string.mark_heart, false), REC(null, false);
+
+    val label get() = word?.let { tr(it) } ?: name
 }
 
 /** Texto ou carimbo. Centro em 0..1 da foto pronta, tamanho em fração do lado maior e ângulo em graus. */

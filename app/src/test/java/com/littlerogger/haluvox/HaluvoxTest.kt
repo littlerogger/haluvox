@@ -132,7 +132,7 @@ class HaluvoxTest {
     }
 
     @Test fun `guia cobre todo filme de marca`() {
-        val guide = JSONObject(File(assets, "guide.json").readText())
+        val guide = JSONObject(File("src/main/res/raw/guide.json").readText())
         val pages = guide.getJSONArray("pages")
         val ids = (0 until pages.length()).flatMap { i -> pages.getJSONObject(i).getJSONArray("match").let { m -> List(m.length()) { m.getString(it) } } }
         assertEquals("filme em duas páginas", ids.size, ids.toSet().size)

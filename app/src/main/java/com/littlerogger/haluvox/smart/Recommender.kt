@@ -11,7 +11,9 @@ import java.text.Normalizer
 import kotlin.math.abs
 import kotlin.math.sqrt
 
-data class Suggestion(val id: String, val title: String, val reason: String, val look: Look)
+class Suggestion(val id: String, private val name: () -> String, val look: Look) {
+    val title get() = name()
+}
 
 /** O que a pessoa pediu: climas e cenas reconhecidos no texto ou nos botões. */
 data class Wish(val moods: Set<Mood> = emptySet(), val scenes: Set<Scene> = emptySet(), val film: String? = null) {
@@ -44,28 +46,23 @@ class Recommender(private val catalog: FilmCatalog) {
         val scored = catalog.films.filter { it.id !in EXPERIMENTAL && it.brand != Film.CUSTOM }.map { scoreFilm(it, photo, scenes, wish) } +
             Cameras.all.map { camera ->
                 val scene = camera.scenes.filter { it in scenes }.maxByOrNull { scenes.getValue(it) }
-                val mood = wish.moods.firstOrNull { it in camera.moods }
                 var score = 0.05f + (scene?.let { scenes.getValue(it) * 0.8f } ?: 0f)
                 if (wish.moods.isNotEmpty()) score += 1.5f * wish.moods.count { it in camera.moods } / wish.moods.size - 0.6f
                 if (wish.moods.isEmpty() && Mood.MONO in camera.moods) score -= 0.25f
-                Scored(score, camera.moods.contains(Mood.MONO), "camera", reason(scene, mood) ?: "", Suggestion("camera_${camera.id}", camera.name, camera.description, camera.look(catalog)))
+                Scored(score, camera.moods.contains(Mood.MONO), "camera", Suggestion("camera_${camera.id}", camera::name, camera.look(catalog)))
             }
         return diversify(scored.sortedByDescending { it.score }, wish, limit)
     }
 
-    private class Scored(val score: Float, val mono: Boolean, val family: String, val why: String, val suggestion: Suggestion)
+    private class Scored(val score: Float, val mono: Boolean, val family: String, val suggestion: Suggestion)
 
     private fun scoreFilm(film: Film, photo: PhotoStats, scenes: Map<Scene, Float>, wish: Wish): Scored {
         val s = normalized(film.normal.stats)
         var score = 0f
-        var bestScene: Scene? = null
-        var bestValue = 0f
         for ((scene, weight) in scenes) {
             val rank = CURATED[scene]?.indexOf(film.id) ?: -1
             if (rank < 0) continue
-            val value = weight * (1.2f - 0.12f * rank)
-            score += value
-            if (value > bestValue) { bestValue = value; bestScene = scene }
+            score += weight * (1.2f - 0.12f * rank)
         }
         val versatile = VERSATILE.indexOf(film.id)
         if (versatile >= 0) score += 0.55f - 0.04f * versatile
@@ -78,17 +75,13 @@ class Recommender(private val catalog: FilmCatalog) {
         if (photo.white - photo.black < 0.6f) score += 0.10f * s.contrast
         score -= 0.06f * s.warmth * (photo.warmth * 4).coerceIn(-1f, 1f)
 
-        var mood: Mood? = null
         if (wish.moods.isNotEmpty()) {
-            val fits = wish.moods.associateWith { fit(it, film, s) }
-            mood = fits.maxByOrNull { it.value }?.key
-            score = score * 0.5f + 1.6f * fits.values.average().toFloat()
+            score = score * 0.5f + 1.6f * wish.moods.map { fit(it, film, s) }.average().toFloat()
         } else if (film.mono) {
             score -= 0.15f
         }
         if (wish.film != null) score += if (matches(film, wish.film)) 4f else 0f
-        val why = reason(bestScene, mood) ?: if (versatile >= 0) "Clássico versátil" else photoReason(photo, s)
-        return Scored(score, film.mono, film.brand, why, Suggestion(film.id, film.shortName, why, film.look()))
+        return Scored(score, film.mono, film.brand, Suggestion(film.id, film::shortName, film.look()))
     }
 
     private fun matches(film: Film, text: String): Boolean {
@@ -121,20 +114,6 @@ class Recommender(private val catalog: FilmCatalog) {
             Mood.MONO -> 0f
         }
         return (value + if (film.id in MOOD_FILMS[mood].orEmpty()) 0.6f else 0f).coerceIn(-1f, 1.4f)
-    }
-
-    private fun reason(scene: Scene?, mood: Mood?): String? = when {
-        mood != null && scene != null -> "${mood.label} · ${scene.label}"
-        mood != null -> mood.label
-        scene != null -> REASONS.getValue(scene)
-        else -> null
-    }
-
-    private fun photoReason(photo: PhotoStats, s: LutStats) = when {
-        photo.lowKey && s.brightness > 0 -> "Abre a luz da foto"
-        photo.saturation > 0.5f && s.saturation < 0 -> "Acalma cores fortes"
-        photo.saturation < 0.2f && s.saturation > 0 -> "Dá vida às cores"
-        else -> "Combina com esta luz"
     }
 
     /** Evita uma lista só de uma marca e garante uma opção em P&B quando a pessoa não pediu um clima. */
@@ -177,21 +156,6 @@ class Recommender(private val catalog: FilmCatalog) {
             "cinema_kodak_2383_print", "ilford_hp5",
         )
 
-        private val REASONS = mapOf(
-            Scene.PORTRAIT to "Bom para pele",
-            Scene.SUNSET to "Realça o pôr do sol",
-            Scene.BEACH to "Sol, mar e areia",
-            Scene.NATURE to "Verdes e azuis ricos",
-            Scene.FLOWERS to "Cores delicadas",
-            Scene.SNOW to "Brancos limpos",
-            Scene.CITY to "Clássico de rua",
-            Scene.NIGHT to "Feito para pouca luz",
-            Scene.PARTY to "Clima de festa",
-            Scene.FOOD to "Deixa apetitoso",
-            Scene.PET to "Cor de álbum de família",
-            Scene.INDOOR to "Luz de interior",
-        )
-
         val MOOD_FILMS: Map<Mood, Set<String>> = mapOf(
             Mood.NOSTALGIC to setOf("kodak_kodachrome_64_generic", "polaroid_px_70_warm", "polaroid_669", "vintage_nostalgic", "agfa_vista_200", "vintage_faded_analog"),
             Mood.CINEMATIC to setOf("cinema_kodak_2383_print", "cinema_fujifilm_3513_print", "cinema_kodak_2393_print", "cinema_fujifilm_3510_print", "criativos_teal_orange", "criativos_teal_orange_1", "criativos_bleach_bypass_4"),
@@ -215,33 +179,49 @@ class Recommender(private val catalog: FilmCatalog) {
             "polaroid_665_negative", "polaroid_665_negative_hc", "kodak_hie_hs_infra", "kodak_elite_100_xpro",
         )
 
+        // Em português, inglês e espanhol, sempre juntos: ninguém escreve o pedido pensando no idioma do app.
         private val MOOD_WORDS: Map<Mood, List<String>> = mapOf(
-            Mood.NOSTALGIC to listOf("nostalg", "retro", "vintage", "antig", "saudade", "analog", "infancia", "album", "anos 60", "anos 70", "anos 80", "anos 90", "70s", "80s", "90s"),
-            Mood.CINEMATIC to listOf("cinema", "filme de", "hollywood", "cinematograf", "blockbuster", "teal"),
-            Mood.MODERN to listOf("modern", "clean", "limpo", "atual", "minimal", "instagram", "urban"),
-            Mood.VIBRANT to listOf("vibrant", "colorid", "satura", "viva", "vivo", "forte", "alegre", "intens"),
-            Mood.SOFT to listOf("suave", "delicad", "pastel", "leve", "clarinh", "aereo", "romantic", "casamento", "sonho", "calm"),
-            Mood.WARM to listOf("quente", "dourad", "calor", "verao", "amarel", "laranja", "aconcheg", "outono"),
-            Mood.COLD to listOf("frio", "fria", "azul", "gelad", "inverno"),
-            Mood.AGED to listOf("envelhec", "desbot", "vencid", "gasto", "velh", "lavad", "apagad"),
-            Mood.DRAMATIC to listOf("dramatic", "sombri", "escur", "contrast", "misterio", "tens", "terror"),
-            Mood.MONO to listOf("preto e branco", "p&b", "pb", "monocrom", "noir", "cinza", "sem cor"),
-            Mood.NEON to listOf("neon", "cyberpunk", "balada", "futurist", "tokyo", "toquio"),
+            Mood.NOSTALGIC to listOf(
+                "nostalg", "retro", "vintage", "antig", "saudade", "analog", "infancia", "album", "anos 60", "anos 70", "anos 80", "anos 90", "60s", "70s", "80s", "90s",
+                "memories", "memory", "childhood", "recuerdo",
+            ),
+            Mood.CINEMATIC to listOf("cinema", "filme de", "hollywood", "cinematograf", "blockbuster", "teal", "movie", "cine"),
+            Mood.MODERN to listOf("modern", "clean", "limpo", "atual", "minimal", "instagram", "urban", "limpio", "actual"),
+            Mood.VIBRANT to listOf("vibrant", "colorid", "satura", "viva", "vivo", "forte", "alegre", "intens", "colorful", "colourful", "vivid", "bright", "bold", "cheerful", "fuerte", "llamativ"),
+            Mood.SOFT to listOf(
+                "suave", "delicad", "pastel", "leve", "clarinh", "aereo", "romantic", "casamento", "sonho", "calm",
+                "soft", "gentle", "delicate", "airy", "wedding", "dream", "dreamy", "boda", "sueno", "etereo",
+            ),
+            Mood.WARM to listOf(
+                "quente", "dourad", "calor", "verao", "amarel", "laranja", "aconcheg", "outono",
+                "warm", "golden", "summer", "yellow", "orange", "autumn", "cozy", "cosy", "calid", "calido", "calida", "dorad", "verano", "amarill", "naranja", "otono",
+            ),
+            Mood.COLD to listOf("frio", "fria", "azul", "gelad", "inverno", "cold", "cool", "blue", "frozen", "winter", "frost", "helad", "invierno"),
+            Mood.AGED to listOf("envelhec", "desbot", "vencid", "gasto", "velh", "lavad", "apagad", "faded", "expired", "aged", "worn", "washed", "envejec", "desvaid", "gastad", "viejo", "vieja"),
+            Mood.DRAMATIC to listOf("dramatic", "sombri", "escur", "contrast", "misterio", "tens", "terror", "dark", "moody", "myster", "horror", "tense", "gloom", "oscur"),
+            Mood.MONO to listOf("preto e branco", "p&b", "pb", "monocrom", "noir", "cinza", "sem cor", "black and white", "b&w", "bw", "monochrom", "blanco y negro", "b n", "byn", "sin color"),
+            Mood.NEON to listOf("neon", "cyberpunk", "balada", "futurist", "tokyo", "toquio", "nightclub", "tokio"),
         )
 
         private val SCENE_WORDS: Map<Scene, List<String>> = mapOf(
-            Scene.PORTRAIT to listOf("retrato", "pessoa", "rosto", "selfie", "pele", "modelo", "casamento", "familia"),
-            Scene.SUNSET to listOf("por do sol", "entardecer", "crepuscul", "nascer do sol"),
-            Scene.BEACH to listOf("praia", "mar", "piscina", "areia"),
-            Scene.NATURE to listOf("natureza", "paisagem", "floresta", "montanha", "mato", "campo", "cachoeira"),
-            Scene.FLOWERS to listOf("flor", "flores", "jardim"),
-            Scene.SNOW to listOf("neve"),
-            Scene.CITY to listOf("cidade", "rua", "predio", "arquitetura", "urban"),
-            Scene.NIGHT to listOf("noite", "noturn", "balada", "neon"),
-            Scene.PARTY to listOf("festa", "show", "balada", "aniversario"),
-            Scene.FOOD to listOf("comida", "prato", "bolo", "restaurante", "cafe"),
-            Scene.PET to listOf("cachorr", "gato", "bicho", "pet"),
-            Scene.INDOOR to listOf("dentro de casa", "interior", "quarto", "sala"),
+            Scene.PORTRAIT to listOf(
+                "retrato", "pessoa", "rosto", "selfie", "pele", "modelo", "casamento", "familia",
+                "portrait", "people", "person", "face", "skin", "model", "wedding", "family", "baby", "rostro", "piel", "boda", "bebe",
+            ),
+            Scene.SUNSET to listOf("por do sol", "entardecer", "crepuscul", "nascer do sol", "sunset", "sunrise", "dusk", "golden hour", "atardecer", "amanecer", "puesta de sol"),
+            Scene.BEACH to listOf("praia", "mar", "piscina", "areia", "beach", "sea", "ocean", "pool", "sand", "playa", "arena"),
+            Scene.NATURE to listOf(
+                "natureza", "paisagem", "floresta", "montanha", "mato", "campo", "cachoeira",
+                "nature", "landscape", "forest", "mountain", "woods", "field", "waterfall", "lake", "naturaleza", "paisaje", "bosque", "montana", "cascada", "lago",
+            ),
+            Scene.FLOWERS to listOf("flor", "flores", "jardim", "flower", "garden", "jardin"),
+            Scene.SNOW to listOf("neve", "snow", "snowy", "nieve"),
+            Scene.CITY to listOf("cidade", "rua", "predio", "arquitetura", "urban", "city", "street", "building", "architect", "ciudad", "calle", "edificio", "arquitectura"),
+            Scene.NIGHT to listOf("noite", "noturn", "balada", "neon", "night", "noche", "nocturn"),
+            Scene.PARTY to listOf("festa", "show", "balada", "aniversario", "party", "concert", "birthday", "fiesta", "concierto", "cumpleanos"),
+            Scene.FOOD to listOf("comida", "prato", "bolo", "restaurante", "cafe", "food", "dish", "cake", "restaurant", "coffee", "meal", "plato", "tarta"),
+            Scene.PET to listOf("cachorr", "gato", "bicho", "pet", "dog", "dogs", "cat", "cats", "puppy", "kitten", "perro", "perrito", "mascota"),
+            Scene.INDOOR to listOf("dentro de casa", "interior", "quarto", "sala", "indoor", "inside", "room", "bedroom", "living room", "habitacion", "cuarto"),
         )
 
         private val FILM_WORDS = listOf(
