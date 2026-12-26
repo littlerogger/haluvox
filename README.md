@@ -6,7 +6,7 @@ Editor de fotos e câmera para Android com a cor, o grão e os defeitos dos film
 
 ### [Baixar para Android](https://github.com/littlerogger/haluvox/releases/latest/download/Haluvox.apk)
 
-[Ver o site](https://littlerogger.github.io/haluvox/) · [Novidades de cada versão](https://github.com/littlerogger/haluvox/releases) · [Privacidade](PRIVACIDADE.md)
+[Ver o site](https://haluvox.web.app/) · [Novidades de cada versão](https://github.com/littlerogger/haluvox/releases) · [Privacidade](PRIVACIDADE.md)
 
 ## A mesma foto, seis filmes
 

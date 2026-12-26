@@ -47,4 +47,8 @@ Para criar uma câmera nova, acrescente uma entrada em `model/Cameras.kt`. As p�
 
 ## Site
 
-O site fica em `_site-propostas/movimento`. Os arquivos de trabalho estão em `fonte/`; `python3 fonte/montar.py` junta tudo em `index.html` e transforma o [PRIVACIDADE.md](../PRIVACIDADE.md) em `privacidade.html`. Ao enviar para a `main`, o GitHub põe os dois no ar.
+O site fica em `_site-propostas/movimento`. Os arquivos de trabalho estão em `fonte/`; `python3 fonte/montar.py` junta tudo em `index.html` e transforma o [PRIVACIDADE.md](../PRIVACIDADE.md) em `privacidade.html`. O mesmo site fica em três endereços:
+
+- **haluvox.web.app** (Firebase, o principal): publicado à mão, com `firebase deploy --only hosting` dentro de `_site-propostas/movimento`.
+- **haluvox.vercel.app** (Vercel, reserva): atualizado sozinho a cada envio para a `main`.
+- **littlerogger.github.io/haluvox** (GitHub Pages, reserva): atualizado sozinho a cada envio para a `main`.

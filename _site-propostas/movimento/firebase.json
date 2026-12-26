@@ -1,0 +1,7 @@
+{
+  "hosting": {
+    "site": "haluvox",
+    "public": ".",
+    "ignore": ["firebase.json", "**/.*", "**/*.log", "fonte/**"]
+  }
+}
