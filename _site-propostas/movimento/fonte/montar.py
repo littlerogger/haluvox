@@ -14,8 +14,8 @@ html = f'''<!DOCTYPE html>
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<title>Haluvox em movimento</title>
-<meta name="claude:search" content="Site animado em 3D do Haluvox, editor de fotos com filmes analógicos para Android. A página começa em negativo e o dedo revela a cor como líquido. Uma água-viva nada, vira grão, atravessa tiras de filme, um globo com 105 filmes que mudam a cor do site inteiro, o celular em camadas e o quarto escuro.">
+<title>Haluvox: fotos com filme analógico</title>
+<meta name="description" content="Editor de fotos e câmera para Android com a cor, o grão e os defeitos de 105 filmes analógicos. Suas fotos não saem do celular.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#ff8a2b">
 <style>{fontes}
@@ -56,7 +56,6 @@ pagina = f"""<!DOCTYPE html>
 <head>
 <meta charset="utf-8">
 <title>Privacidade do Haluvox</title>
-<meta name="claude:search" content="Política de privacidade do Haluvox, editor de fotos para Android: o que fica no celular, quando usa a internet, permissões, cópias de segurança e contato. Página clara com uma água-viva em negativo que ganha cor ao toque.">
 <meta name="description" content="O que o Haluvox guarda, quando usa a internet e para que serve cada permissão.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#ff8a2b">
