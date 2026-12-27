@@ -39,6 +39,8 @@ class MovieWriter(private val file: File, val width: Int, val height: Int, fps: 
     private var origin = -1L
     private var written = 0
     @Volatile private var recording = true
+    /** Anda a cada trecho pronto: diz se os codificadores ainda estão trabalhando. */
+    @Volatile private var pulse = 0
     @Volatile private var failure: Exception? = null
     private val workers = ArrayList<Thread>()
 
@@ -83,7 +85,11 @@ class MovieWriter(private val file: File, val width: Int, val height: Int, fps: 
     fun finish(): File {
         recording = false
         try { video.signalEndOfInputStream() } catch (e: IllegalStateException) { failure = failure ?: e } // o codificador já tinha caído
-        workers.forEach { it.join(5000) }
+        // Num celular lento, os últimos quadros demoram: espera enquanto continuarem saindo, e só desiste se tudo parar.
+        workers.forEach { worker ->
+            var seen = -1
+            while (worker.isAlive && seen != pulse) { seen = pulse; worker.join(6000) }
+        }
         var ok = failure == null
         for (codec in listOfNotNull(video, audio)) try { codec.stop() } catch (_: IllegalStateException) { } finally { codec.release() }
         microphone?.run { try { stop() } catch (_: IllegalStateException) { }; release() }
@@ -116,11 +122,12 @@ class MovieWriter(private val file: File, val width: Int, val height: Int, fps: 
                 i == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED -> addTrack(track, codec.outputFormat)
                 i >= 0 -> {
                     idle = 0
+                    pulse++
                     if (info.size > 0 && info.flags and MediaCodec.BUFFER_FLAG_CODEC_CONFIG == 0) write(track, codec.getOutputBuffer(i)!!, info)
                     codec.releaseOutputBuffer(i, false)
                     if (info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0) return
                 }
-                !recording && ++idle > 100 -> return // o codificador não avisou o fim
+                !recording && ++idle > 250 -> return // o codificador não avisou o fim
             }
         }
     }

@@ -67,6 +67,8 @@ class LiveRenderer {
     private var hasFrame = false
     private var hushed = false
     private var arrived = 0L
+    /** O filme mudou e a tela ainda não mostrou. */
+    private var stale = false
 
     // Ritmo: os primeiros quadros de cada tamanho e filme são cronometrados até a GPU terminar.
     private var timed = 0
@@ -99,6 +101,7 @@ class LiveRenderer {
             this.stock = stock
             this.chance = chance
             this.rhythm = rhythm
+            stale = true
             refresh()
         }
     }
@@ -195,9 +198,10 @@ class LiveRenderer {
     private fun refresh() {
         val still = input?.takeIf { it.transfer != null && it.loaded } ?: return
         if (window == null) return
-        // Tocando, o próximo quadro já vem com o filme novo.
-        if (SystemClock.uptimeMillis() - arrived > STILL) guarded { draw(still, again = true) }
-        if (leaving != null) refreshIn(16)
+        // Tocando, o próximo quadro já vem com o filme novo; se era o último, a tela é refeita logo depois.
+        val paused = SystemClock.uptimeMillis() - arrived > STILL
+        if (paused) guarded { draw(still, again = true) }
+        if (leaving != null) refreshIn(16) else if (!paused && stale) refreshIn(STILL + 40)
     }
 
     private fun refreshIn(millis: Long) { handler.removeCallbacks(refreshing); handler.postDelayed(refreshing, millis) }
@@ -303,6 +307,7 @@ class LiveRenderer {
             g.state.egl.makeCurrent(screen)
         }
         hasFrame = true
+        stale = false
         // Na fusão são dois filmes por quadro: medir ali faria um aparelho bom parecer lento.
         val timing = leaving == null && timed < CALIBRATION
         if (timing) glFinish()

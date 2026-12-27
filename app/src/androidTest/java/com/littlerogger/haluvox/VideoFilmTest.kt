@@ -4,12 +4,14 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.graphics.PixelFormat
+import android.hardware.HardwareBuffer
 import android.media.ImageReader
 import android.media.MediaExtractor
 import android.media.MediaFormat
 import android.media.MediaMetadataRetriever
 import android.media.MediaPlayer
 import android.net.Uri
+import android.os.Build
 import android.os.SystemClock
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -33,6 +35,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
 import java.io.IOException
+import java.util.concurrent.atomic.AtomicInteger
 import kotlin.math.abs
 
 /**
@@ -159,21 +162,26 @@ class VideoFilmTest {
     /** A prévia: o vídeo toca em pé e com o filme, e parado ele ainda responde à troca de filme. */
     @Test fun aPreviaTocaEmPeETrocaDeFilmeParada() {
         val clip = clip("empe.mp4")
-        val screen = ImageReader.newInstance(240, 320, PixelFormat.RGBA_8888, 3)
+        assumeTrue("ler a tela pela placa de vídeo só existe do Android 10 em diante", Build.VERSION.SDK_INT >= 29)
+        // Lida pelo processador, a tela do emulador vem com pedaços de outras imagens.
+        val screen = ImageReader.newInstance(240, 320, PixelFormat.RGBX_8888, 3, HardwareBuffer.USAGE_GPU_SAMPLED_IMAGE or HardwareBuffer.USAGE_GPU_COLOR_OUTPUT)
         val renderer = LiveRenderer()
         val player = MediaPlayer()
-        /** A última imagem mostrada, quando [ok] aceitar. */
+        val drawn = AtomicInteger()
+        renderer.onFrame = { drawn.incrementAndGet() }
+        /** Espera a tela mostrar o que [ok] aceita. */
         fun wait(what: String, ok: (Bitmap) -> Boolean) {
             val end = SystemClock.uptimeMillis() + 60_000
+            var seen = 0; var last = ""
             while (SystemClock.uptimeMillis() < end) {
                 screen.acquireLatestImage()?.use { image ->
-                    val plane = image.planes[0]
-                    val wide = Bitmap.createBitmap(plane.rowStride / 4, 320, Bitmap.Config.ARGB_8888).apply { copyPixelsFromBuffer(plane.buffer) }
-                    if (ok(Bitmap.createBitmap(wide, 0, 0, 240, 320))) return
+                    val shown = image.hardwareBuffer!!.use { Bitmap.wrapHardwareBuffer(it, null)!!.copy(Bitmap.Config.ARGB_8888, false) }
+                    if (ok(shown)) return
+                    seen++; last = listOf(0.25f, 0.75f).joinToString { Integer.toHexString(shown.at(0.25f, it)) }
                 }
                 Thread.sleep(20)
             }
-            fail("não aconteceu: $what")
+            fail("não aconteceu: $what ($seen imagens, a última com $last)")
         }
         fun red(c: Int) = Color.red(c) > 150 && Color.green(c) < 90
         fun grey(c: Int) = maxOf(Color.red(c), Color.green(c), Color.blue(c)) - minOf(Color.red(c), Color.green(c), Color.blue(c)) < 14
@@ -183,15 +191,21 @@ class VideoFilmTest {
             player.setDataSource(context, clip.uri)
             player.setSurface(surface)
             player.prepare()
+            player.isLooping = true
             player.start()
             wait("vermelho no alto à esquerda, azul embaixo") { red(it.at(0.25f, 0.25f)) && Color.blue(it.at(0.25f, 0.75f)) > 150 }
             player.pause()
             Thread.sleep(600)
             while (screen.acquireLatestImage()?.close() != null) Unit
             val mono = Look(library.catalog.byId("kodak_tri_x_400")!!.normal.lut)
-            renderer.setStyle(mono, library.stock(mono))
+            val stock = library.stock(mono)
+            val before = drawn.get()
+            renderer.setStyle(mono, stock)
+            val end = SystemClock.uptimeMillis() + 20_000
+            while (drawn.get() == before) { assertTrue("uma troca só não redesenhou o vídeo parado", SystemClock.uptimeMillis() < end); Thread.sleep(20) }
             wait("o filme novo com o vídeo parado") { grey(it.at(0.25f, 0.25f)) && grey(it.at(0.25f, 0.75f)) }
-            renderer.setStyle(Look(), library.stock(Look()), millis = 300)
+            val plain = library.stock(Look())
+            renderer.setStyle(Look(), plain, millis = 300)
             wait("a fusão termina com o vídeo parado") { red(it.at(0.25f, 0.25f)) }
         } finally {
             player.release()
@@ -201,8 +215,13 @@ class VideoFilmTest {
     }
 
     /** Os celulares novos filmam em HDR: sem converter, o vídeo sairia lavado. */
-    @Test fun hdrViraUmVideoComumSemLavar() {
-        val clip = clip("hdr.mp4")
+    @Test fun hdrViraUmVideoComumSemLavar() = hdr("hdr.mp4")
+
+    /** A mesma cena no formato de 10 bits que o Android sem o chip de vídeo dos celulares sabe abrir. */
+    @Test fun hdrEmVp9ViraUmVideoComumSemLavar() = hdr("hdr_vp9.mp4")
+
+    private fun hdr(name: String) {
+        val clip = clip(name)
         assertEquals(Transfer.HLG, clip.transfer)
         val out = try { print(clip, 0, 400) } catch (e: IOException) {
             assumeTrue("este aparelho não abre vídeo de 10 bits: ${e.message}", false)
@@ -211,8 +230,9 @@ class VideoFilmTest {
         val image = frame(out, 200)
         val (white, grey, peak, black) = listOf(0.25f to 0.25f, 0.75f to 0.25f, 0.25f to 0.75f, 0.75f to 0.75f).map { (x, y) -> image.at(x, y) }
         android.util.Log.i("Haluvox", "HDR " + listOf(white, grey, peak, black).joinToString { Integer.toHexString(it) })
-        near("branco", white, 225, 225, 225, 32)
-        near("cinza", grey, 118, 118, 118, 30)
+        // O branco de 203 nits e o cinza de 26, já na tela comum. Sem converter, o branco daria 191.
+        near("branco", white, 233, 233, 233, 14)
+        near("cinza", grey, 100, 100, 100, 14)
         assertTrue("o sol passa do branco", Color.green(peak) >= Color.green(white) + 5)
         near("preto", black, 0, 0, 0, 16)
     }

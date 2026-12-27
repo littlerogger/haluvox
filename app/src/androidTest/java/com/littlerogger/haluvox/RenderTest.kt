@@ -103,7 +103,8 @@ class RenderTest {
         val source = Source(photo)
         val base = Photos.pixels(renderer.render(source, Look(), null))
         fun changed(pixels: IntArray, other: IntArray) = pixels.indices.count { difference(pixels[it], other[it]) > 8 } / pixels.size.toFloat()
-        for (p in Param.entries.filter { it != Param.GRAIN_SIZE }) {
+        // A pele só muda com um filme e com alguém na foto: quem confere é peleProtegidaSoNaPessoa.
+        for (p in Param.entries.filter { it != Param.GRAIN_SIZE && it != Param.SKIN }) {
             val share = changed(Photos.pixels(renderer.render(source, Look().with(p, 0.8f), null)), base)
             assertTrue("$p mudou só ${share * 100}% dos pixels", share > if (p == Param.DUST) 0.001f else 0.01f)
         }
