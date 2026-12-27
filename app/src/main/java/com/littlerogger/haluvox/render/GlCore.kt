@@ -58,9 +58,11 @@ internal class GlState(val egl: Egl) {
     val lutTexture = newTexture(GL_TEXTURE_3D)
     private val backTexture = newTexture(GL_TEXTURE_3D)
     private val lightTexture = newTexture(GL_TEXTURE_2D)
+    private val skinTexture = newTexture(GL_TEXTURE_3D)
     private var lightKey: LightMap? = null
     private var lutKey: Lut? = null
     private var backKey: Lut? = null
+    private var skinKey: Lut? = null
     private var pixels = ByteBuffer.allocateDirect(4)
 
     init {
@@ -75,6 +77,7 @@ internal class GlState(val egl: Egl) {
         glPixelStorei(GL_PACK_ALIGNMENT, 1)
         uploadLut(Lut.IDENTITY)
         uploadLut(Lut.IDENTITY, backTexture)
+        uploadLut(Lut.IDENTITY, skinTexture)
         checkGl("init")
     }
 
@@ -87,7 +90,7 @@ internal class GlState(val egl: Egl) {
         glBindTexture(GL_TEXTURE_3D, texture)
         val n = Lut.SIZE
         glTexImage3D(GL_TEXTURE_3D, 0, GL_RGB8, n, n, n, 0, GL_RGB, GL_UNSIGNED_BYTE, lut.buffer())
-        if (texture == lutTexture) lutKey = lut else backKey = lut
+        when (texture) { lutTexture -> lutKey = lut; backTexture -> backKey = lut; else -> skinKey = lut }
     }
 
     private fun uploadLight(light: LightMap) {
@@ -119,12 +122,14 @@ internal class GlState(val egl: Egl) {
     /**
      * Faz os desfoques a partir da versão reduzida da foto e deixa o shader principal pronto para desenhar
      * uma imagem de [w] x [h]. Falta só ligar a foto na textura 0 e chamar o desenho.
-     * [mask] separa a pessoa do fundo; sem ela (0) o tratamento de fundo é ignorado.
+     * [mask] separa a pessoa do fundo; sem ela (0) o tratamento de fundo é ignorado. [skin] diz onde há gente para proteger do filme.
      */
-    fun develop(small: Int, sw: Int, sh: Int, w: Int, h: Int, look: Look, stock: Stock, mask: Int = 0, tick: Tick = Tick.STILL, light: LightMap? = null): Program {
+    fun develop(small: Int, sw: Int, sh: Int, w: Int, h: Int, look: Look, stock: Stock, mask: Int = 0, tick: Tick = Tick.STILL, light: LightMap? = null, skin: Int = 0): Program {
         glActiveTexture(GL_TEXTURE0)
         stock.lut?.let { if (it !== lutKey) uploadLut(it) }
         stock.back?.let { if (it !== backKey) uploadLut(it, backTexture) }
+        val guard = stock.skin.takeIf { skin != 0 }
+        if (guard != null && guard !== skinKey) uploadLut(guard, skinTexture)
         val long = max(sw, sh).toFloat()
         bright.use()
         bright.exposure(look, stock)
@@ -182,6 +187,9 @@ internal class GlState(val egl: Egl) {
         p.setInt("uMask", 5)
         p.setInt("uSoft", 6)
         p.setInt("uLight", 7)
+        p.setInt("uSkinArea", 8)
+        p.setInt("uLutSkin", 9)
+        p.set("uSkin", if (guard == null) 0f else look[Param.SKIN])
         p.set("uLighted", if (light == null) 0f else 1f)
         if (light != null && light !== lightKey) uploadLight(light)
         glActiveTexture(GL_TEXTURE1); glBindTexture(GL_TEXTURE_2D, near.texture)
@@ -191,6 +199,8 @@ internal class GlState(val egl: Egl) {
         glActiveTexture(GL_TEXTURE5); glBindTexture(GL_TEXTURE_2D, mask)
         glActiveTexture(GL_TEXTURE6); glBindTexture(GL_TEXTURE_2D, soft.texture)
         glActiveTexture(GL_TEXTURE7); glBindTexture(GL_TEXTURE_2D, lightTexture)
+        glActiveTexture(GL_TEXTURE8); glBindTexture(GL_TEXTURE_2D, skin)
+        glActiveTexture(GL_TEXTURE9); glBindTexture(GL_TEXTURE_3D, skinTexture)
         glActiveTexture(GL_TEXTURE0)
         p.set("uFlipY", 0f)
         p.setInt("uGrainSeed", tick.seed(Param.GRAIN) + tick.grain)

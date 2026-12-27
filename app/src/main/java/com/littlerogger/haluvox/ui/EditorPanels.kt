@@ -192,6 +192,7 @@ fun FilmsPanel(model: EditorViewModel, ui: EditorUi, group: String, onGroup: (St
 private fun FilmDetail(model: EditorViewModel, ui: EditorUi, film: Film, mixing: Boolean, onMixing: (Boolean) -> Unit, onGuide: () -> Unit) {
     val look = ui.edit.look
     val second = model.filmOf(look.lut2)
+    val spoils by produceState(false, look.lut) { value = look.lut?.let { model.spoilsSkin(it) } == true }
     Column(Modifier.padding(top = 10.dp)) {
         AnimatedContent(mixing && second != null, transitionSpec = { swap() }) { mix ->
             if (mix) PrecisionRulerSlider(
@@ -209,6 +210,7 @@ private fun FilmDetail(model: EditorViewModel, ui: EditorUi, film: Film, mixing:
                 if (film.mono) items(Glass.entries.drop(1), key = { it.name }) { g ->
                     Pill(g.label, look.glass == g, dot = Color(g.color)) { model.look { it.copy(glass = if (it.glass == g) Glass.NONE else g) } }
                 }
+                if (ui.skin && spoils) item(key = "skin") { Pill(tr(R.string.param_skin), look.guardsSkin, icon = Icons.Person) { model.guardSkin(!look.guardsSkin) } }
                 item { Pill(if (second != null) tr(R.string.blend_named, second.name) else tr(R.string.blend), second != null, icon = Icons.Mix) { onMixing(true) } }
                 val fav = film.id in ui.library.favorites
                 item { Pill(tr(R.string.favorite), fav, icon = if (fav) Icons.HeartFull else Icons.Heart) { model.toggleFavorite(film.id) } }

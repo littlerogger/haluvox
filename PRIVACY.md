@@ -1,6 +1,6 @@
 # Your photos never leave your phone
 
-Haluvox privacy policy, updated December 26, 2026.
+Haluvox privacy policy, updated December 27, 2026.
 
 Haluvox has no account, no ads and no usage tracking. Nobody receives your photos, your videos or any information about you, not even the person who made the app.
 
@@ -9,10 +9,11 @@ Haluvox has no account, no ads and no usage tracking. Nobody receives your photo
 - **Photos you are editing.** Haluvox keeps a copy of the original photo and your adjustments, so you can reopen it and change everything later. Other apps have no access to that space. You can delete each negative on the home screen, and uninstalling Haluvox deletes them all.
 - **Saved photos and videos.** They go to your gallery, in Pictures/Haluvox and Movies/Haluvox. They stay there even if you uninstall the app.
 - **Your settings, favorites, recipes and filters.**
+- **Your taste.** Haluvox counts which films you save the most, to suggest them first. You can turn this off or make it forget in Settings.
 
 ## Photo analysis
 
-To suggest films, Haluvox looks for the kind of scene, such as a beach or food, and whether there are faces in the photo. To change only the background, it finds the outline of people. All of this happens on the phone itself, with Google’s ML Kit, and ML Kit’s usage reporting was removed. Haluvox does not recognize who is in the photo.
+To suggest films, Haluvox looks for the kind of scene, such as a beach or food, and whether there are faces in the photo. To change only the background, or to keep skin its own color, it finds the outline of people. All of this happens on the phone itself, with Google’s ML Kit, and ML Kit’s usage reporting was removed. Haluvox does not recognize who is in the photo.
 
 ## Location
 
@@ -28,8 +29,8 @@ The Play Store version, when it comes out, will have no internet access.
 
 ## Backups
 
-- **Android backup.** If it is on in your phone, Google keeps Haluvox’s settings, favorites, recipes and filters in your account. Photos are left out. They can come along when you move everything directly from one phone to another.
-- **Negatives envelope.** This is a file that only exists if you create it, in the place you choose. It holds the full original photos, including their location if it was saved in the photo. It also holds a scrambled code for the device, which only lets Haluvox know whether the envelope was opened on another phone.
+- **Android backup.** If it is on in your phone, Google keeps Haluvox’s settings, favorites, recipes, filters and taste in your account. Photos are left out. They can come along when you move everything directly from one phone to another.
+- **Negatives envelope.** This is a file that only exists if you create it, in the place you choose. It holds the full original photos, including their location if it was saved in the photo, and your recipes, filters and taste. It also holds a scrambled code for the device, which only lets Haluvox know whether the envelope was opened on another phone.
 
 ## Permissions
 

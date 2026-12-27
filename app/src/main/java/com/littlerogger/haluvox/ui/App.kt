@@ -42,6 +42,7 @@ import com.littlerogger.haluvox.CameraViewModel
 import com.littlerogger.haluvox.EditorUi
 import com.littlerogger.haluvox.EditorViewModel
 import com.littlerogger.haluvox.GalleryViewModel
+import com.littlerogger.haluvox.VideoViewModel
 import com.littlerogger.haluvox.ui.kit.ProgressLine
 import com.littlerogger.haluvox.ui.kit.Screens
 import com.littlerogger.haluvox.ui.kit.Toast
@@ -49,7 +50,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 
-class Models(val editor: EditorViewModel, val camera: CameraViewModel, val gallery: GalleryViewModel, val batch: BatchViewModel)
+class Models(val editor: EditorViewModel, val camera: CameraViewModel, val gallery: GalleryViewModel, val batch: BatchViewModel, val video: VideoViewModel)
 
 private object Route {
     const val HOME = "home"
@@ -61,6 +62,7 @@ private object Route {
     const val COLLAGE = "collage"
     const val EDITOR = "editor"
     const val EXPORT = "export"
+    const val VIDEO = "video"
 }
 
 @Composable
@@ -82,6 +84,10 @@ fun App(models: Models, opening: OpeningState) {
     // Só com a tela já à vista: o aviso de "atualizado" dura pouco e se perderia na abertura.
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     LaunchedEffect(lifecycle) { lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) { delay(1500); core.updates.opened() } }
+    // Um vídeo escolhido aqui ou enviado por outro app abre a tela dele, onde quer que a pessoa esteja.
+    val film by models.video.ui.collectAsStateWithLifecycle()
+    val filming = film.opening || film.clip != null
+    LaunchedEffect(filming) { if (filming && Route.VIDEO !in stack) { editor.close(); stack = listOf(Route.HOME, Route.VIDEO) } }
     val editing = live.photo != null
     LaunchedEffect(editing) { if (!editing) exporting = false }
 
@@ -106,6 +112,7 @@ fun App(models: Models, opening: OpeningState) {
                     Route.EDITOR -> EditorScreen(editor, ui, { editor.resetExport(); exporting = true }, editor::close)
                     Route.EXPORT -> ExportScreen(editor, ui, settings.export, { o -> core.settings.update { it.copy(export = o) } }, { exporting = false }, ::home) { ui.project?.let(::lead) }
                     Route.CAMERA -> DarkRoom { CameraScreen(models.camera, onClose = ::back, onOpen = editor::reopen, onGallery = { startAt = null; go(Route.GALLERY) }) }
+                    Route.VIDEO -> VideoScreen(models.video, ::back)
                     Route.SETTINGS -> SettingsScreen(::back) { go(Route.GUIDE) }
                     Route.GUIDE -> GuideScreen(::back)
                     Route.BATCH -> BatchScreen(models.batch, picked, guide, ::finished, ::back)
@@ -120,7 +127,7 @@ fun App(models: Models, opening: OpeningState) {
                     else -> screens.SaveableStateProvider(Route.HOME) {
                         HomeScreen(
                             models.gallery, { editor.reopen(it.id) }, { p -> scope.launch { core.projects.delete(listOf(p.id)) } }, { lead(it.id) },
-                            { startAt = it; go(Route.GALLERY) }, { go(Route.CAMERA) }, { go(Route.SETTINGS) }, { go(Route.GUIDE) },
+                            { startAt = it; go(Route.GALLERY) }, { go(Route.CAMERA) }, { go(Route.SETTINGS) }, { go(Route.GUIDE) }, { models.video.open(it) },
                         )
                     }
                 }
@@ -133,8 +140,8 @@ fun App(models: Models, opening: OpeningState) {
 }
 
 private fun transition(from: String, to: String) = when {
-    // A superfície da câmera não acompanha animações.
-    from == Route.CAMERA || to == Route.CAMERA -> EnterTransition.None togetherWith ExitTransition.None
+    // A superfície da câmera e a do vídeo não acompanham animações.
+    from == Route.CAMERA || to == Route.CAMERA || from == Route.VIDEO || to == Route.VIDEO -> EnterTransition.None togetherWith ExitTransition.None
     to == Route.GALLERY && from == Route.HOME -> slideInVertically(Tokens.Motion.normal()) { it } + fadeIn(Tokens.Motion.quick()) togetherWith fadeOut(Tokens.Motion.normal())
     from == Route.GALLERY && to == Route.HOME -> fadeIn(Tokens.Motion.normal()) togetherWith slideOutVertically(Tokens.Motion.normal()) { it } + fadeOut(Tokens.Motion.normal())
     else -> fadeIn(Tokens.Motion.normal()) + scaleIn(Tokens.Motion.normal(), 0.98f) togetherWith fadeOut(Tokens.Motion.quick()) + scaleOut(Tokens.Motion.quick(), 1.01f)

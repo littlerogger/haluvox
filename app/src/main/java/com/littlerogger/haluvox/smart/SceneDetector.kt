@@ -13,15 +13,16 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
+/** O detector de rostos, um só para o app inteiro. */
+internal object Faces {
+    // O modo rápido deixa passar rostos frontais evidentes; como roda uma vez por foto, vale o modo preciso.
+    val client by lazy { FaceDetection.getClient(FaceDetectorOptions.Builder().setPerformanceMode(FaceDetectorOptions.PERFORMANCE_MODE_ACCURATE).build()) }
+}
+
 /** Detecção de cena com os modelos do ML Kit embutidos no APK: roda no aparelho, sem internet. */
 class SceneDetector {
     private val labeler by lazy {
         ImageLabeling.getClient(ImageLabelerOptions.Builder().setConfidenceThreshold(0.35f).build())
-    }
-
-    // O modo rápido deixa passar rostos frontais evidentes; como roda uma vez por foto, vale o modo preciso.
-    private val faces by lazy {
-        FaceDetection.getClient(FaceDetectorOptions.Builder().setPerformanceMode(FaceDetectorOptions.PERFORMANCE_MODE_ACCURATE).build())
     }
 
     /** Se um dos modelos falhar, o resto do app segue só com a análise de cor. */
@@ -32,7 +33,7 @@ class SceneDetector {
             result += scenesFrom(labeler.process(image).await().associate { it.text to it.confidence })
         }
         attempt {
-            val area = faces.process(image).await().maxOfOrNull { it.boundingBox.width() * it.boundingBox.height() } ?: 0
+            val area = Faces.client.process(image).await().maxOfOrNull { it.boundingBox.width() * it.boundingBox.height() } ?: 0
             val share = area / (bitmap.width * bitmap.height).toFloat()
             if (share > 0.01f) result.merge(Scene.PORTRAIT, if (share > 0.04f) 1.2f else 0.8f, ::maxOf)
         }

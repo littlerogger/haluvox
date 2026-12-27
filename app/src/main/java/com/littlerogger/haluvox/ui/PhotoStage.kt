@@ -105,7 +105,7 @@ internal fun limitPan(pan: Offset, zoom: Float, size: Size): Offset {
     return Offset(pan.x.coerceIn(-size.width * reach, size.width * reach), pan.y.coerceIn(-size.height * reach, size.height * reach))
 }
 
-private fun fitted(image: Bitmap, width: Dp, height: Dp): DpSize {
+internal fun fitted(image: Bitmap, width: Dp, height: Dp): DpSize {
     val scale = minOf(width.value / image.width, height.value / image.height).coerceAtLeast(0f)
     return DpSize((image.width * scale).dp, (image.height * scale).dp)
 }

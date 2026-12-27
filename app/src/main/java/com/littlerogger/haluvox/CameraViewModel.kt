@@ -88,7 +88,7 @@ class CameraViewModel(app: Application) : AndroidViewModel(app) {
             try {
                 val stats = PhotoStats.of(Photos.pixels(frame.shrinkTo(128)))
                 val found = detector.detect(frame)
-                val suggestions = recommender.suggest(stats, found)
+                val suggestions = recommender.suggest(stats, found, taste = core.taste)
                 ui.update { it.copy(suggestions = suggestions, scenes = (stats.scenes().keys + found.keys).toList()) }
                 suggestions.firstOrNull { library.catalog.byId(it.id) != null }?.let { style(it.look) }
             } finally {
@@ -106,11 +106,13 @@ class CameraViewModel(app: Application) : AndroidViewModel(app) {
     fun develop(raw: File, taken: CameraUi) = background(tr(R.string.develop_failed)) {
         val style = if (taken.extras) taken.style else taken.style.copy(frame = FrameStyle.NONE, dateStamp = false)
         val crop = withContext(Dispatchers.IO) { taken.ratio.crop(Photos.ratio(raw)) }
-        val edit = EditState(style, Geometry(crop = crop), library.recipeOf(style), chance = taken.chance)
+        // Na tela da câmera o filme é aplicado inteiro; quem está na foto só se procura depois do clique.
+        val edit = EditState(style.shielded(Look(), core.settings.state.value.skin), Geometry(crop = crop), library.recipeOf(style), chance = taken.chance)
         val project = core.projects.take(raw)
         core.note(project, edit, draft = true)
         try {
             core.deliver(project, edit, core.exporter.saveToGallery(core.projects.photo(project), edit, core.settings.state.value.export))
+            core.learn(taken.style)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {

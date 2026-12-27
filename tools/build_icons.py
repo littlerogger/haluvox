@@ -13,7 +13,7 @@ ICONS = {
     "FlashOff": "zap-off", "Timer": "timer", "Grid": "grid-3x3", "SwitchCamera": "switch-camera", "Video": "video", "Book": "book-open",
     "Compare": "columns-2", "Collage": "layout-grid", "Curve": "spline", "Drops": "droplets", "Mix": "blend", "Sun": "sun-medium",
     "Wand": "wand-sparkles", "Reset": "rotate-ccw", "Shuffle": "shuffle", "Copy": "copy", "Texture": "circle-dot", "Square": "square",
-    "Play": "play", "Mic": "mic", "MicOff": "mic-off", "Save": "bookmark", "Grid4": "grid-2x2", "Brush": "brush", "Layers": "layers",
+    "Play": "play", "Speaker": "volume-2", "SpeakerOff": "volume-x", "Mic": "mic", "MicOff": "mic-off", "Save": "bookmark", "Grid4": "grid-2x2", "Brush": "brush", "Layers": "layers",
     "Select": "square-check", "Move": "move", "Pack": "archive", "Download": "download", "Unpack": "archive-restore", "Globe": "globe",
 }
 

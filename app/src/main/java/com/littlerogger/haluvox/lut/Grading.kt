@@ -6,13 +6,13 @@ import com.littlerogger.haluvox.model.Hue
 import kotlin.math.abs
 import kotlin.math.pow
 
-/** Filme pronto para o shader. [back] é o filme do fundo, quando ele é diferente do da pessoa. */
-class Stock(val lut: Lut?, val strength: Float, val mono: Float, val back: Lut? = null) {
+/** Filme pronto para o shader. [back] é o filme do fundo, quando ele é diferente do da pessoa, e [skin] é ele na pele protegida. */
+class Stock(val lut: Lut?, val strength: Float, val mono: Float, val back: Lut? = null, val skin: Lut? = null) {
     companion object {
         val NONE = Stock(null, 0f, 0f)
 
         /** Um filme só, sem curva nem mistura: usa o cubo original, sem recalcular nada. */
-        fun plain(lut: Lut?, strength: Float) = if (lut == null) NONE else Stock(lut, strength, if (lut.mono) strength else 0f)
+        fun plain(lut: Lut?, strength: Float, skin: Lut? = null) = if (lut == null) NONE else Stock(lut, strength, if (lut.mono) strength else 0f, skin = skin)
     }
 }
 

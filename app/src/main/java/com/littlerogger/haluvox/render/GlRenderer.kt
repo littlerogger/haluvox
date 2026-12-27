@@ -19,11 +19,12 @@ import kotlin.math.roundToInt
 
 /**
  * Foto pronta para renderizar (geometria já aplicada). As texturas são criadas sob demanda pelo [GlRenderer].
- * [mask] é clara na pessoa e escura no fundo, com o mesmo enquadramento e qualquer tamanho.
+ * [mask] é clara na pessoa e escura no fundo, com o mesmo enquadramento e qualquer tamanho; [skin] é clara onde há pele a proteger.
  */
-class Source(val bitmap: Bitmap, val mask: Bitmap? = null) {
+class Source(val bitmap: Bitmap, val mask: Bitmap? = null, val skin: Bitmap? = null) {
     internal var context = -1
     internal var maskTexture = 0
+    internal var skinTexture = 0
     internal var texture = 0
     internal var small = 0
     internal var smallWidth = 0
@@ -114,7 +115,7 @@ class GlRenderer {
 
     suspend fun release(source: Source) = withContext(dispatcher) {
         if (gl != null && source.context == generation) {
-            glDeleteTextures(3, intArrayOf(source.texture, source.small, source.maskTexture), 0)
+            glDeleteTextures(4, intArrayOf(source.texture, source.small, source.maskTexture, source.skinTexture), 0)
         }
         source.context = -1
     }
@@ -139,7 +140,7 @@ class GlRenderer {
         prepare(source)
         val sw = source.smallWidth
         val sh = source.smallHeight
-        val p = s.develop(source.small, sw, sh, w, h, look, stock, source.maskTexture, tick, light)
+        val p = s.develop(source.small, sw, sh, w, h, look, stock, source.maskTexture, tick, light, source.skinTexture)
 
         if (source.texture != 0) {
             glBindTexture(GL_TEXTURE_2D, source.texture)
@@ -174,6 +175,7 @@ class GlRenderer {
         source.smallHeight = small.height
         if (small !== bmp) small.recycle()
         source.maskTexture = source.mask?.let(::texture) ?: 0
+        source.skinTexture = source.skin?.let(::texture) ?: 0
         source.context = generation
     }
 

@@ -3,7 +3,6 @@ package com.littlerogger.haluvox.render
 import android.graphics.Bitmap
 import android.graphics.SurfaceTexture
 import android.opengl.EGLSurface
-import android.opengl.GLES11Ext
 import android.opengl.GLES30.*
 import android.opengl.Matrix
 import android.os.Handler
@@ -21,12 +20,10 @@ import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executor
 import java.util.concurrent.TimeUnit
 import kotlin.coroutines.resume
-import kotlin.math.max
 import kotlin.math.min
-import kotlin.math.roundToInt
 
 /**
- * Revela os quadros da câmera direto na tela, com o mesmo shader usado nas fotos.
+ * Revela os quadros da câmera ou de um vídeo direto na tela, com o mesmo shader usado nas fotos.
  * Tudo do OpenGL acontece na thread própria; as funções públicas podem ser chamadas de qualquer lugar.
  */
 class LiveRenderer {
@@ -36,17 +33,14 @@ class LiveRenderer {
     /** Depois de fechado roda na hora: a câmera ainda avisa que devolveu a superfície. */
     private val executor = Executor { if (!handler.post(it)) it.run() }
 
-    private class Gl(val state: GlState) {
-        val copy = Program(Shaders.CAMERA)
-        val frame = state.target()
-        val small = state.target()
-    }
-
-    private class Input(val width: Int, val height: Int, val texture: Int) {
+    /** [transfer] só existe para um vídeo da galeria: ele já vem em pé, e a câmera depende da posição do aparelho. */
+    private class Input(val width: Int, val height: Int, val texture: Int, val transfer: Transfer? = null) {
         val frames = SurfaceTexture(texture).apply { setDefaultBufferSize(width, height) }
         val surface = Surface(frames)
         var info: SurfaceRequest.TransformationInfo? = null
         val matrix = FloatArray(16)
+        /** Já recebeu algum quadro. */
+        var loaded = false
     }
 
     /** O filme que está saindo, enquanto se dissolve no novo. */
@@ -58,7 +52,7 @@ class LiveRenderer {
     private class Tape(val surface: Surface, val window: EGLSurface, val width: Int, val height: Int)
 
     private var tape: Tape? = null
-    private var gl: Gl? = null
+    private var gl: Gate? = null
     private var window: EGLSurface? = null
     private var width = 0
     private var height = 0
@@ -66,10 +60,13 @@ class LiveRenderer {
     private var look = Look()
     private var stock = Stock.NONE
     private var chance = Chance()
+    private var rhythm = Rhythm.FILMED
+    private var pace = Pace(OpticalPrinter.PROJECTOR_FPS)
     private var count = 0
     private var leaving: Fade? = null
     private var hasFrame = false
     private var hushed = false
+    private var arrived = 0L
 
     // Ritmo: os primeiros quadros de cada tamanho e filme são cronometrados até a GPU terminar.
     private var timed = 0
@@ -84,7 +81,7 @@ class LiveRenderer {
     @Volatile var onFrame: (() -> Unit)? = null
 
     /** Com [millis], o filme novo surge aos poucos sobre o antigo. Aparelho que já está no limite troca direto. */
-    fun setStyle(look: Look, stock: Stock, chance: Chance = Chance(), millis: Long = 0) {
+    fun setStyle(look: Look, stock: Stock, chance: Chance = Chance(), millis: Long = 0, rhythm: Rhythm = Rhythm.FILMED) {
         handler.post {
             if (look != this.look || stock !== this.stock) {
                 timed = 0
@@ -101,6 +98,8 @@ class LiveRenderer {
             this.look = look
             this.stock = stock
             this.chance = chance
+            this.rhythm = rhythm
+            refresh()
         }
     }
 
@@ -117,6 +116,7 @@ class LiveRenderer {
                     this.height = height
                     timed = 0
                     spent = 0
+                    refresh()
                 }
             }
             done.countDown()
@@ -153,12 +153,7 @@ class LiveRenderer {
         if (!thread.isAlive) { request.willNotProvideSurface(); return@execute }
         guarded {
             ready().state.egl.makeCurrent()
-            val texture = IntArray(1).also { glGenTextures(1, it, 0) }[0]
-            glBindTexture(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, texture)
-            for ((name, value) in listOf(
-                GL_TEXTURE_MIN_FILTER to GL_LINEAR, GL_TEXTURE_MAG_FILTER to GL_LINEAR,
-                GL_TEXTURE_WRAP_S to GL_CLAMP_TO_EDGE, GL_TEXTURE_WRAP_T to GL_CLAMP_TO_EDGE,
-            )) glTexParameteri(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, name, value)
+            val texture = externalTexture()
             val fresh = Input(request.resolution.width, request.resolution.height, texture)
             fresh.frames.setOnFrameAvailableListener({ if (fresh === input) guarded { draw(fresh) } }, handler)
             request.setTransformationInfoListener(executor) { fresh.info = it }
@@ -166,13 +161,47 @@ class LiveRenderer {
             hasFrame = false
             hushed = false
             request.provideSurface(fresh.surface, executor) {
-                if (input === fresh) input = null
-                fresh.surface.release()
-                fresh.frames.release()
-                if (gl != null) { gl?.state?.egl?.makeCurrent(); glDeleteTextures(1, intArrayOf(texture), 0) }
+                release(fresh)
             }
         }
     }
+
+    private fun release(old: Input) {
+        if (input === old) input = null
+        old.surface.release()
+        old.frames.release()
+        if (gl != null) { gl?.state?.egl?.makeCurrent(); glDeleteTextures(1, intArrayOf(old.texture), 0) }
+    }
+
+    /** Onde um vídeo da galeria de [width] x [height], já em pé, deve ser tocado; null se este aparelho não conseguir. */
+    suspend fun play(width: Int, height: Int, transfer: Transfer): Surface? = suspendCancellableCoroutine { cont ->
+        val posted = handler.post {
+            var surface: Surface? = null
+            guarded {
+                ready().state.egl.makeCurrent()
+                input?.let(::release)
+                val fresh = Input(width, height, externalTexture(), transfer)
+                fresh.frames.setOnFrameAvailableListener({ if (fresh === input) guarded { draw(fresh) } }, handler)
+                input = fresh
+                hasFrame = false
+                surface = fresh.surface
+            }
+            cont.resume(surface)
+        }
+        if (!posted) cont.resume(null)
+    }
+
+    /** Com o vídeo parado não chegam quadros: o que está na tela é desenhado de novo, com o filme de agora. */
+    private fun refresh() {
+        val still = input?.takeIf { it.transfer != null && it.loaded } ?: return
+        if (window == null) return
+        // Tocando, o próximo quadro já vem com o filme novo.
+        if (SystemClock.uptimeMillis() - arrived > STILL) guarded { draw(still, again = true) }
+        if (leaving != null) refreshIn(16)
+    }
+
+    private fun refreshIn(millis: Long) { handler.removeCallbacks(refreshing); handler.postDelayed(refreshing, millis) }
+    private val refreshing = Runnable { refresh() }
 
     /** Último quadro sem filme (até 512 px), para miniaturas e para reconhecer a cena. */
     suspend fun snapshot(): Bitmap? = suspendCancellableCoroutine { cont ->
@@ -203,12 +232,13 @@ class LiveRenderer {
             }
             window = null
             gl = null
+            input?.takeIf { it.transfer != null }?.let(::release) // a da câmera quem devolve é o CameraX
             input = null
         }
         thread.quitSafely()
     }
 
-    private fun ready(): Gl = gl ?: Gl(GlState(Egl(window = true))).also { gl = it }
+    private fun ready(): Gate = gl ?: Gate(GlState(Egl(window = true))).also { gl = it }
 
     private inline fun guarded(block: () -> Unit) = try {
         block()
@@ -217,69 +247,47 @@ class LiveRenderer {
         Unit
     }
 
-    private fun draw(source: Input) {
+    /** [again]: o mesmo quadro de antes, sem esperar outro. */
+    private fun draw(source: Input, again: Boolean = false) {
         val g = ready()
         val screen = window
         if (screen == null) {
             // Sem tela ainda: consome o quadro, senão a câmera para de mandar os próximos.
             g.state.egl.makeCurrent()
             source.frames.updateTexImage()
+            source.loaded = true
             return
         }
         g.state.egl.makeCurrent(screen)
-        source.frames.updateTexImage()
         val start = SystemClock.uptimeMillis()
+        if (!again) { source.frames.updateTexImage(); source.loaded = true; arrived = start }
         // Em aparelhos muito lentos pula quadros, para sobrar processador para os botões.
-        if (lastCost > SLOW && start - lastEnd < lastCost) return
+        val busy = lastCost > SLOW && start - lastEnd < lastCost
+        // O projetor passa menos quadros.
+        if (!again && hasFrame && (busy || leaving == null && rhythm == Rhythm.PROJECTOR && !pace.takes(start * 1000))) {
+            // Se este era o último antes de o vídeo parar, é ele que tem de ficar na tela.
+            if (source.transfer != null) refreshIn(STILL + 40)
+            return
+        }
         source.frames.getTransformMatrix(source.matrix)
-        val info = source.info ?: return
         val w = width
         val h = height
+        val shape = w / h.toFloat()
+        val i = if (again) count else count++
+        val matrix = if (source.transfer != null) rhythm.weave(placement(source.matrix, 0, false, source.width / source.height.toFloat(), shape), i)
+        else placement(source, source.info ?: return, shape)
 
-        // Quadro da câmera já em pé e recortado
-        g.copy.use()
-        g.copy.setMatrix("uMatrix", placement(source, info, w / h.toFloat()))
-        g.copy.setInt("uImage", 0)
-        g.frame.resize(w, h)
-        glBindFramebuffer(GL_FRAMEBUFFER, g.frame.fbo)
-        glViewport(0, 0, w, h)
-        glActiveTexture(GL_TEXTURE0)
-        glBindTexture(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, source.texture)
-        glDrawArrays(GL_TRIANGLE_STRIP, 0, 4)
-
-        // Versão reduzida para os desfoques
-        val scale = min(1f, SMALL / max(w, h).toFloat())
-        val sw = max(1, (w * scale).roundToInt())
-        val sh = max(1, (h * scale).roundToInt())
-        g.small.resize(sw, sh)
-        glBindFramebuffer(GL_READ_FRAMEBUFFER, g.frame.fbo)
-        glBindFramebuffer(GL_DRAW_FRAMEBUFFER, g.small.fbo)
-        glBlitFramebuffer(0, 0, w, h, 0, 0, sw, sh, GL_COLOR_BUFFER_BIT, GL_LINEAR)
-
-        val tick = Tick(chance, grain = 100 + (count++ / 2 % 500) * 2)  // o grão dança como em um filme projetado
-        fun paint(look: Look, stock: Stock, share: Float = 1f) {
-            val p = g.state.develop(g.small.texture, sw, sh, w, h, look, stock, tick = tick)
-            p.set("uFlipY", 1f)
-            glBindTexture(GL_TEXTURE_2D, g.frame.texture)
-            glBindFramebuffer(GL_FRAMEBUFFER, 0)
-            glViewport(0, 0, w, h)
-            if (share < 1f) {
-                glEnable(GL_BLEND)
-                glBlendColor(0f, 0f, 0f, share)
-                glBlendFunc(GL_CONSTANT_ALPHA, GL_ONE_MINUS_CONSTANT_ALPHA)
-            }
-            glDrawArrays(GL_TRIANGLE_STRIP, 0, 4)
-            glDisable(GL_BLEND)
-        }
+        g.take(source.texture, matrix, w, h, source.transfer?.seen(source.frames) ?: Transfer.SDR)
+        val tick = rhythm.tick(chance, i)  // o grão dança como em um filme projetado
         val old = leaving
         if (old != null && old.began == 0L) old.began = start
         val t = old?.at(start) ?: 1f
         if (old == null || t >= 1f) {
             leaving = null
-            paint(look, stock)
+            g.paint(rhythm.lit(look, i), stock, tick)
         } else {
-            paint(old.look, old.stock)
-            paint(look, stock, t * t * (3 - 2 * t))
+            g.paint(rhythm.lit(old.look, i), old.stock, tick)
+            g.paint(rhythm.lit(look, i), stock, tick, t * t * (3 - 2 * t))
         }
         checkGl("live")
         g.state.egl.swap(screen)
@@ -308,7 +316,7 @@ class LiveRenderer {
     }
 
     companion object {
-        private const val SMALL = 512f
+        private const val STILL = 120L // sem quadro novo há este tempo, o vídeo está parado
         private const val CALIBRATION = 6
         private const val SLOW = 40L // ms por quadro
         private const val FADE_COST = 28L // a fusão desenha dois filmes no mesmo quadro

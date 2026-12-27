@@ -52,6 +52,28 @@ vec3 noise(vec2 p, int seed) {
 }
 """
 
+    /**
+     * HDR para a tela comum: desfaz a curva do vídeo, põe o branco de referência (203 nits) no branco e dobra só o que passa
+     * dele, para o céu não estourar. Depois troca as cores do BT.2020 pelas do sRGB.
+     */
+    private const val HDR = """
+vec3 toneMap(vec3 v, int transfer) {
+    vec3 nits;
+    if (transfer == 1) {
+        vec3 scene = mix(v * v / 3.0, (exp((v - 0.55991073) / 0.17883277) + 0.28466892) / 12.0, step(0.5, v));
+        nits = 1000.0 * pow(max(dot(scene, vec3(0.2627, 0.6780, 0.0593)), 1e-6), 0.2) * scene;
+    } else {
+        vec3 p = pow(clamp(v, 0.0, 1.0), vec3(1.0 / 78.84375));
+        nits = 10000.0 * pow(max(p - 0.8359375, 0.0) / (18.8515625 - 18.6875 * p), vec3(1.0 / 0.1593017578));
+    }
+    vec3 c = mat3(1.6605, -0.1246, -0.0182, -0.5876, 1.1329, -0.1006, -0.0728, -0.0083, 1.1187) * (nits / 203.0);
+    c = max(c, 0.0);
+    float m = max(c.r, max(c.g, c.b));
+    if (m > 0.7) c *= (0.7 + 0.3 * (1.0 - exp((0.7 - m) / 0.6))) / m;
+    return mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c));
+}
+"""
+
     /** Copia o quadro da câmera já na posição certa; [uMatrix] junta rotação, espelho e recorte. */
     const val CAMERA = """#version 300 es
 #extension GL_OES_EGL_image_external_essl3 : require
@@ -60,7 +82,12 @@ in vec2 vPos;
 out vec4 outColor;
 uniform samplerExternalOES uImage;
 uniform mat4 uMatrix;
-void main() { outColor = vec4(texture(uImage, (uMatrix * vec4(vPos, 0.0, 1.0)).xy).rgb, 1.0); }
+uniform int uTransfer; // 0: comum; 1: HLG; 2: PQ
+""" + HDR + """
+void main() {
+    vec3 c = texture(uImage, (uMatrix * vec4(vPos, 0.0, 1.0)).xy).rgb;
+    outColor = vec4(uTransfer == 0 ? c : toneMap(c, uTransfer), 1.0);
+}
 """
 
     /** Bitmap pronto para uma superfície de vídeo. */
@@ -164,6 +191,9 @@ uniform sampler2D uSoft;     // fundo desfocado
 uniform sampler3D uLutBack;  // filme só do fundo
 uniform int uBackMode;       // 1 desfocado, 2 P&B, 3 escuro, 4 outro filme
 uniform float uBackAmount;
+uniform sampler2D uSkinArea; // 1 onde há gente
+uniform sampler3D uLutSkin;  // o mesmo filme, sem estragar a pele
+uniform float uSkin;         // quanto da pele fica protegida
 
 // 1 abaixo de a, 0 acima de b. (smoothstep com limites invertidos é indefinido no GLSL e falha em algumas GPUs.)
 float falloff(float a, float b, float x) { return 1.0 - smoothstep(a, b, x); }
@@ -316,7 +346,9 @@ void main() {
 
     // Filme
     vec3 cell = c * (32.0 / 33.0) + 0.5 / 33.0;
-    c = mix(c, texture(uLut, cell).rgb, uStrength);
+    vec3 film = texture(uLut, cell).rgb;
+    if (uSkin > 0.0) film = mix(film, texture(uLutSkin, cell).rgb, uSkin * smoothstep(0.25, 0.65, texture(uSkinArea, uv).r));
+    c = mix(c, film, uStrength);
     if (uBackMode == 4) c = mix(c, texture(uLutBack, cell).rgb, back * uBackAmount);
     if (uBackMode == 2) c = mix(c, vec3(luma(c)), back * uBackAmount);
 

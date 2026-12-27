@@ -24,9 +24,13 @@ São 105 filmes de Kodak, Fujifilm, Polaroid, Ilford, Agfa, Rollei, Lomography e
 - **Comparação lado a lado.** Veja 4 ou 9 filmes de uma vez, ou deslize a foto em tela cheia para trocar.
 - **24 câmeras prontas.** Descartável dos anos 90, instantânea dos anos 70, Super 8, digicam de 2003 e outras.
 - **Câmera ao vivo.** Fotografe e filme já com o filme aplicado.
+- **Filme nos seus vídeos.** Escolha um vídeo da galeria, corte o pedaço que interessa e salve em Portra ou como Super 8 num projetor antigo, com o som.
+- **Pele protegida.** Alguns filmes deixam a pele verde, laranja ou cinza. O Haluvox mantém o clima do filme e devolve à pele a cor dela, da mais clara à mais escura.
 - **Laboratório de verdade.** Tira de teste, queimar e segurar com o dedo, vidro colorido para preto e branco, vazamentos de luz e papel.
 - **Edição completa.** Luz, curvas, cores separadas, fundo desfocado, textos, molduras e um apagador de objetos.
 - **Várias fotos juntas.** Revele um lote com o mesmo filme, iguale a cor a uma foto-guia e monte colagens.
+- **Carrossel e impressão.** Transforme uma sequência em uma tira de 35 mm que atravessa as páginas do Instagram, ou em folhas de 10x15 com margem, instantâneas para cortar ou folha de contato.
+- **Aprende o seu gosto.** Os filmes que você mais salva aparecem primeiro, e isso fica só no seu celular.
 - **Três idiomas.** Português, inglês e espanhol, conforme o celular ou à sua escolha.
 - **O negativo fica.** A foto original continua inteira, e você pode reabrir a edição quando quiser.
 

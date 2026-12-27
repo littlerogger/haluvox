@@ -1,6 +1,6 @@
 # Suas fotos não saem do celular
 
-Política de privacidade do Haluvox, atualizada em 26 de dezembro de 2026.
+Política de privacidade do Haluvox, atualizada em 27 de dezembro de 2026.
 
 O Haluvox não tem conta, anúncio nem medição de uso. Ninguém recebe suas fotos, seus vídeos ou informações sobre você, nem quem fez o aplicativo.
 
@@ -9,10 +9,11 @@ O Haluvox não tem conta, anúncio nem medição de uso. Ninguém recebe suas fo
 - **Fotos em edição.** O Haluvox guarda uma cópia da foto original e os ajustes, para você poder reabrir e mudar tudo depois. Outros aplicativos não têm acesso a esse espaço. Você pode apagar cada negativo na tela inicial, e desinstalar o Haluvox apaga todos.
 - **Fotos e vídeos salvos.** Vão para a galeria, em Pictures/Haluvox e Movies/Haluvox. Continuam lá mesmo que você desinstale o aplicativo.
 - **Preferências, favoritos, receitas e filtros seus.**
+- **O seu gosto.** O Haluvox conta quais filmes você mais salva, para sugerir esses primeiro. Dá para desligar ou mandar esquecer em Preferências.
 
 ## Análise das fotos
 
-Para sugerir filmes, o Haluvox procura o tipo de cena, como praia ou comida, e se há rostos na foto. Para mudar só o fundo, ele encontra o contorno das pessoas. Tudo isso acontece no próprio celular, com o ML Kit, do Google, e o envio de dados de uso do ML Kit foi retirado. O Haluvox não reconhece quem está na foto.
+Para sugerir filmes, o Haluvox procura o tipo de cena, como praia ou comida, e se há rostos na foto. Para mudar só o fundo, ou para a pele não perder a cor, ele encontra o contorno das pessoas. Tudo isso acontece no próprio celular, com o ML Kit, do Google, e o envio de dados de uso do ML Kit foi retirado. O Haluvox não reconhece quem está na foto.
 
 ## Localização
 
@@ -28,8 +29,8 @@ A versão da Play Store, quando sair, não terá acesso à internet.
 
 ## Cópias de segurança
 
-- **Backup do Android.** Se estiver ligado no seu celular, o Google guarda na sua conta as preferências, os favoritos, as receitas e os filtros do Haluvox. As fotos ficam de fora. Elas podem ir junto quando você passa tudo direto de um celular para outro.
-- **Envelope de negativos.** É um arquivo que só existe se você criar, no lugar que você escolher. Leva as fotos originais inteiras, com a localização, se ela estiver gravada na foto. Leva também um código embaralhado do aparelho, que só serve para o Haluvox saber se o envelope foi aberto em outro celular.
+- **Backup do Android.** Se estiver ligado no seu celular, o Google guarda na sua conta as preferências, os favoritos, as receitas, os filtros e o gosto que o Haluvox aprendeu. As fotos ficam de fora. Elas podem ir junto quando você passa tudo direto de um celular para outro.
+- **Envelope de negativos.** É um arquivo que só existe se você criar, no lugar que você escolher. Leva as fotos originais inteiras, com a localização, se ela estiver gravada na foto, e as suas receitas, filtros e gosto. Leva também um código embaralhado do aparelho, que só serve para o Haluvox saber se o envelope foi aberto em outro celular.
 
 ## Permissões
 

@@ -73,6 +73,20 @@
     <string name="video_failed">O vídeo não pôde ser salvo</string>
     <string name="video_unwritten">O vídeo não pôde ser gravado</string>
     <string name="video_saved">Vídeo salvo em Movies/Haluvox</string>
+    <string name="video_unreadable">Este celular não consegue abrir este vídeo</string>
+    <string name="video_undeveloped">Não foi possível passar o vídeo para filme</string>
+    <string name="video_mute">O som deste vídeo está num formato que não dá para levar junto. Ele sai sem som</string>
+    <string name="video_wait">Fique nesta tela até terminar</string>
+    <string name="rhythm_filmed">Como filmado</string>
+    <string name="rhythm_projector">Projetor antigo</string>
+    <string name="play">Tocar</string>
+    <string name="pause">Pausar</string>
+    <string name="cut_start">Começo</string>
+    <string name="cut_end">Fim</string>
+    <string name="fine_tune">Ajuste fino</string>
+    <string name="sound_on">Som ligado. Toque para tirar</string>
+    <string name="sound_off">Sem som. Toque para pôr de volta</string>
+    <string name="timeline">Pedaço escolhido: de %1$s a %2$s</string>
     <string name="recording_unclosed">Não foi possível fechar a gravação</string>
     <string name="opening_photo">Abrindo foto</string>
     <string name="opening_negative">Abrindo negativo</string>
@@ -86,9 +100,14 @@
     <string name="recipe_saved">Receita salva em Minhas</string>
     <string name="hint_auto">Segure o Auto para sortear um filme</string>
     <string name="hint_strip">Segure a régua da Exposição para ver uma tira de teste</string>
+    <string name="hint_skin">A cor da pele está protegida. Toque no filme em uso para mudar</string>
     <string name="previous_video_saved">O vídeo da foto anterior foi salvo</string>
     <string name="previous_photo_saved">A foto anterior foi salva na galeria</string>
     <string name="previous_failed">A foto anterior não foi salva. %1$s</string>
+    <plurals name="pages_saved">
+        <item quantity="one">1 página salva na galeria</item>
+        <item quantity="other">%1$d páginas salvas na galeria</item>
+    </plurals>
     <plurals name="photos_saved">
         <item quantity="one">1 foto salva na galeria</item>
         <item quantity="other">%1$d fotos salvas na galeria</item>
@@ -103,6 +122,17 @@
     <string name="none_opened">Nenhuma das fotos pôde ser aberta</string>
     <string name="collage_saved">Colagem salva na galeria</string>
     <string name="collage_failed">Não foi possível montar a colagem</string>
+    <string name="montages">Montagens</string>
+    <string name="carousel">Carrossel</string>
+    <string name="print">Imprimir</string>
+    <string name="reel_flow">Tira contínua</string>
+    <string name="reel_each">Uma por página</string>
+    <string name="print_margin">Com margem</string>
+    <string name="print_instants">Instantâneas para cortar</string>
+    <string name="carousel_about">Poste as páginas nesta ordem: a tira continua de uma para a outra</string>
+    <string name="carousel_limit">O Instagram aceita até 20 páginas. As últimas fotos ficaram de fora</string>
+    <string name="print_about">Papel 10x15 cm. Na loja, peça para imprimir sem ajustar</string>
+    <string name="page_of">Página %1$d de %2$d</string>
     <string name="no_player">Nenhum app de vídeo instalado</string>
     <string name="not_hald">Esta imagem não é um HaldCLUT. Para copiar as cores de uma foto, use “Copiar”.</string>
     <string name="cube_size">Tamanho de filtro .cube não suportado</string>
@@ -249,6 +279,7 @@
     <string name="param_burn">Bordas queimadas</string>
     <string name="param_paper">Papel</string>
     <string name="param_vhs">VHS</string>
+    <string name="param_skin">Proteger a pele</string>
     <string name="leak_side">Lateral</string>
     <string name="leak_corner">Canto</string>
     <string name="leak_bottom">Base</string>
@@ -567,7 +598,7 @@
     <string name="photos_failed">AS FOTOS NÃO ABRIRAM</string>
     <string name="collage_cell">Posição %1$d. Toque em duas fotos para trocá-las de lugar.</string>
     <string name="building">Montando</string>
-    <string name="collage_done">Salva</string>
+    <string name="saved_done">Salvo</string>
 
     <!-- Páginas dos filmes e comparação -->
     <string name="search_films">Buscar: portra, velvia, tri-x</string>
@@ -604,6 +635,12 @@
     <string name="language_phone">O mesmo do celular</string>
     <string name="animations">Animações</string>
     <string name="animations_about">Abertura, trocas de filme e de câmera, passagem entre telas</string>
+    <string name="guard_skin_about">O filme entra sem deixar a pele verde, laranja ou cinza. Dá para mudar em cada foto</string>
+    <string name="taste">Aprender o seu gosto</string>
+    <string name="taste_about">Os filmes que você mais salva aparecem primeiro nas sugestões. Isso fica só neste celular</string>
+    <string name="taste_forget">Esquecer o meu gosto</string>
+    <string name="taste_known">Mais usados: %1$s</string>
+    <string name="taste_forgotten">Pronto, as sugestões voltaram ao começo</string>
     <plurals name="kept">
         <item quantity="one">%1$d guardado · %2$s</item>
         <item quantity="other">%1$d guardados · %2$s</item>

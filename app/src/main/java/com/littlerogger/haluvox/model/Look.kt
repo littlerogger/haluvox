@@ -6,7 +6,8 @@ import org.json.JSONArray
 import org.json.JSONObject
 import kotlin.random.Random
 
-enum class ParamGroup { ADJUST, EFFECT }
+/** FILM: como o filme age na foto; não é ajuste nem defeito, e fica quando eles são zerados. */
+enum class ParamGroup { ADJUST, EFFECT, FILM }
 
 /** Todos os controles deslizantes do editor. O nome do enum é o que fica salvo nas receitas. */
 enum class Param(
@@ -38,7 +39,10 @@ enum class Param(
     EXPIRED(R.string.param_expired, ParamGroup.EFFECT),
     BURN(R.string.param_burn, ParamGroup.EFFECT),
     PAPER(R.string.param_paper, ParamGroup.EFFECT),
-    VHS(R.string.param_vhs, ParamGroup.EFFECT);
+    VHS(R.string.param_vhs, ParamGroup.EFFECT),
+
+    /** Quanto a pele fica protegida do filme. */
+    SKIN(R.string.param_skin, ParamGroup.FILM);
 
     val label get() = tr(word)
 }
@@ -92,6 +96,19 @@ data class Look(
 ) {
     operator fun get(p: Param): Float = values[p] ?: p.default
 
+    /** Só há do que proteger a pele com um filme na câmera. */
+    val guardsSkin get() = lut != null && this[Param.SKIN] > 0f
+
+    /** O visual depende de saber quem está na foto. */
+    val seeksPeople get() = backdrop.mode != BackdropMode.NONE || guardsSkin
+
+    /** A pele entra protegida junto com o primeiro filme, se [on]; daí em diante vale o que a pessoa deixar. */
+    fun shielded(before: Look, on: Boolean): Look = when {
+        lut == null -> with(Param.SKIN, 0f)
+        on && before.lut == null && this[Param.SKIN] == 0f -> with(Param.SKIN, SHIELD)
+        else -> this
+    }
+
     fun with(p: Param, v: Float): Look {
         val clamped = v.coerceIn(p.min, 1f)
         return copy(values = if (clamped == p.default) values - p else values + (p to clamped))
@@ -121,7 +138,7 @@ data class Look(
             grade = if (grade != previous.grade && !grade.isFlat) grade else style.grade,
             backdrop = if (backdrop != previous.backdrop && backdrop.mode != BackdropMode.NONE) backdrop else style.backdrop,
             glass = if (glass != previous.glass && glass != Glass.NONE) glass else style.glass,
-        )
+        ).with(Param.SKIN, if (this[Param.SKIN] != previous[Param.SKIN]) this[Param.SKIN] else style[Param.SKIN])
         return own.fold(base) { look, p ->
             val v = if (this[p] == p.default) style[p] else this[p] - previous[p] + style[p]
             look.with(p, Math.round(v * 1000) / 1000f)
@@ -143,6 +160,8 @@ data class Look(
 
     companion object {
         val LEAK_STYLES = LEAKS.size
+        /** Proteção da pele quando ela liga sozinha: sobra um pouco da cor do filme. */
+        const val SHIELD = 0.85f
 
         fun fromJson(o: JSONObject): Look {
             val v = o.optJSONObject("values") ?: JSONObject()

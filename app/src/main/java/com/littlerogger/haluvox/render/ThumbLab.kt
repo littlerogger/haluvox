@@ -20,18 +20,19 @@ class ThumbLab(private val renderer: GlRenderer, private val library: Library, p
     @Volatile private var scene: Source? = null
     private var tick = Tick.STILL
     private var light: LightMap? = null
+    /** Os filmes da tira aparecem como vão entrar na foto: com a pele protegida ou não. */
+    @Volatile var shield = false
+        set(on) { if (field != on) { field = on; current.update { it + 1 } } }
     private val current = MutableStateFlow(0)
     val version: StateFlow<Int> = current
     val isEmpty get() = scene == null
 
-    /** [chance] põe os defeitos no mesmo lugar da foto que está sendo editada. */
-    suspend fun show(photo: Bitmap, chance: Chance = Chance(), light: LightMap? = null) = withContext(Dispatchers.Default) {
+    /** [chance] põe os defeitos no mesmo lugar da foto que está sendo editada; [skin] diz onde há pele nela. */
+    suspend fun show(photo: Bitmap, chance: Chance = Chance(), light: LightMap? = null, skin: Bitmap? = null) = withContext(Dispatchers.Default) {
         turn.withLock {
-            val part = if (!square) photo else minOf(photo.width, photo.height).let { s ->
-                Bitmap.createBitmap(photo, (photo.width - s) / 2, (photo.height - s) / 3, s, s)
-            }
+            fun part(of: Bitmap) = if (!square) of else minOf(of.width, of.height).let { s -> Bitmap.createBitmap(of, (of.width - s) / 2, (of.height - s) / 3, s, s) }
             val old = scene
-            scene = Source(part.shrinkTo(side))
+            scene = Source(part(photo).shrinkTo(side), skin = skin?.let { part(it).shrinkTo(side) })
             tick = Tick(chance)
             this@ThumbLab.light = light
             done.evictAll()
@@ -49,11 +50,12 @@ class ThumbLab(private val renderer: GlRenderer, private val library: Library, p
         renderer.release(old)
     }
 
-    suspend fun get(look: Look): Bitmap? = withContext(Dispatchers.Default) {
+    suspend fun get(style: Look): Bitmap? = withContext(Dispatchers.Default) {
+        val look = if (shield) style.shielded(Look(), true) else style
         done.get(look)?.let { return@withContext it }
         val source = scene ?: return@withContext null
         try {
-            renderer.render(source, look, library.stock(look), tick, light).also { if (source === scene) done.put(look, it) }
+            renderer.render(source, look, library.stock(look, source.skin != null), tick, light).also { if (source === scene) done.put(look, it) }
         } catch (e: GlRenderer.GlException) {
             null
         }

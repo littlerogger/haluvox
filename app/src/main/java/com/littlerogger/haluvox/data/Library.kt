@@ -5,11 +5,13 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
 import android.util.LruCache
+import androidx.core.content.edit
 import com.littlerogger.haluvox.R
 import com.littlerogger.haluvox.Words
 import com.littlerogger.haluvox.lut.FloatCube
 import com.littlerogger.haluvox.lut.Grading
 import com.littlerogger.haluvox.lut.Lut
+import com.littlerogger.haluvox.lut.Skin
 import com.littlerogger.haluvox.lut.Stock
 import com.littlerogger.haluvox.model.BackdropMode
 import com.littlerogger.haluvox.model.Cameras
@@ -20,6 +22,7 @@ import com.littlerogger.haluvox.model.Look
 import com.littlerogger.haluvox.model.LutStats
 import com.littlerogger.haluvox.model.Variant
 import com.littlerogger.haluvox.render.Photos
+import com.littlerogger.haluvox.smart.Taste
 import java.io.File
 import java.io.IOException
 import java.util.UUID
@@ -28,6 +31,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import com.littlerogger.haluvox.tr
 import org.json.JSONArray
+import org.json.JSONException
 import org.json.JSONObject
 
 data class Recipe(val id: String, val name: String, val look: Look)
@@ -94,9 +98,29 @@ class Library(private val context: Context) {
 
     internal fun file(id: String) = File(customDir, "$id.png")
 
-    /** Favoritos, receitas, filtros e o filme da câmera, para o envelope. */
+    /** O que a pessoa costuma salvar. */
+    val taste: Taste get() = tasted.value
+    private val tasted = MutableStateFlow(prefs.getString("taste", null)?.let { try { Taste.fromJson(JSONObject(it)) } catch (_: JSONException) { null } } ?: Taste())
+    val tasteState: StateFlow<Taste> get() = tasted
+
+    /** Mais uma foto salva com [look], escolhido como [style]. Filtros importados não são sugeridos, então não contam. */
+    fun learn(look: Look, style: Look) {
+        val camera = Cameras.all.find { style != Look() && it.look(catalog) == style && look.lut == style.lut }
+        tasted.update { it.after(camera?.let { c -> "camera_${c.id}" } ?: catalog.ofLut(look.lut)?.id ?: return) }
+        prefs.edit { putString("taste", tasted.value.toJson().toString()) }
+    }
+
+    fun forget() {
+        tasted.value = Taste()
+        prefs.edit { remove("taste") }
+    }
+
+    /** Nome de um filme ou câmera guardado em [taste]. */
+    fun nameOf(id: String): String? = catalog.byId(id)?.shortName ?: Cameras.all.find { "camera_${it.id}" == id }?.name
+
+    /** Favoritos, receitas, filtros, o filme da câmera e o gosto, para o envelope. */
     internal fun pack(): JSONObject = JSONObject().put("favorites", JSONArray(current.value.favorites.toList())).put("recipes", JSONArray(prefs.getString("recipes", "[]")))
-        .put("luts", JSONArray(prefs.getString("luts", "[]"))).put("camera", cameraStyle.toJson())
+        .put("luts", JSONArray(prefs.getString("luts", "[]"))).put("camera", cameraStyle.toJson()).put("taste", taste.toJson())
 
     /** Soma o que veio de um envelope ao que já existe; [luts] é a pasta com os filtros dele. */
     internal fun unpack(o: JSONObject, luts: File) {
@@ -118,6 +142,7 @@ class Library(private val context: Context) {
             )
         }
         if (cameraStyle == Look()) o.optJSONObject("camera")?.let { cameraStyle = Look.fromJson(it) }
+        if (taste.weights.isEmpty()) o.optJSONObject("taste")?.let { tasted.value = Taste.fromJson(it); prefs.edit { putString("taste", it.toString()) } }
     }
 
     private fun isStrip(file: File): Boolean {
@@ -151,11 +176,26 @@ class Library(private val context: Context) {
 
     private val stocks = LruCache<Any, Stock>(8)
 
-    /** Filme pronto para o shader, com mistura, curvas e cores já embutidas quando houver. */
-    fun stock(look: Look): Stock {
+    /** Filmes na pele protegida; [NONE] marca os que não têm o que proteger. */
+    private val skins = LruCache<String, Lut>(48)
+
+    private fun skin(key: String, film: Lut): Lut? {
+        val made = skins.get(key) ?: (Skin.guard(film) ?: NONE).also { skins.put(key, it) }
+        return made.takeIf { it !== NONE }
+    }
+
+    /** Há o que proteger no filme [key]; num preto e branco, não. */
+    fun guards(key: String): Boolean = lut(key)?.let { skin(key, it) } != null
+
+    /**
+     * Filme pronto para o shader, com mistura, curvas e cores já embutidas quando houver. [people]: há pele na foto, então
+     * prepara também o filme da pele, se [look] pede proteção.
+     */
+    fun stock(look: Look, people: Boolean = false): Stock {
         val back = look.backdrop.lut.takeIf { look.backdrop.mode == BackdropMode.FILM }
-        if (look.grade.isFlat && look.lut2 == null && back == null) return Stock.plain(lut(look.lut), look.strength)
-        val key = listOf(look.lut, look.lut2, look.mix, look.strength, look.grade, back)
+        val guard = people && look.guardsSkin
+        if (look.grade.isFlat && look.lut2 == null && back == null) return lut(look.lut).let { Stock.plain(it, look.strength, if (guard && it != null) skin(look.lut!!, it) else null) }
+        val key = listOf(look.lut, look.lut2, look.mix, look.strength, look.grade, back, guard)
         stocks.get(key)?.let { return it }
         val a = lut(look.lut)
         val b = lut(look.lut2)
@@ -164,6 +204,11 @@ class Library(private val context: Context) {
         val made = Stock(
             main, if (main == null) 0f else if (main === a) look.strength else 1f, mono,
             back?.let(::lut)?.let { Grading.bake(look.grade, it, null, 0f, 1f) },
+            when {
+                !guard || main == null || mono >= 1f -> null
+                main === a -> skin(look.lut!!, main)
+                else -> Skin.guard(main, if (look.grade.isFlat) null else Grading.bake(look.grade, null, null, 0f, 0f))
+            },
         )
         stocks.put(key, made)
         return made
@@ -197,6 +242,7 @@ class Library(private val context: Context) {
     fun delete(film: Film) {
         File(customDir, "${film.id}.png").delete()
         cache.remove(film.id)
+        skins.remove(film.id)
     }
 
     /** Importa um arquivo .cube ou uma imagem HaldCLUT. */
@@ -223,6 +269,7 @@ class Library(private val context: Context) {
     companion object {
         const val CUSTOM_PREFIX = "custom_"
         private const val STRIP = Lut.SIZE * Lut.SIZE
+        private val NONE = Lut(ByteArray(Lut.BYTES))
         private val CUSTOM_ID = Regex("custom_[0-9a-f]{1,32}")
         private val NEUTRAL = LutStats(0f, 0f, 1f, 0f, 0f)
 

@@ -20,9 +20,10 @@ import kotlin.concurrent.thread
 /**
  * Grava um MP4 (H.264 + AAC) a partir do que for desenhado em [surface].
  * O tempo de cada quadro vem de quem desenha; o som usa o mesmo relógio (System.nanoTime).
- * [turn] é quanto o vídeo deve girar no sentido horário ao ser exibido.
+ * [turn] é quanto o vídeo deve girar no sentido horário ao ser exibido. [copied] é uma trilha de som que já vem pronta de
+ * outro vídeo e chega por [copy], com o tempo no mesmo relógio dos quadros.
  */
-class MovieWriter(private val file: File, val width: Int, val height: Int, fps: Int, turn: Int = 0, sound: Boolean = false) {
+class MovieWriter(private val file: File, val width: Int, val height: Int, fps: Int, turn: Int = 0, sound: Boolean = false, private val copied: MediaFormat? = null) {
     private class Sample(val track: Int, val data: ByteBuffer, val info: MediaCodec.BufferInfo)
 
     private val muxer = MediaMuxer(file.path, MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4).apply { setOrientationHint(turn) }
@@ -51,6 +52,7 @@ class MovieWriter(private val file: File, val width: Int, val height: Int, fps: 
         video.configure(format, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)
         surface = video.createInputSurface()
         microphone = if (sound) openMicrophone() else null
+        if (copied != null) tracks[1] = muxer.addTrack(copied)
         audio = microphone?.let {
             MediaCodec.createEncoderByType(MediaFormat.MIMETYPE_AUDIO_AAC).apply {
                 configure(
@@ -72,7 +74,10 @@ class MovieWriter(private val file: File, val width: Int, val height: Int, fps: 
         }
     }
 
-    val hasSound get() = audio != null
+    val hasSound get() = audio != null || copied != null
+
+    /** Mais um trecho da trilha pronta. */
+    fun copy(data: ByteBuffer, info: MediaCodec.BufferInfo) = write(1, data, info)
 
     /** Fecha o arquivo. Chame depois do último quadro. Lança [IOException] se nada foi gravado. */
     fun finish(): File {
@@ -125,23 +130,36 @@ class MovieWriter(private val file: File, val width: Int, val height: Int, fps: 
         if (tracks[0] < 0 || audio != null && tracks[1] < 0) return@synchronized
         muxer.start()
         started = true
-        waiting.forEach { put(it.track, it.data, it.info) }
+        release()
+    }
+
+    private fun release() {
+        val held = waiting.toList()
         waiting.clear()
+        held.forEach { put(it.track, it.data, it.info) }
     }
 
     private fun write(track: Int, data: ByteBuffer, info: MediaCodec.BufferInfo) = synchronized(lock) {
-        if (started) { put(track, data, info); return@synchronized }
+        if (started) put(track, data, info) else hold(track, data, info)
+    }
+
+    private fun hold(track: Int, data: ByteBuffer, info: MediaCodec.BufferInfo) {
         val copy = ByteBuffer.allocate(info.size).apply { data.position(info.offset); data.limit(info.offset + info.size); put(data); flip() }
         waiting += Sample(track, copy, MediaCodec.BufferInfo().apply { set(0, info.size, info.presentationTimeUs, info.flags) })
     }
 
     private fun put(track: Int, data: ByteBuffer, info: MediaCodec.BufferInfo) {
-        // O primeiro quadro marca o zero; som captado antes dele é descartado.
-        if (origin < 0) { if (track != 0) return; origin = info.presentationTimeUs }
+        // O primeiro quadro marca o zero. O som captado antes dele é descartado; o que vem pronto espera para saber onde entra.
+        val first = origin < 0
+        if (first) {
+            if (track != 0) { if (copied != null) hold(track, data, info); return }
+            origin = info.presentationTimeUs
+        }
         val time = info.presentationTimeUs - origin
         if (time < 0) return
         muxer.writeSampleData(tracks[track], data, MediaCodec.BufferInfo().apply { set(info.offset, info.size, time, info.flags) })
         if (track == 0) written++
+        if (first && copied != null) release()
     }
 
     private fun listen(codec: MediaCodec, mic: AudioRecord) {

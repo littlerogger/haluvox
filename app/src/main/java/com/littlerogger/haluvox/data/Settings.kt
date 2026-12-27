@@ -38,6 +38,10 @@ data class SettingsState(
     val favorites: Set<String> = emptySet(),
     /** Abertura, trocas de filme e de câmera, passagem entre telas. */
     val motion: Boolean = true,
+    /** O filme entra sem estragar a cor da pele. */
+    val skin: Boolean = true,
+    /** As sugestões acompanham o que a pessoa costuma salvar. */
+    val taste: Boolean = true,
 )
 
 /** Preferências da pessoa e fotos favoritas; tudo fica no aparelho. */
@@ -52,6 +56,7 @@ class Settings(context: Context) {
         choice("theme", ThemeMode.DARK),
         ExportOptions(choice("format", Format.JPG), prefs.getInt("quality", 95).coerceIn(60, 100), choice("resolution", Resolution.ORIGINAL), prefs.getBoolean("exif", true)),
         prefs.getInt("columns", 3).coerceIn(3, 4), prefs.getStringSet("favorites", emptySet()).orEmpty().toSet(), prefs.getBoolean("motion", true),
+        prefs.getBoolean("skin", true), prefs.getBoolean("taste", true),
     )
 
     /** Verdadeiro só na primeira vez: para dicas que não devem se repetir. */
@@ -73,6 +78,8 @@ class Settings(context: Context) {
             putInt("columns", s.columns)
             putStringSet("favorites", s.favorites)
             putBoolean("motion", s.motion)
+            putBoolean("skin", s.skin)
+            putBoolean("taste", s.taste)
         }
     }
 }

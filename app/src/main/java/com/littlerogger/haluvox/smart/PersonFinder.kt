@@ -1,21 +1,50 @@
 package com.littlerogger.haluvox.smart
 
 import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.RadialGradient
+import android.graphics.Rect
+import android.graphics.Shader
+import android.util.Log
 import com.google.android.gms.tasks.Task
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.segmentation.Segmentation
 import com.google.mlkit.vision.segmentation.selfie.SelfieSegmenterOptions
 import com.littlerogger.haluvox.render.Photos
 import com.littlerogger.haluvox.render.shrinkTo
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.suspendCancellableCoroutine
 import java.nio.ByteOrder
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
+/** Quem está na foto, em tons de cinza: [mask] separa a pessoa do fundo e [skin] diz onde pode haver pele, inclusive nos rostos ao longe. */
+class People(val mask: Bitmap?, val skin: Bitmap?) {
+    companion object { val NOBODY = People(null, null) }
+}
+
 /** Separa pessoas do fundo com o modelo do ML Kit embutido no APK, sem internet. */
 class PersonFinder {
     private val segmenter by lazy {
         Segmentation.getClient(SelfieSegmenterOptions.Builder().setDetectorMode(SelfieSegmenterOptions.SINGLE_IMAGE_MODE).enableRawSizeMask().build())
+    }
+
+    /** A máscara da pessoa e a da pele. O recorte da pessoa só enxerga quem está perto; os rostos completam. */
+    suspend fun people(photo: Bitmap): People {
+        val image = photo.shrinkTo(SIDE).copy(Bitmap.Config.ARGB_8888, false)
+        val mask = find(image)
+        val faces = try {
+            Faces.client.process(InputImage.fromBitmap(image, 0)).await().map { Rect(it.boundingBox) }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w("PersonFinder", "rostos", e)
+            emptyList()
+        }
+        val apart = faces.filter { f -> mask == null || Color.red(mask.getPixel(f.centerX().coerceIn(0, mask.width - 1), f.centerY().coerceIn(0, mask.height - 1))) < 150 }
+        return People(mask, if (apart.isEmpty()) mask else withFaces(mask, apart, image.width, image.height))
     }
 
     /** Máscara em tons de cinza (branco = pessoa); null se não houver ninguém na foto. */
@@ -43,6 +72,22 @@ class PersonFinder {
 
     internal companion object {
         private const val SIDE = 640
+
+        /** Um oval macio em cada rosto, com folga para testa, orelhas e pescoço; o resto quem separa é a cor. */
+        fun withFaces(mask: Bitmap?, faces: List<Rect>, w: Int, h: Int): Bitmap {
+            val out = mask?.copy(Bitmap.Config.ARGB_8888, true) ?: Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888).apply { eraseColor(Color.BLACK) }
+            val canvas = Canvas(out)
+            for (f in faces) {
+                val r = f.width() * 0.85f
+                val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { shader = RadialGradient(0f, 0f, r, intArrayOf(Color.WHITE, Color.WHITE, 0x00FFFFFF), floatArrayOf(0f, 0.72f, 1f), Shader.TileMode.CLAMP) }
+                canvas.save()
+                canvas.translate(f.exactCenterX(), f.exactCenterY() + f.height() * 0.08f)
+                canvas.scale(1f, 1.25f * f.height() / f.width().coerceAtLeast(1))
+                canvas.drawCircle(0f, 0f, r, paint)
+                canvas.restore()
+            }
+            return out
+        }
 
         fun resize(from: FloatArray, fw: Int, fh: Int, w: Int, h: Int) = FloatArray(w * h) { i ->
             val x = ((i % w + 0.5f) * fw / w - 0.5f).coerceIn(0f, fw - 1f); val y = ((i / w + 0.5f) * fh / h - 0.5f).coerceIn(0f, fh - 1f)

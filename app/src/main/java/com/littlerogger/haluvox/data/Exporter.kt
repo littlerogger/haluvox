@@ -110,14 +110,21 @@ class Exporter(private val context: Context, private val darkroom: Darkroom) {
     /** Espera a exportação em curso, se houver. */
     suspend fun settle() = turn.withLock { }
 
-    /** Uma imagem já montada (ex.: colagem). */
-    suspend fun saveToGallery(bitmap: Bitmap, options: ExportOptions = ExportOptions()): Uri =
-        turn.withLock { withContext(Dispatchers.IO) { moved(write(bitmap, options), options.format.mime) } }
+    /** Uma imagem já montada (ex.: colagem). [dpi] diz às impressoras em que tamanho ela deve sair no papel. */
+    suspend fun saveToGallery(bitmap: Bitmap, options: ExportOptions = ExportOptions(), dpi: Int? = null): Uri =
+        turn.withLock { withContext(Dispatchers.IO) { moved(write(bitmap, options).sized(dpi), options.format.mime) } }
 
     suspend fun saveMovie(photo: File, edit: EditState, motion: Motion, onProgress: (Float) -> Unit): Uri = turn.withLock {
         val file = withContext(Dispatchers.IO) { temp("mp4") }
         try { darkroom.movie(photo, edit, motion, file, onProgress) } catch (e: Exception) { file.delete(); throw e }
         moved(file, "video/mp4")
+    }
+
+    /** Um vídeo montado por [make]: vai para a galeria ou, com [share], fica pronto para outro app. */
+    suspend fun movie(share: Boolean, make: suspend (File) -> Unit): Uri = turn.withLock {
+        val file = withContext(Dispatchers.IO) { temp("mp4") }
+        try { make(file) } catch (e: Exception) { file.delete(); throw e }
+        if (share) provide(file) else moved(file, "video/mp4")
     }
 
     /** Leva o arquivo temporário para a galeria; aqui não sobra cópia. */
@@ -160,8 +167,17 @@ class Exporter(private val context: Context, private val darkroom: Darkroom) {
     suspend fun shareable(photo: File, edit: EditState, options: ExportOptions = ExportOptions(), onProgress: (Float) -> Unit = {}): Uri =
         turn.withLock { provide(export(photo, edit, options, onProgress)) }
 
-    suspend fun shareable(bitmap: Bitmap, options: ExportOptions = ExportOptions()): Uri =
-        turn.withLock { withContext(Dispatchers.IO) { provide(write(bitmap, options)) } }
+    suspend fun shareable(bitmap: Bitmap, options: ExportOptions = ExportOptions(), dpi: Int? = null): Uri =
+        turn.withLock { withContext(Dispatchers.IO) { provide(write(bitmap, options).sized(dpi)) } }
+
+    private fun File.sized(dpi: Int?): File = apply {
+        if (dpi != null) ExifInterface(path).run {
+            setAttribute(ExifInterface.TAG_X_RESOLUTION, "$dpi/1")
+            setAttribute(ExifInterface.TAG_Y_RESOLUTION, "$dpi/1")
+            setAttribute(ExifInterface.TAG_RESOLUTION_UNIT, "2") // polegadas
+            saveAttributes()
+        }
+    }
 
     private fun provide(file: File): Uri = FileProvider.getUriForFile(context, "${context.packageName}.files", file)
 

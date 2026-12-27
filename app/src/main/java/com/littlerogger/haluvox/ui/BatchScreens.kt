@@ -8,6 +8,7 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -41,22 +42,28 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.littlerogger.haluvox.BatchUi
 import com.littlerogger.haluvox.BatchViewModel
+import com.littlerogger.haluvox.CollageUi
 import com.littlerogger.haluvox.GalleryViewModel
+import com.littlerogger.haluvox.Montage
 import com.littlerogger.haluvox.R
 import com.littlerogger.haluvox.Tweak
 import com.littlerogger.haluvox.many
 import com.littlerogger.haluvox.model.Look
 import com.littlerogger.haluvox.render.CollageLayout
+import com.littlerogger.haluvox.render.Print
+import com.littlerogger.haluvox.render.Reel
 import com.littlerogger.haluvox.tr
 import com.littlerogger.haluvox.ui.kit.FrameTile
 import com.littlerogger.haluvox.ui.kit.Hairline
@@ -70,6 +77,7 @@ import com.littlerogger.haluvox.ui.kit.ProgressLine
 import com.littlerogger.haluvox.ui.kit.RowEdge
 import com.littlerogger.haluvox.ui.kit.RowGap
 import com.littlerogger.haluvox.ui.kit.SecondaryButton
+import com.littlerogger.haluvox.ui.kit.Segmented
 import com.littlerogger.haluvox.ui.kit.ToggleRow
 import com.littlerogger.haluvox.ui.kit.TopBar
 import com.littlerogger.haluvox.ui.kit.rememberHaptics
@@ -175,19 +183,21 @@ fun CollageScreen(model: BatchViewModel, gallery: GalleryViewModel, keys: List<S
     var lifted by remember { mutableStateOf<Int?>(null) }
     val gate = rememberStorageGate { model.message(tr(R.string.no_permission_save)) }
     LaunchedEffect(Unit) { model.startCollage(keys) }
-    fun leave() { model.leave(); if (ui.saved != null) onDone() else onClose() }
+    fun leave() { model.leave(); if (ui.saved.isNotEmpty()) onDone() else onClose() }
     BackHandler { leave() }
     Column(Modifier.fillMaxSize().safeDrawingPadding()) {
-        TopBar(tr(R.string.collage), ::leave) {
-            IconTap(Icons.Shuffle, tr(R.string.shuffle), tint = c.secondary, size = 20.dp) { lifted = null; model.changeCollage { it.copy(keys = it.keys.shuffled()) } }
+        TopBar(tr(R.string.montages), ::leave) {
+            if (keys.size > 1) IconTap(Icons.Shuffle, tr(R.string.shuffle), tint = c.secondary, size = 20.dp) { lifted = null; model.changeCollage { it.copy(keys = it.keys.shuffled()) } }
         }
+        // Com uma foto só não há o que emendar.
+        Segmented(Montage.entries.filter { it != Montage.CAROUSEL || keys.size > 1 }, ui.kind, Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp), enabled = !ui.busy, label = { it.label }) { k -> model.changeCollage { it.copy(kind = k) } }
         Box(Modifier.weight(1f).fillMaxWidth(), Alignment.Center) {
-            ui.page?.let { FittedStage(it, Modifier.fillMaxSize(), 16.dp) { Box(Modifier.fillMaxSize().border(1.dp, c.hairline)) } }
-                ?: if (ui.broken) Text(tr(R.string.photos_failed), style = Tokens.Type.micro, color = c.secondary) else ProgressLine(null, Modifier.size(120.dp, 2.dp))
+            if (ui.pages.isNotEmpty()) Pages(ui)
+            else if (ui.broken) Text(tr(R.string.photos_failed), style = Tokens.Type.micro, color = c.secondary) else ProgressLine(null, Modifier.size(120.dp, 2.dp))
         }
         Hairline()
         Column(Modifier.background(c.surface)) {
-            LazyRow(Modifier.padding(top = 10.dp), contentPadding = RowEdge, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            if (keys.size > 1) LazyRow(Modifier.padding(top = 10.dp), contentPadding = RowEdge, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 itemsIndexed(ui.keys, key = { _, k -> k }) { i, key ->
                     GalleryThumb(
                         gallery, android.net.Uri.parse(key),
@@ -199,17 +209,51 @@ fun CollageScreen(model: BatchViewModel, gallery: GalleryViewModel, keys: List<S
                 }
             }
             LazyRow(Modifier.padding(top = 10.dp), contentPadding = RowEdge, horizontalArrangement = RowGap) {
-                items(CollageLayout.entries.filter { keys.size in it.min..it.max }) { l -> Pill(l.label, l == ui.layout) { model.changeCollage { it.copy(layout = l) } } }
+                when (ui.kind) {
+                    Montage.COLLAGE -> items(CollageLayout.entries.filter { keys.size in it.min..it.max }) { l -> Pill(l.label, l == ui.layout) { model.changeCollage { it.copy(layout = l) } } }
+                    Montage.CAROUSEL -> items(Reel.entries) { r -> Pill(r.label, r == ui.reel) { model.changeCollage { it.copy(reel = r) } } }
+                    Montage.PRINT -> items(Print.entries) { p -> Pill(p.label, p == ui.print) { model.changeCollage { it.copy(print = p) } } }
+                }
             }
+            if (ui.kind != Montage.COLLAGE) Text(
+                tr(when { ui.kind == Montage.PRINT -> R.string.print_about; ui.cut && ui.shown == Montage.CAROUSEL -> R.string.carousel_limit; else -> R.string.carousel_about }),
+                Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp), style = Tokens.Type.small, color = c.secondary,
+            )
             StylePicker(
                 model.catalog, library, emptyList(), model.thumbs, { it.look == ui.style }, { o -> model.changeCollage { it.copy(style = o.look) } }, Modifier.padding(top = 4.dp, bottom = 4.dp),
                 noneSelected = ui.style == Look(), onNone = { model.changeCollage { it.copy(style = Look()) } }, start = Groups.CAMERAS, groups = remember { Groups.all(model.catalog) - Groups.FOR_YOU },
             )
-            if (ui.busy) ProgressLine(null) else Hairline()
+            if (ui.busy) ProgressLine(ui.progress.takeIf { ui.pages.size > 1 }) else Hairline()
+            val saved = ui.saved.isNotEmpty()
             Row(Modifier.fillMaxWidth().padding(16.dp), Arrangement.spacedBy(10.dp)) {
-                SecondaryButton(tr(R.string.send), Modifier.weight(1f), Icons.Share, !ui.busy && !ui.broken) { model.saveCollage { share(context, listOf(it)) } }
-                PrimaryButton(if (ui.busy) tr(R.string.building) else if (ui.saved != null) tr(R.string.collage_done) else tr(R.string.save), Modifier.weight(1f), if (ui.saved != null) Icons.Check else null, !ui.busy && !ui.broken && ui.saved == null) { gate { model.saveCollage() } }
+                SecondaryButton(tr(R.string.send), Modifier.weight(1f), Icons.Share, !ui.busy && !ui.broken) { if (saved) share(context, ui.saved) else model.saveCollage { share(context, it) } }
+                PrimaryButton(tr(if (ui.busy) R.string.building else if (saved) R.string.saved_done else R.string.save), Modifier.weight(1f), if (saved) Icons.Check else null, !ui.busy && !ui.broken && !saved) { gate { model.saveCollage() } }
             }
         }
+    }
+}
+
+/** As páginas prontas. As do carrossel ficam coladas, para a tira passar de uma à outra como no Instagram. */
+@Composable
+private fun Pages(ui: CollageUi) {
+    val c = Tokens.colors
+    if (ui.pages.size == 1) {
+        FittedStage(ui.pages[0], Modifier.fillMaxSize(), 16.dp) { Box(Modifier.fillMaxSize().border(1.dp, c.hairline)) }
+        return
+    }
+    val pager = rememberPagerState { ui.pages.size }
+    LaunchedEffect(ui.kind, ui.reel, ui.print) { pager.scrollToPage(0) }
+    val joined = ui.shown == Montage.CAROUSEL
+    val at = pager.currentPage.coerceIn(ui.pages.indices)
+    Column(Modifier.fillMaxSize().padding(top = 14.dp, bottom = 10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 16.dp), Alignment.Center) {
+            val frame = if (joined) fitted(ui.pages[0], maxWidth, maxHeight) else DpSize(maxWidth, maxHeight)
+            HorizontalPager(pager, Modifier.size(frame).clipToBounds(), pageSpacing = if (joined) 0.dp else 16.dp) { i ->
+                val page = ui.pages.getOrNull(i) ?: return@HorizontalPager
+                if (joined) Picture(page, Modifier.fillMaxSize(), tr(R.string.page_of, i + 1, ui.pages.size))
+                else FittedStage(page, Modifier.fillMaxSize()) { Box(Modifier.fillMaxSize().border(1.dp, c.hairline)) }
+            }
+        }
+        Text("${at + 1}/${ui.pages.size}", Modifier.padding(top = 8.dp).semantics { contentDescription = tr(R.string.page_of, at + 1, ui.pages.size) }, style = Tokens.Type.code, color = c.secondary)
     }
 }

@@ -1,5 +1,6 @@
 package com.littlerogger.haluvox
 
+import android.content.ContentUris
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -10,6 +11,7 @@ import android.graphics.Paint
 import android.graphics.Shader
 import android.net.Uri
 import android.os.SystemClock
+import androidx.exifinterface.media.ExifInterface
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -39,6 +41,8 @@ import com.littlerogger.haluvox.render.CollageLayout
 import com.littlerogger.haluvox.render.Collages
 import com.littlerogger.haluvox.render.LiveRenderer
 import com.littlerogger.haluvox.render.MovieWriter
+import com.littlerogger.haluvox.render.Print
+import com.littlerogger.haluvox.render.Reel
 import com.littlerogger.haluvox.render.ThumbLab
 import com.littlerogger.haluvox.ui.StyleOption
 import com.littlerogger.haluvox.ui.isActive
@@ -65,6 +69,7 @@ import java.io.File
 import java.io.IOException
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
+import kotlin.math.abs
 
 /** O que não pode se perder nem se misturar: fotos, edições, vídeos e envelopes, inclusive quando algo falha no meio. */
 @RunWith(AndroidJUnit4::class)
@@ -361,11 +366,66 @@ class SafekeepingTest {
         main { batch.changeCollage { it.copy(layout = CollageLayout.ALBUM) } }
         main { batch.saveCollage() }
         wait("não travou") { !batch.collage.value.busy }
-        assertNull(batch.collage.value.saved)
+        assertTrue(batch.collage.value.saved.isEmpty())
         val good = vm(ViewModelStore()) { BatchViewModel(core) }
         main { good.startCollage(listOf(Uri.fromFile(photo(300, 200, "boa.jpg")).toString(), "file:///nada/2.jpg")) }
-        wait("a que abre aparece") { good.collage.value.page != null }
+        wait("a que abre aparece") { good.collage.value.pages.isNotEmpty() }
         assertFalse(good.collage.value.broken)
+    }
+
+    /** As páginas saem no tamanho certo e na ordem, e a tira passa de uma para a outra sem emenda. */
+    @Test fun carrosselEFolhasSaemNoTamanhoCerto() {
+        val keys = listOf(600 to 400, 300 to 400, 500 to 400, 400 to 400).mapIndexed { i, (w, h) -> Uri.fromFile(photo(w, h, "tira$i.jpg")).toString() }
+        val model = vm { BatchViewModel(core) }
+        fun saved(change: (CollageUi) -> CollageUi): List<Bitmap> {
+            main { model.changeCollage(change) }
+            main { model.saveCollage() }
+            wait("montagem salva") { !model.collage.value.busy }
+            val uris = model.collage.value.saved
+            assertEquals("a página 1 é a mais nova na galeria", uris.map(ContentUris::parseId).sortedDescending(), uris.map(ContentUris::parseId))
+            return uris.map { uri -> context.contentResolver.openInputStream(uri)!!.use { BitmapFactory.decodeStream(it) }.also { context.contentResolver.delete(uri, null, null) } }
+        }
+        main { model.startCollage(keys) }
+        for (reel in Reel.entries) {
+            val slides = saved { it.copy(kind = Montage.CAROUSEL, reel = reel) }
+            assertTrue("$reel: ${slides.size}", slides.size in 2..5)
+            slides.forEach { assertEquals(1080 to 1350, it.width to it.height) }
+            // Na emenda, a última coluna de uma página e a primeira da outra são vizinhas na mesma tira.
+            slides.zipWithNext { a, b ->
+                val gap = (0 until 1350 step 5).map { y -> val p = a.getPixel(1079, y); val q = b.getPixel(0, y); abs(Color.red(p) - Color.red(q)) + abs(Color.blue(p) - Color.blue(q)) }.average()
+                assertTrue("$reel: emenda de $gap", gap < 25)
+            }
+        }
+        assertEquals(listOf(1800 to 1200, 1200 to 1800, 1800 to 1200, 1200 to 1800), saved { it.copy(kind = Montage.PRINT, print = Print.MARGIN) }.map { it.width to it.height })
+        val instants = saved { it.copy(print = Print.INSTANTS) }.single()
+        assertEquals(1200 to 1800, instants.width to instants.height)
+        assertEquals("papel branco em volta dos cartões", Color.WHITE, instants.getPixel(600, 4))
+        assertEquals(1, saved { it.copy(print = Print.CONTACT) }.size)
+    }
+
+    @Test fun aFolhaParaImprimirDizOTamanhoDoPapel() = runBlocking {
+        val uri = core.exporter.shareable(Bitmap.createBitmap(120, 180, Bitmap.Config.ARGB_8888), ExportOptions(), dpi = 300)
+        val exif = context.contentResolver.openInputStream(uri)!!.use { ExifInterface(it) }
+        assertEquals(300.0, exif.getAttributeDouble(ExifInterface.TAG_X_RESOLUTION, 0.0), 0.0)
+        assertEquals(2, exif.getAttributeInt(ExifInterface.TAG_RESOLUTION_UNIT, 0))
+    }
+
+    /** O gosto sobrevive a fechar o app, vai no envelope e some quando a pessoa pede. */
+    @Test fun oGostoFicaGuardadoESomeQuandoPedido() {
+        core.library.forget()
+        fun film(id: String) = Look(core.library.catalog.byId(id)!!.normal.lut)
+        repeat(3) { core.learn(film("agfa_vista_200")); core.learn(film("ilford_hp5_plus_400")) }
+        core.learn(Look("filtro_que_nao_existe"))
+        core.learn(Look())
+        assertEquals(setOf("agfa_vista_200", "ilford_hp5_plus_400"), core.taste.weights.keys)
+        assertEquals(core.taste.weights.keys, Library(context).taste.weights.keys)
+        assertTrue(core.library.pack().getJSONObject("taste").getJSONObject("weights").length() == 2)
+        core.settings.update { it.copy(taste = false) }
+        core.learn(film("kodak_portra_400"))
+        assertTrue("desligado, não aprende nem usa", core.taste.weights.isEmpty() && core.library.taste.weights.size == 2)
+        core.settings.update { it.copy(taste = true) }
+        core.library.forget()
+        assertTrue(Library(context).taste.weights.isEmpty())
     }
 
     // endregion

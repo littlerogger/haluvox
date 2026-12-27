@@ -28,6 +28,7 @@ class MainActivity : ComponentActivity() {
     private val camera: CameraViewModel by viewModels()
     private val gallery: GalleryViewModel by viewModels()
     private val batch: BatchViewModel by viewModels()
+    private val video: VideoViewModel by viewModels()
 
     override fun attachBaseContext(base: Context) = super.attachBaseContext(Words.open(base))
 
@@ -44,7 +45,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             val settings by core.settings.state.collectAsStateWithLifecycle()
             HaluvoxTheme(settings.theme) {
-                CompositionLocalProvider(LocalMoving provides settings.motion) { App(remember { Models(editor, camera, gallery, batch) }, opening) }
+                CompositionLocalProvider(LocalMoving provides settings.motion) { App(remember { Models(editor, camera, gallery, batch, video) }, opening) }
             }
         }
     }
@@ -54,7 +55,7 @@ class MainActivity : ComponentActivity() {
         openFrom(intent)
     }
 
-    /** Fotos enviadas por outros apps ("Compartilhar" ou "Editar com"). */
+    /** Fotos e vídeos enviados por outros apps ("Compartilhar" ou "Editar com"). */
     private fun openFrom(intent: Intent) {
         val uri = when (intent.action) {
             Intent.ACTION_SEND -> IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java)
@@ -62,6 +63,8 @@ class MainActivity : ComponentActivity() {
             else -> null
         }
         // Só conteúdo entregue por provedores: um file:// poderia apontar para dados do próprio app.
-        if (uri?.scheme == "content") editor.open(uri)
+        if (uri?.scheme != "content") return
+        val kind = intent.type ?: contentResolver.getType(uri)
+        if (kind?.startsWith("video/") == true) video.open(uri) else editor.open(uri)
     }
 }

@@ -5,7 +5,6 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import com.littlerogger.haluvox.R
 import com.littlerogger.haluvox.lut.Stock
-import com.littlerogger.haluvox.model.BackdropMode
 import com.littlerogger.haluvox.model.Chance
 import com.littlerogger.haluvox.model.EditState
 import com.littlerogger.haluvox.model.Film
@@ -24,6 +23,7 @@ import com.littlerogger.haluvox.render.Photos
 import com.littlerogger.haluvox.render.Source
 import com.littlerogger.haluvox.render.Tick
 import com.littlerogger.haluvox.render.shrinkTo
+import com.littlerogger.haluvox.smart.People
 import com.littlerogger.haluvox.smart.PersonFinder
 import com.littlerogger.haluvox.tr
 import kotlinx.coroutines.Dispatchers
@@ -54,20 +54,20 @@ class Darkroom(context: Context, val renderer: GlRenderer, private val library: 
     private val finder = PersonFinder()
     val marks = Marks(context)
 
-    /** Última máscara calculada; achar a pessoa é a parte mais lenta. */
-    private var masked: Pair<String, Bitmap?>? = null
+    /** Últimas máscaras calculadas; achar a pessoa é a parte mais lenta. */
+    private var masked: Pair<String, People>? = null
     private val masking = Mutex()
 
-    /** Pessoa na foto [photo]; [preview] é a versão de trabalho, já em pé. Null se não houver ninguém. */
-    suspend fun person(photo: File, preview: suspend () -> Bitmap): Bitmap? = masking.withLock {
-        masked?.let { (path, mask) -> if (path == photo.path) return mask }
-        val mask = withContext(Dispatchers.Default) { finder.find(preview()) }
-        masked = photo.path to mask
-        mask
+    /** Quem está na foto [photo]; [preview] é a versão de trabalho, já em pé. */
+    suspend fun people(photo: File, preview: suspend () -> Bitmap): People = masking.withLock {
+        masked?.let { (path, people) -> if (path == photo.path) return people }
+        val people = withContext(Dispatchers.Default) { finder.people(preview()) }
+        masked = photo.path to people
+        people
     }
 
     /** O mesmo, para uma foto que ainda não é um negativo. */
-    suspend fun person(picture: Bitmap): Bitmap? = masking.withLock { withContext(Dispatchers.Default) { finder.find(picture) } }
+    suspend fun people(picture: Bitmap): People = masking.withLock { withContext(Dispatchers.Default) { finder.people(picture) } }
 
     /** Moldura, data e carimbos. [chance] decide o número do fotograma e a borda. */
     fun finish(rendered: Bitmap, look: Look, marks: List<Mark>, date: LocalDate, chance: Chance = Chance()): Bitmap {
@@ -89,20 +89,22 @@ class Darkroom(context: Context, val renderer: GlRenderer, private val library: 
     private suspend fun prepare(photo: File, edit: EditState, limit: Int, onProgress: (Float) -> Unit): Source {
         var base = Photos.decode(photo, limit)
         onProgress(0.12f)
-        val guide = if (edit.erased.isEmpty() && edit.look.backdrop.mode == BackdropMode.NONE) null else Photos.decode(photo, PREVIEW)
+        val looks = edit.look.seeksPeople
+        val guide = if (edit.erased.isEmpty() && !looks) null else Photos.decode(photo, PREVIEW)
         if (guide != null && edit.erased.isNotEmpty()) base = Healer.erase(base, guide, edit.erased).also { if (it !== base) base.recycle() }
         onProgress(0.2f)
-        val mask = if (edit.look.backdrop.mode == BackdropMode.NONE) null else person(photo) { guide!! }
+        val people = if (looks) people(photo) { guide!! } else People.NOBODY
         if (guide !== base) guide?.recycle()
         val framed = Photos.transform(base, edit.geometry)
         if (framed !== base) base.recycle()
-        return Source(framed, mask?.let { Photos.transform(it, edit.geometry) })
+        val mask = people.mask?.let { Photos.transform(it, edit.geometry) }
+        return Source(framed, mask, if (people.skin === people.mask) mask else people.skin?.let { Photos.transform(it, edit.geometry) })
     }
 
     suspend fun develop(photo: File, edit: EditState, limit: Int, onProgress: (Float) -> Unit = {}): Bitmap {
         val source = prepare(photo, edit, limit, onProgress)
         val rendered = try {
-            renderer.render(source, edit.look, library.stock(edit.look), Tick(edit.chance), light(photo, edit)) { onProgress(0.2f + 0.55f * it) }
+            renderer.render(source, edit.look, library.stock(edit.look, source.skin != null), Tick(edit.chance), light(photo, edit)) { onProgress(0.2f + 0.55f * it) }
         } finally {
             renderer.release(source)
         }
@@ -140,8 +142,8 @@ class Darkroom(context: Context, val renderer: GlRenderer, private val library: 
         val light = light(photo, edit)
         var look = edit.look.with(Param.GRAIN, max(edit.look[Param.GRAIN], 0.3f))
         if (motion == Motion.HOME_MOVIE) look = look.with(Param.DUST, max(look[Param.DUST], 0.45f)).with(Param.LIGHT_LEAK, max(look[Param.LIGHT_LEAK], 0.4f))
-        val stock: Stock = library.stock(look)
         val source = prepare(photo, edit, MOVIE_SIDE) {}
+        val stock: Stock = library.stock(look, source.skin != null)
         val date = Exporter.photoDate(photo)
         try {
             val sample = Frames.size(source.bitmap.width, source.bitmap.height, look.frame)

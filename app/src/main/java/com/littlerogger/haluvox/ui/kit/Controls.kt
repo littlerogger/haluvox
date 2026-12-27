@@ -102,10 +102,10 @@ fun PrimaryButton(
 @Composable
 fun SecondaryButton(
     text: String, modifier: Modifier = Modifier, icon: ImageVector? = null, enabled: Boolean = true, height: Dp = 50.dp,
-    color: Color = Tokens.colors.text, onClick: () -> Unit,
+    color: Color = Tokens.colors.text, side: Dp = 16.dp, onClick: () -> Unit,
 ) = ButtonBody(
     text, icon, modifier.height(height).alpha(if (enabled) 1f else 0.4f).clip(Tokens.Radius.button).border(1.dp, Tokens.colors.strong, Tokens.Radius.button),
-    color, enabled, 16.dp, onClick,
+    color, enabled, side, onClick,
 )
 
 @Composable

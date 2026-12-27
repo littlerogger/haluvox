@@ -20,6 +20,8 @@ import com.littlerogger.haluvox.data.Library
 import com.littlerogger.haluvox.data.Motion
 import com.littlerogger.haluvox.data.Projects
 import com.littlerogger.haluvox.data.Resolution
+import com.littlerogger.haluvox.lut.Lut
+import com.littlerogger.haluvox.lut.Skin
 import com.littlerogger.haluvox.model.Backdrop
 import com.littlerogger.haluvox.model.BackdropMode
 import com.littlerogger.haluvox.model.Cameras
@@ -95,6 +97,64 @@ class HaluvoxRenderTest {
             assertTrue("$mode mudou a pessoa", difference(out.getPixel(60, 150), photo.getPixel(60, 150)) <= 3)
             assertTrue("$mode não mudou o fundo", difference(out.getPixel(340, 150), photo.getPixel(340, 150)) > 15)
         }
+    }
+
+    /** A pele muda só onde há gente, e só ela: o resto da foto fica igualzinho ao filme. */
+    @Test fun peleProtegidaSoNaPessoa() = runBlocking {
+        val tone = Color.rgb(0xC9, 0x8F, 0x6D)
+        val photo = Bitmap.createBitmap(400, 300, Bitmap.Config.ARGB_8888).apply {
+            eraseColor(tone)
+            Canvas(this).drawRect(0f, 200f, 400f, 300f, Paint().apply { color = Color.rgb(40, 90, 200) })
+        }
+        val area = Bitmap.createBitmap(200, 150, Bitmap.Config.ARGB_8888).apply {
+            eraseColor(Color.BLACK)
+            Canvas(this).drawRect(0f, 0f, 100f, 150f, Paint().apply { color = Color.WHITE })
+        }
+        val source = Source(photo, skin = area)
+        val plain = Look(film("vintage_pink_fade"))
+        val guarded = plain.with(Param.SKIN, 1f)
+        assertTrue("filme sem o que proteger", library.stock(plain, true).skin == null && library.stock(guarded, false).skin == null)
+        val before = renderer.render(source, plain, library.stock(plain, true))
+        val after = renderer.render(source, guarded, library.stock(guarded, true))
+        val a = before.getPixel(60, 100); val b = after.getPixel(60, 100)
+        assertTrue("a pele não mudou: ${Integer.toHexString(a)} ${Integer.toHexString(b)}", difference(a, b) > 7)
+        fun away(color: Int): Float {
+            val real = FloatArray(3).also { Skin.toLab(Color.red(tone) / 255f, Color.green(tone) / 255f, Color.blue(tone) / 255f, it) }
+            val seen = FloatArray(3).also { Skin.toLab(Color.red(color) / 255f, Color.green(color) / 255f, Color.blue(color) / 255f, it) }
+            return kotlin.math.hypot(seen[1] - real[1], seen[2] - real[2])
+        }
+        assertTrue("a pele não voltou para perto da cor dela: ${away(a)} -> ${away(b)}", away(b) < away(a) * 0.9f)
+        assertTrue("mudou fora da pessoa", difference(before.getPixel(340, 100), after.getPixel(340, 100)) <= 1)
+        assertTrue("mudou a roupa azul", difference(before.getPixel(60, 260), after.getPixel(60, 260)) <= 1)
+    }
+
+    /** Todos os filmes do catálogo, com peles da mais clara à mais escura: nenhum pode sair pior do que entrou. */
+    @Test fun nenhumFilmePioraAPele() {
+        val tones = listOf(0xFFE0C4, 0xF1C7A8, 0xE0A98A, 0xC98F6D, 0xB0764F, 0x8D5A3C, 0x6E4430, 0x4C2E22, 0x33201A)
+        val lab = FloatArray(3); val rgb = FloatArray(3)
+        fun seen(lut: Lut, tone: Int): FloatArray {
+            lut.sample(Color.red(tone) / 255f, Color.green(tone) / 255f, Color.blue(tone) / 255f, rgb)
+            Skin.toLab(rgb[0], rgb[1], rgb[2], lab)
+            return lab.copyOf()
+        }
+        var guarded = 0; var strong = 0
+        for (film in library.catalog.films.filter { !it.mono }) {
+            val lut = library.lut(film.normal.lut)!!
+            val stock = library.stock(Look(film.normal.lut).with(Param.SKIN, 1f), true)
+            val safe = stock.skin ?: continue
+            guarded++
+            var before = 0f; var after = 0f
+            for (tone in tones) {
+                val real = seen(Lut.IDENTITY, tone)
+                fun drift(c: FloatArray): Float { val s = c[0] / real[0]; return kotlin.math.hypot(c[1] - real[1] * s, c[2] - real[2] * s) }
+                before += drift(seen(lut, tone)); after += drift(seen(safe, tone))
+                assertEquals("${film.id}: luz da pele", seen(lut, tone)[0], seen(safe, tone)[0], 0.03f)
+            }
+            // Num filme quase sem cor a proteção é fraca de propósito: pele viva numa foto desbotada ficaria recortada.
+            if (before / tones.size > 0.04f && Skin.character(lut).reach > 0.8f) { strong++; assertTrue("${film.id}: ${before / tones.size} -> ${after / tones.size}", after < before * 0.85f) }
+            else assertTrue("${film.id}: ${before / tones.size} -> ${after / tones.size}", after < before + 0.002f * tones.size)
+        }
+        assertTrue("$guarded filmes protegidos, $strong fortes", guarded > 100 && strong > 5)
     }
 
     @Test fun apagarSomeComOObjetoNaPreviaENaExportacao() {

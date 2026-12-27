@@ -58,6 +58,7 @@ fun SettingsScreen(onClose: () -> Unit, onGuide: () -> Unit) {
     val context = LocalContext.current
     val core = context.core
     val c = Tokens.colors
+    val taste by core.library.tasteState.collectAsStateWithLifecycle()
     val settings by core.settings.state.collectAsStateWithLifecycle()
     val projects by core.projects.list.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
@@ -83,6 +84,10 @@ fun SettingsScreen(onClose: () -> Unit, onGuide: () -> Unit) {
             Box(Modifier.height(10.dp))
             ActionRow(Icons.Globe, tr(R.string.language), language.label) { speaking = true }
             ToggleRow(tr(R.string.animations), settings.motion, Modifier, tr(R.string.animations_about)) { on -> core.settings.update { it.copy(motion = on) } }
+            ToggleRow(tr(R.string.param_skin), settings.skin, Modifier, tr(R.string.guard_skin_about)) { on -> core.settings.update { it.copy(skin = on) } }
+            ToggleRow(tr(R.string.taste), settings.taste, Modifier, tr(R.string.taste_about)) { on -> core.settings.update { it.copy(taste = on) } }
+            val favorites = taste.ranking.mapNotNull(core.library::nameOf).take(3)
+            if (favorites.isNotEmpty()) ActionRow(Icons.Heart, tr(R.string.taste_forget), tr(R.string.taste_known, favorites.joinToString(", "))) { core.library.forget(); core.say(tr(R.string.taste_forgotten)) }
             Label(tr(R.string.negatives))
             Text(
                 many(R.plurals.kept, projects.size, weight(bytes).takeIf { bytes > 0 } ?: "0 KB"), Modifier.padding(horizontal = 16.dp), style = Tokens.Type.value, color = c.text,

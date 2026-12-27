@@ -40,6 +40,7 @@ import com.littlerogger.haluvox.render.Source
 import com.littlerogger.haluvox.render.ThumbLab
 import com.littlerogger.haluvox.render.Tick
 import com.littlerogger.haluvox.render.shrinkTo
+import com.littlerogger.haluvox.smart.People
 import com.littlerogger.haluvox.smart.PhotoStats
 import com.littlerogger.haluvox.smart.Recommender
 import com.littlerogger.haluvox.smart.SceneDetector
@@ -88,6 +89,8 @@ data class EditorUi(
     val busy: String? = null,
     val saved: Boolean = true,
     val person: Person = Person.UNKNOWN,
+    /** Há gente na foto, mesmo ao longe: faz sentido proteger a pele. */
+    val skin: Boolean = false,
     /** Reconstruindo o que foi apagado. */
     val healing: Boolean = false,
 )
@@ -127,6 +130,10 @@ class EditorViewModel(app: Application, private val saved: SavedStateHandle) : A
     private val proxy = MutableStateFlow<Bitmap?>(null)
     var photoDate: LocalDate = LocalDate.now()
         private set
+    /** Quem está na foto aberta, quando já se sabe. */
+    private val crowd = MutableStateFlow<Pair<Bitmap, People>?>(null)
+    private var seeking: Job? = null
+    private val shielding get() = core.settings.state.value.skin
     private var stats: PhotoStats? = null
     private var detected: Map<Scene, Float> = emptyMap()
     private val undo = ArrayDeque<EditState>()
@@ -189,6 +196,7 @@ class EditorViewModel(app: Application, private val saved: SavedStateHandle) : A
         val state = _ui.value
         val id = state.project ?: return
         analysis?.cancel()
+        seeking?.cancel()
         autosave?.cancel()
         planning?.cancel()
         // Uma foto que está indo para a galeria continua; só deixa de mandar notícias para a tela.
@@ -196,6 +204,7 @@ class EditorViewModel(app: Application, private val saved: SavedStateHandle) : A
         exporting = null
         saved.remove<String>("project")
         proxy.value = null
+        crowd.value = null
         proof.value = null
         original.value = null
         undo.clear(); redo.clear()
@@ -218,18 +227,22 @@ class EditorViewModel(app: Application, private val saved: SavedStateHandle) : A
 
     private suspend fun renderLoop() {
         var healed: Triple<Bitmap, List<Stroke>, Bitmap>? = null
-        var framed: Triple<Bitmap, Geometry, Bitmap?>? = null
+        var framed: Triple<Bitmap, Geometry, People?>? = null
         var lit: Triple<List<Light>, Geometry, LightMap?>? = null
         var full: Source? = null
         var draft: Source? = null
-        var done: Pair<Bitmap, Key>? = null
-        combine(proxy, _ui.map(::keyOf).distinctUntilChanged()) { bitmap, _ -> bitmap }
+        var done: Triple<Bitmap, Key, People?>? = null
+        combine(proxy, _ui.map(::keyOf).distinctUntilChanged(), crowd) { bitmap, _, _ -> bitmap }
             .conflate()
             .collect { bitmap ->
                 if (bitmap == null) { healed = null; framed = null; full?.let { renderer.release(it) }; draft?.let { renderer.release(it) }; full = null; draft = null; done = null; thumbs.clear(); return@collect }
                 // O aviso pode chegar com a foto nova e a edição da anterior; a edição de agora é sempre a certa.
                 val key = keyOf(_ui.value)
-                if (done?.first === bitmap && done?.second == key) return@collect
+                // Mudar o fundo só faz sentido com a pessoa recortada; a pele protegida entra assim que ela é achada.
+                val people = (if (key.look.backdrop.mode != BackdropMode.NONE) people(bitmap) else crowd.value?.takeIf { it.first === bitmap }?.second)?.takeIf { it.mask != null || it.skin != null }
+                if (people == null && key.look.guardsSkin) seek(bitmap)
+                thumbs.shield = if (key.look.lut == null) shielding else key.look.guardsSkin
+                if (done?.first === bitmap && done?.second == key && done?.third === people) return@collect
                 val geometry = if (key.stage == Stage.CROP) Photos.uncropped(key.geometry) else key.geometry
                 try {
                     // Apagar: aproveita o que já foi apagado antes e só refaz o traço novo.
@@ -246,24 +259,26 @@ class EditorViewModel(app: Application, private val saved: SavedStateHandle) : A
                     healed = if (key.erased.isEmpty()) null else Triple(bitmap, key.erased, base)
                     if (heals) _ui.update { it.copy(healing = false) }
 
-                    val mask = if (key.look.backdrop.mode == BackdropMode.NONE) null else person(bitmap)
                     val old = framed
-                    if (full == null || old == null || old.first !== base || old.second != geometry || old.third !== mask) {
+                    if (full == null || old == null || old.first !== base || old.second != geometry || old.third !== people) {
                         full?.let { renderer.release(it) }; draft?.let { renderer.release(it) }
                         draft = null
                         val shown = Photos.transform(base, geometry)
-                        full = Source(shown, mask?.let { Photos.transform(it, geometry) })
-                        framed = Triple(base, geometry, mask)
+                        val mask = people?.mask?.let { Photos.transform(it, geometry) }
+                        val skin = if (people?.skin === people?.mask) mask else people?.skin?.let { Photos.transform(it, geometry) }
+                        full = Source(shown, mask, skin)
+                        framed = Triple(base, geometry, people)
                         original.value = shown
-                        if (key.stage != Stage.CROP) thumbs.show(shown)
+                        if (key.stage != Stage.CROP) thumbs.show(shown, skin = skin)
                     }
-                    val source = if (!key.draft) full!! else draft ?: Source(full!!.bitmap.shrinkTo(DRAFT), full!!.mask).also { draft = it }
+                    val source = if (!key.draft) full!! else draft ?: Source(full!!.bitmap.shrinkTo(DRAFT), full!!.mask, full!!.skin).also { draft = it }
                     val light = lit?.takeIf { it.first == key.lights && it.second == geometry }
                         ?: Triple(key.lights, geometry, LightMap.of(key.lights, bitmap.width, bitmap.height, geometry)).also { lit = it }
-                    val rendered = renderer.render(source, key.look, library.stock(key.look), Tick(key.chance), light.third)
+                    val rendered = renderer.render(source, key.look, library.stock(key.look, source.skin != null), Tick(key.chance), light.third)
                     val result = if (key.stage == Stage.DEVELOP) darkroom.frame(rendered, key.look, photoDate, key.chance) else rendered
                     if (proxy.value === bitmap) proof.value = Proof(result, key.stage, key.look, key.style)
-                    done = bitmap to key
+                    done = Triple(bitmap, key, people)
+                    if (source.skin != null && key.look.guardsSkin && library.guards(key.look.lut!!)) hint("pele", tr(R.string.hint_skin))
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
@@ -273,12 +288,31 @@ class EditorViewModel(app: Application, private val saved: SavedStateHandle) : A
             }
     }
 
-    private suspend fun person(bitmap: Bitmap): Bitmap? {
+    /** Procura quem está na foto, com aviso na tela: sem isso não há o que mostrar. */
+    private suspend fun people(bitmap: Bitmap): People? {
+        crowd.value?.let { (photo, people) -> if (photo === bitmap) return people }
         val photo = _ui.value.photo ?: return null
         _ui.update { if (it.person == Person.UNKNOWN) it.copy(person = Person.LOOKING) else it }
-        val mask = darkroom.person(photo) { bitmap }
-        _ui.update { it.copy(person = if (mask == null) Person.NONE else Person.FOUND) }
-        return mask
+        return try { found(bitmap, darkroom.people(photo) { bitmap }) } finally { _ui.update { if (it.person == Person.LOOKING) it.copy(person = Person.UNKNOWN) else it } }
+    }
+
+    private fun found(bitmap: Bitmap, people: People): People {
+        if (proxy.value !== bitmap) return people
+        _ui.update { it.copy(person = if (people.mask == null) Person.NONE else Person.FOUND, skin = people.skin != null) }
+        crowd.value = bitmap to people
+        return people
+    }
+
+    /** O mesmo, em segundo plano: a foto já aparece, e a pele fica protegida um instante depois. */
+    private fun seek(bitmap: Bitmap) {
+        val photo = _ui.value.photo ?: return
+        if (crowd.value?.first === bitmap || seeking?.isActive == true) return
+        seeking = viewModelScope.launch(Dispatchers.Default) {
+            try { found(bitmap, darkroom.people(photo) { bitmap }) } catch (e: CancellationException) { throw e } catch (e: Exception) {
+                core.explain(e, "pele") // sem saber onde há gente, o filme vale para a foto toda
+                crowd.value = bitmap to People.NOBODY
+            }
+        }
     }
 
     /** Prepara a comparação lado a lado com o enquadramento atual. */
@@ -287,7 +321,8 @@ class EditorViewModel(app: Application, private val saved: SavedStateHandle) : A
         viewModelScope.launch { 
             val edit = _ui.value.edit
             val light = proxy.value?.let { LightMap.of(edit.lights, it.width, it.height, edit.geometry) }
-            compare.show(base, edit.chance, light)
+            val skin = crowd.value?.takeIf { it.first === proxy.value }?.second?.skin?.let { withContext(Dispatchers.Default) { Photos.transform(it, edit.geometry) } }
+            compare.show(base, edit.chance, light, skin)
         }
     }
 
@@ -364,7 +399,8 @@ class EditorViewModel(app: Application, private val saved: SavedStateHandle) : A
         val bare = e.style.lut == now.lut || e.chance.base == 0 && Film.BODY.all { now[it] == it.default }
         val next = now.loaded(film, variant, if (bare) emptyMap() else catalog.body(now))
         // O filme foi escolhido à mão: a câmera ou receita de antes deixa de ser o que está em uso, mesmo que tenha este filme.
-        return e.copy(look = if (film != null && filmOf(now.lut) == film) next.copy(strength = now.strength) else next, style = e.style.copy(lut = null))
+        val held = if (film != null && filmOf(now.lut) == film) next.copy(strength = now.strength) else next
+        return e.copy(look = held.shielded(now, shielding), style = e.style.copy(lut = null))
     }
 
     /** Segundo filme da mistura; null desfaz. */
@@ -413,6 +449,12 @@ class EditorViewModel(app: Application, private val saved: SavedStateHandle) : A
         return now + stops
     }
 
+    /** Liga ou desliga a proteção da pele nesta foto. */
+    fun guardSkin(on: Boolean) = look { it.with(Param.SKIN, if (on) Look.SHIELD else 0f) }
+
+    /** [film] desvia a cor da pele, e dá para trazê-la de volta. */
+    suspend fun spoilsSkin(lut: String): Boolean = withContext(Dispatchers.Default) { library.guards(lut) }
+
     fun clearLight() = edit { it.copy(lights = emptyList()) }
 
     /** Zera luz, curvas e cores; filme, textura e quadro ficam. */
@@ -428,7 +470,7 @@ class EditorViewModel(app: Application, private val saved: SavedStateHandle) : A
     fun chooseStyle(style: Look) = edit { withStyle(it, style) }
 
     /** A edição [e] com outra receita. */
-    fun withStyle(e: EditState, style: Look) = e.copy(look = e.look.restyled(e.style, style).let { it.onLens(filmOf(it.lut)) }, style = style)
+    fun withStyle(e: EditState, style: Look) = e.copy(look = e.look.restyled(e.style, style).let { it.onLens(filmOf(it.lut)) }.shielded(e.look, shielding), style = style)
 
     fun chooseSuggestion(s: Suggestion) {
         val film = catalog.byId(s.id)
@@ -460,7 +502,7 @@ class EditorViewModel(app: Application, private val saved: SavedStateHandle) : A
             val style = if (film != null) Look() else best.look
             val adjusted = s.autoAdjust(Look())
             val look = adjusted.restyled(Look(), style)
-            it.copy(look = if (film != null) look.loaded(film, null, emptyMap()) else look, style = style)
+            it.copy(look = (if (film != null) look.loaded(film, null, emptyMap()) else look).shielded(Look(), shielding), style = style)
         }
         hint("surpresa", tr(R.string.hint_auto))
     }
@@ -477,6 +519,7 @@ class EditorViewModel(app: Application, private val saved: SavedStateHandle) : A
         analysis = viewModelScope.launch(Dispatchers.Default) {
             stats = PhotoStats.of(Photos.pixels(bitmap.shrinkTo(128)))
             refreshSuggestions()
+            seek(bitmap)
             detected = detector.detect(bitmap.shrinkTo(640))
             refreshSuggestions()
             _ui.update { it.copy(analyzing = false) }
@@ -494,7 +537,7 @@ class EditorViewModel(app: Application, private val saved: SavedStateHandle) : A
         _ui.update {
             val written = Recommender.understand(it.wishText)
             val wish = Wish(it.moods + written.moods, written.scenes, written.film)
-            it.copy(suggestions = recommender.suggest(s, detected, wish), scenes = scenes)
+            it.copy(suggestions = recommender.suggest(s, detected, wish, taste = core.taste), scenes = scenes)
         }
     }
 
@@ -582,6 +625,7 @@ class EditorViewModel(app: Application, private val saved: SavedStateHandle) : A
 
     fun share(options: ExportOptions, onReady: (Uri) -> Unit) = export { id, photo, edit ->
         val uri = core.exporter.shareable(photo, edit, options) { progress(id, it) }
+        core.learn(edit.look, edit.style)
         if (!isOpen(id)) return@export
         export.update { it.copy(running = false) }
         onReady(uri)
@@ -595,6 +639,7 @@ class EditorViewModel(app: Application, private val saved: SavedStateHandle) : A
     private suspend fun finished(id: String, edit: EditState, uri: Uri, movie: Boolean) {
         // A foto já está na galeria: cancelar agora não pode deixar o negativo sem saber disso.
         withContext(NonCancellable) { core.deliver(id, edit, uri) }
+        core.learn(edit.look, edit.style)
         if (!isOpen(id)) { core.say(if (movie) tr(R.string.previous_video_saved) else tr(R.string.previous_photo_saved)); return }
         val same = _ui.value.edit == edit
         if (same) autosave?.cancel()

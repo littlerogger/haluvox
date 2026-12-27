@@ -179,7 +179,7 @@ fun GalleryScreen(
                 val allFavorites = selection.all { it in settings.favorites }
                 Act(if (allFavorites) Icons.HeartFull else Icons.Heart, tr(R.string.make_favorite)) { model.favorite(selection, !allFavorites); selection = emptyList() }
                 Act(Icons.Layers, tr(R.string.develop)) { onBatch(selection) }
-                Act(Icons.Collage, tr(R.string.collage), selection.size in 2..24) { onCollage(selection) }
+                Act(Icons.Collage, tr(R.string.montages), selection.size in 1..24) { onCollage(selection) }
                 Act(Icons.Share, tr(R.string.send)) { share(context, chosen.map { it.uri }) }
                 Act(Icons.Trash, tr(R.string.delete), color = c.danger) { delete(chosen) }
             }

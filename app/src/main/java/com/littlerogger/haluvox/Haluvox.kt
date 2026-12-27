@@ -17,9 +17,11 @@ import com.littlerogger.haluvox.data.Projects
 import com.littlerogger.haluvox.data.Settings
 import com.littlerogger.haluvox.data.Updates
 import com.littlerogger.haluvox.model.EditState
+import com.littlerogger.haluvox.model.Look
 import com.littlerogger.haluvox.render.GlRenderer
 import com.littlerogger.haluvox.render.Photos
 import com.littlerogger.haluvox.render.ThumbLab
+import com.littlerogger.haluvox.smart.Taste
 import java.io.FileNotFoundException
 import java.io.IOException
 import java.util.Locale
@@ -137,6 +139,12 @@ class Haluvox : Application() {
         guideThumbs.show(photo)
         guideLarge.show(photo)
     }
+
+    /** O gosto da pessoa, se ela deixa o app aprender. */
+    val taste: Taste get() = if (settings.state.value.taste) library.taste else Taste()
+
+    /** Uma foto, um vídeo ou uma leva deles foi salvo com [look]: só o que chega ao fim diz do que a pessoa gosta. */
+    fun learn(look: Look, style: Look = look) { if (settings.state.value.taste) library.learn(look, style) }
 
     private fun nameOf(edit: EditState) = library.nameOf(edit.look, edit.style, Words::stored)
 

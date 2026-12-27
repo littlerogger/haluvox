@@ -28,6 +28,10 @@ import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import android.net.Uri
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -82,7 +86,7 @@ private const val CARD = "card"
 @Composable
 fun HomeScreen(
     gallery: GalleryViewModel, onOpen: (Project) -> Unit, onDelete: (Project) -> Unit, onLead: (Project) -> Unit, onGallery: (String?) -> Unit,
-    onCamera: () -> Unit, onSettings: () -> Unit, onGuide: () -> Unit,
+    onCamera: () -> Unit, onSettings: () -> Unit, onGuide: () -> Unit, onVideo: (Uri) -> Unit,
 ) {
     val c = Tokens.colors
     val projects by gallery.projects.list.collectAsStateWithLifecycle()
@@ -108,6 +112,8 @@ fun HomeScreen(
         Snapshot.withoutReadObservation { if (state.firstVisibleItemIndex == 0 && state.firstVisibleItemScrollOffset == 0) state.requestScrollToItem(0) }
     }
     val columns = if (projects.size > 12) 3 else 2
+    // O seletor do próprio Android: o app só enxerga o vídeo escolhido, sem pedir permissão.
+    val pickVideo = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri -> uri?.let(onVideo) }
     val full: LazyGridItemSpanScope.() -> GridItemSpan = { GridItemSpan(maxLineSpan) }
     Column(Modifier.fillMaxSize().safeDrawingPadding()) {
         Row(Modifier.fillMaxWidth().height(56.dp).padding(start = 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -151,8 +157,8 @@ fun HomeScreen(
                 Negative(gallery.projects, p, projects.size - i, spot == p.id, { haptics.hold(); held = p }) { from = p.id; onOpen(p) }
             }
         }
-        Row(Modifier.fillMaxWidth().background(c.canvas).padding(horizontal = 16.dp, vertical = 12.dp), Arrangement.spacedBy(16.dp), Alignment.CenterVertically) {
-            SecondaryButton(tr(R.string.gallery), Modifier.weight(1f), Icons.Images, height = 56.dp) { onGallery(null) }
+        Row(Modifier.fillMaxWidth().background(c.canvas).padding(horizontal = 16.dp, vertical = 12.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+            SecondaryButton(tr(R.string.gallery), Modifier.weight(1f), Icons.Images, height = 56.dp, side = 6.dp) { onGallery(null) }
             Box(
                 Modifier.size(68.dp).clip(CircleShape).border(1.5.dp, c.text, CircleShape).padding(6.dp).background(c.text, CircleShape)
                     .clickable(role = Role.Button, onClick = onCamera).semantics { contentDescription = tr(R.string.camera) },
@@ -161,6 +167,7 @@ fun HomeScreen(
                 Icon(Icons.Camera, null, Modifier.size(24.dp), tint = c.canvas)
                 Box(Modifier.align(Alignment.TopCenter).padding(top = 7.dp).size(4.dp).background(c.accent, CircleShape))
             }
+            SecondaryButton(tr(R.string.video), Modifier.weight(1f), Icons.Video, height = 56.dp, side = 6.dp) { pickVideo.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.VideoOnly)) }
         }
     }
     held?.let { p ->

@@ -9,6 +9,8 @@ import com.littlerogger.haluvox.model.Mood
 import com.littlerogger.haluvox.model.Scene
 import java.text.Normalizer
 import kotlin.math.abs
+import kotlin.math.exp
+import kotlin.math.pow
 import kotlin.math.sqrt
 
 class Suggestion(val id: String, private val name: () -> String, val look: Look) {
@@ -22,7 +24,8 @@ data class Wish(val moods: Set<Mood> = emptySet(), val scenes: Set<Scene> = empt
 
 /**
  * Escolhe filmes e câmeras para a foto. Combina três coisas: indicações por tipo de cena (conhecimento de fotografia),
- * as medidas da foto e as medidas de cada LUT, para que todo o catálogo possa ser sugerido.
+ * as medidas da foto e as medidas de cada LUT, para que todo o catálogo possa ser sugerido. O que a pessoa costuma salvar
+ * ([Taste]) puxa um pouco para cima os filmes dela e os parecidos, sem calar a cena.
  */
 class Recommender(private val catalog: FilmCatalog) {
     private val mean: LutStats
@@ -39,16 +42,23 @@ class Recommender(private val catalog: FilmCatalog) {
         )
     }
 
-    fun suggest(photo: PhotoStats, detected: Map<Scene, Float>, wish: Wish = Wish(), limit: Int = 12): List<Suggestion> {
+    fun suggest(photo: PhotoStats, detected: Map<Scene, Float>, wish: Wish = Wish(), limit: Int = 12, taste: Taste = Taste()): List<Suggestion> {
+        val liked = taste.weights.keys.mapNotNull(catalog::byId).associateWith { taste.share(it.id) }
+        // Preto e branco só sobe a pedido, a não ser para quem já revela muito assim.
+        val greys = taste.weights.keys.filter { id -> catalog.byId(id)?.mono ?: Cameras.all.any { "camera_${it.id}" == id && Mood.MONO in it.moods } }
+        val shy = (1 - 2 * greys.map(taste::share).sum()).coerceAtLeast(0f)
+        // Quem pede um clima quer o clima; o costume só desempata.
+        val pull = if (wish.isEmpty) 1f else 0.3f
         val scenes = HashMap(photo.scenes())
         detected.forEach { (s, w) -> scenes.merge(s, w, ::maxOf) }
         wish.scenes.forEach { scenes[it] = 1.5f }
-        val scored = catalog.films.filter { it.id !in EXPERIMENTAL && it.brand != Film.CUSTOM }.map { scoreFilm(it, photo, scenes, wish) } +
+        val scored = catalog.films.filter { it.id !in EXPERIMENTAL && it.brand != Film.CUSTOM }.map { film -> scoreFilm(film, photo, scenes, wish, shy).let { Scored(it.score + pull * bond(film, taste, liked), it.mono, it.family, it.suggestion) } } +
             Cameras.all.map { camera ->
                 val scene = camera.scenes.filter { it in scenes }.maxByOrNull { scenes.getValue(it) }
                 var score = 0.05f + (scene?.let { scenes.getValue(it) * 0.8f } ?: 0f)
                 if (wish.moods.isNotEmpty()) score += 1.5f * wish.moods.count { it in camera.moods } / wish.moods.size - 0.6f
-                if (wish.moods.isEmpty() && Mood.MONO in camera.moods) score -= 0.25f
+                if (wish.moods.isEmpty() && Mood.MONO in camera.moods) score -= 0.25f * shy
+                score += pull * HABIT * taste.share("camera_${camera.id}").pow(0.75f)
                 Scored(score, camera.moods.contains(Mood.MONO), "camera", Suggestion("camera_${camera.id}", camera::name, camera.look(catalog)))
             }
         return diversify(scored.sortedByDescending { it.score }, wish, limit)
@@ -56,7 +66,7 @@ class Recommender(private val catalog: FilmCatalog) {
 
     private class Scored(val score: Float, val mono: Boolean, val family: String, val suggestion: Suggestion)
 
-    private fun scoreFilm(film: Film, photo: PhotoStats, scenes: Map<Scene, Float>, wish: Wish): Scored {
+    private fun scoreFilm(film: Film, photo: PhotoStats, scenes: Map<Scene, Float>, wish: Wish, shy: Float): Scored {
         val s = normalized(film.normal.stats)
         var score = 0f
         for ((scene, weight) in scenes) {
@@ -78,10 +88,21 @@ class Recommender(private val catalog: FilmCatalog) {
         if (wish.moods.isNotEmpty()) {
             score = score * 0.5f + 1.6f * wish.moods.map { fit(it, film, s) }.average().toFloat()
         } else if (film.mono) {
-            score -= 0.15f
+            score -= 0.15f * shy
         }
         if (wish.film != null) score += if (matches(film, wish.film)) 4f else 0f
         return Scored(score, film.mono, film.brand, Suggestion(film.id, film::shortName, film.look()))
+    }
+
+    /** O quanto [film] é do gosto da pessoa: por ser um dos dela ou por se parecer com eles. */
+    private fun bond(film: Film, taste: Taste, liked: Map<Film, Float>): Float {
+        val s = normalized(film.normal.stats)
+        fun far(a: Float, b: Float) = (a - b) * (a - b)
+        val kin = liked.entries.filter { it.key.mono == film.mono }.sumOf { (other, share) ->
+            val o = normalized(other.normal.stats)
+            (share * exp(-(far(s.warmth, o.warmth) + far(s.contrast, o.contrast) + far(s.saturation, o.saturation) + far(s.fade, o.fade) + far(s.brightness, o.brightness)) / 2)).toDouble()
+        }.toFloat()
+        return HABIT * taste.share(film.id).pow(0.75f) + KIN * kin
     }
 
     private fun matches(film: Film, text: String): Boolean {
@@ -134,6 +155,10 @@ class Recommender(private val catalog: FilmCatalog) {
     }
 
     companion object {
+        /** Peso do costume e dos parecidos; uma cena bem reconhecida vale até 1,2. */
+        private const val HABIT = 0.9f
+        private const val KIN = 0.4f
+
         /** Filmes clássicos para cada situação, do mais ao menos indicado. */
         val CURATED: Map<Scene, List<String>> = mapOf(
             Scene.PORTRAIT to listOf("kodak_portra_400", "fujifilm_400h", "kodak_portra_160_nc", "fujifilm_160c", "fujifilm_astia_100f", "kodak_portra_800", "ilford_hp5", "polaroid_690"),

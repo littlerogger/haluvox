@@ -24,9 +24,13 @@ There are 105 films from Kodak, Fujifilm, Polaroid, Ilford, Agfa, Rollei, Lomogr
 - **Side-by-side comparison.** See 4 or 9 films at once, or swipe the full-screen photo to switch.
 - **24 ready-made cameras.** A 90s disposable, a 70s instant, Super 8, a 2003 digicam and more.
 - **Live camera.** Take photos and videos with the film already applied.
+- **Film on your videos.** Pick a video from the gallery, cut the part you want and save it on Portra or as Super 8 on an old projector, with its sound.
+- **Protected skin.** Some films turn skin green, orange or gray. Haluvox keeps the film’s mood and brings skin back to its own color, from the lightest to the darkest.
 - **A real darkroom.** Test strips, dodging and burning with your finger, colored glass for black and white, light leaks and paper.
 - **Full editing.** Light, curves, separate colors, blurred background, text, frames and an object eraser.
 - **Many photos together.** Develop a batch on the same film, match its color to a guide photo and make collages.
+- **Carousel and print.** Turn a sequence into a 35mm strip that runs across Instagram pages, or into 10x15 cm (4x6 in) sheets with margins, instants to cut out or a contact sheet.
+- **It learns your taste.** The films you save most come up first, and that stays on your phone.
 - **Three languages.** English, Portuguese and Spanish, following your phone or your choice.
 - **The negative stays.** Your original photo stays whole, and you can reopen the edit whenever you want.
 
