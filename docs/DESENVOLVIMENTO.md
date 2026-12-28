@@ -21,7 +21,7 @@ Sem `keystore.properties` na raiz (`storeFile`, `storePassword`, `keyAlias`, `ke
 
 1. Em `app/build.gradle.kts`, aumente `versionCode` e `versionName`.
 2. Escreva as novidades em `novidades.md`: em português, depois sob `**English**` e `**Español**`. O app mostra as do idioma em uso, e a primeira linha aparece no convite.
-3. Envie para a `main`. O GitHub testa, assina e publica em *Releases*, e os celulares recebem a atualização de lá.
+3. Envie para a `main`. O GitHub testa, assina e publica em *Releases*, e os celulares recebem a atualização de lá. Se a conexão cair, o download continua de onde parou (`Download`).
 
 A assinatura usa os segredos `HALUVOX_CHAVE` e `HALUVOX_SENHA` do repositório. Se a chave se perder, os celulares não aceitam mais atualizações.
 

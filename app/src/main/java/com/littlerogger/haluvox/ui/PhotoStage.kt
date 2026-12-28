@@ -345,7 +345,8 @@ fun EraseStage(image: Bitmap, brush: Float?, enabled: Boolean, picked: Bitmap?, 
     val finish by rememberUpdatedState(onStroke)
     val ready by rememberUpdatedState(enabled)
     val color = Tokens.colors.accent
-    LaunchedEffect(image) { trail.clear() }
+    // A foto pode ser refeita enquanto se procura o objeto; o ponto tocado continua à vista até ele acender.
+    LaunchedEffect(image) { if (ready) trail.clear() }
     LaunchedEffect(enabled) { if (enabled && brush == null) trail.clear() }
     BoxWithConstraints(modifier.clipToBounds(), Alignment.Center) {
         val fit = fitted(image, maxWidth - padding * 2, maxHeight - padding * 2)

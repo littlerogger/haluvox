@@ -25,14 +25,12 @@ import java.io.File
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
-import java.security.MessageDigest
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -200,11 +198,19 @@ class Updates(private val app: Haluvox) {
     private suspend fun fetch(r: Release): File = withContext(Dispatchers.IO) {
         ui.update { it.copy(progress = 0f) }
         val apk = File(folder, "${r.version}.apk")
-        if (!apk.exists() || hash(apk) != r.sha256) {
-            folder.deleteRecursively(); folder.mkdirs()
-            if (folder.usableSpace < r.size * 2 + SPARE) throw IOException(tr(R.string.phone_full))
-            val part = File(folder, "part")
-            try { download(r, part) } catch (e: Exception) { part.delete(); throw e }
+        if (!apk.exists() || Download.hash(apk) != r.sha256) {
+            // O pedaço que já veio de uma tentativa anterior fica, se for desta mesma versão.
+            val part = File(folder, "${r.sha256.take(16)}.part")
+            folder.mkdirs()
+            folder.listFiles()?.forEach { if (it != part) it.deleteRecursively() }
+            if (folder.usableSpace < r.size * 2 - part.length() + SPARE) throw IOException(tr(R.string.phone_full))
+            try {
+                Download(::connect, ::answer).fetch(r.url, part, r.size, r.sha256) { percent -> ui.update { it.copy(progress = percent / 100f) } }
+            } catch (e: Download.NoAnswer) {
+                throw IOException(NO_ANSWER, e)
+            } catch (e: Download.Cut) {
+                throw IOException(CUT, e)
+            }
             if (!part.renameTo(apk)) throw IOException(tr(R.string.update_unsaved))
         }
         val inside = app.packageManager.getPackageArchiveInfo(apk.path, 0)
@@ -215,52 +221,6 @@ class Updates(private val app: Haluvox) {
         ui.update { it.copy(progress = 1f) }
         apk
     }
-
-    private suspend fun download(r: Release, to: File) {
-        val c = connect(r.url)
-        try {
-            if (answer(c) != 200) throw IOException(NO_ANSWER)
-            val sum = MessageDigest.getInstance("SHA-256")
-            var got = 0L
-            var shown = 0
-            to.outputStream().use { out ->
-                val chunk = ByteArray(64 * 1024)
-                try {
-                    c.inputStream.use { input ->
-                        while (true) {
-                            currentCoroutineContext().ensureActive()
-                            val n = input.read(chunk)
-                            if (n < 0) break
-                            got += n
-                            if (got > r.size) break
-                            sum.update(chunk, 0, n)
-                            out.write(chunk, 0, n)
-                            val percent = (got * 100 / r.size).toInt().coerceAtMost(99)
-                            if (percent != shown) { shown = percent; ui.update { it.copy(progress = percent / 100f) } }
-                        }
-                    }
-                } catch (e: java.net.SocketException) {
-                    throw IOException(CUT, e)
-                } catch (e: java.net.SocketTimeoutException) {
-                    throw IOException(CUT, e)
-                }
-            }
-            if (got != r.size || sum.digest().hex() != r.sha256) throw IOException(CUT)
-        } finally {
-            c.disconnect()
-        }
-    }
-
-    private fun hash(file: File): String {
-        val sum = MessageDigest.getInstance("SHA-256")
-        file.inputStream().use { input ->
-            val chunk = ByteArray(64 * 1024)
-            while (true) { val n = input.read(chunk); if (n < 0) break; sum.update(chunk, 0, n) }
-        }
-        return sum.digest().hex()
-    }
-
-    private fun ByteArray.hex() = joinToString("") { "%02x".format(it) }
 
     /** Entrega o arquivo ao instalador do Android. Se der certo, ele fecha o app e troca a versão. */
     private suspend fun hand(apk: File, quiet: Boolean) = withContext(Dispatchers.IO) {
