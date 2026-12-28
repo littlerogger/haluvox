@@ -77,15 +77,22 @@ class Engine(private val context: Context) {
 
     private fun forget(brain: Brain) { synchronized(open) { open.remove(brain) }?.close() }
 
+    /** Quantos números [brain] recebe em cada entrada e devolve em cada saída. */
+    internal suspend fun sizes(brain: Brain): Pair<List<Int>, List<Int>> = turn.withLock {
+        withContext(Dispatchers.Default) { session(brain, false).let { s -> s.inputs.map { it.readFloat().size } to s.outputs.map { it.readFloat().size } } }
+    }
+
+    private fun session(brain: Brain, gpu: Boolean): Session = open[brain] ?: run {
+        val options = CompiledModel.Options(if (gpu) setOf(Accelerator.GPU, Accelerator.CPU) else setOf(Accelerator.CPU))
+        if (!gpu) options.cpuOptions = CompiledModel.CpuOptions(numThreads = Runtime.getRuntime().availableProcessors().coerceIn(1, 4))
+        val room = Environment.create()
+        try { Session(room, CompiledModel.create(context.assets, brain.file, options, room)) } catch (e: Exception) { room.close(); throw e }
+    }.also { synchronized(open) { open[brain] = it } }
+
     private fun ask(brain: Brain, inputs: List<FloatArray>, gpu: Boolean): List<FloatArray> {
         val start = SystemClock.elapsedRealtime()
         if (brain.heavy) nap?.cancel()
-        val session = open[brain] ?: run {
-            val options = CompiledModel.Options(if (gpu) setOf(Accelerator.GPU, Accelerator.CPU) else setOf(Accelerator.CPU))
-            if (!gpu) options.cpuOptions = CompiledModel.CpuOptions(numThreads = Runtime.getRuntime().availableProcessors().coerceIn(1, 4))
-            val room = Environment.create()
-            try { Session(room, CompiledModel.create(context.assets, brain.file, options, room)) } catch (e: Exception) { room.close(); throw e }
-        }.also { synchronized(open) { open[brain] = it } }
+        val session = session(brain, gpu)
         val ready = SystemClock.elapsedRealtime()
         return try {
             session.inputs.zip(inputs) { buffer, values -> buffer.writeFloat(values) }
@@ -99,7 +106,7 @@ class Engine(private val context: Context) {
 
     private companion object {
         const val TAG = "Haluvox"
-        const val GIVE_UP = 3
+        const val GIVE_UP = 2
         const val IDLE = 25_000L
     }
 }

@@ -11,6 +11,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.littlerogger.haluvox.model.Silhouette
 import com.littlerogger.haluvox.model.Stroke
+import com.littlerogger.haluvox.render.Backing
 import com.littlerogger.haluvox.render.Photos
 import com.littlerogger.haluvox.smart.Brain
 import com.littlerogger.haluvox.smart.Engine
@@ -53,6 +54,19 @@ class SmartTest {
     }
 
     private fun ball(w: Int, h: Int) = Silhouette.of(BooleanArray(w * h) { i -> hypot(i % w + 0.5f - w * 0.6f, i / w + 0.5f - h * 0.45f) < w * BALL }, w, h)
+
+    /** Um arquivo trocado ou uma entrada fora de ordem só apareceria como um resultado ruim: aqui aparece na hora. */
+    @Test fun cadaIAAceitaOQueOAppManda() = runBlocking {
+        val seen = ObjectFinder.SIDE * ObjectFinder.SIDE * 3
+        val features = listOf(384 * 384 * 16, 192 * 192 * 24, 96 * 96 * 40, 48 * 48 * 80, 24 * 24 * 192)
+        val square = Backing.SIZE * Backing.SIZE
+        assertEquals(listOf(seen) to features, engine.sizes(Brain.LOOK))
+        assertEquals(listOf(seen) + features to listOf(seen / 3), engine.sizes(Brain.TOUCH))
+        assertEquals(listOf(Enlarger.TILE * Enlarger.TILE * 3) to listOf(Enlarger.TILE * Enlarger.TILE * 48), engine.sizes(Brain.ENLARGE))
+        assertEquals("a foto e o buraco, nessa ordem", listOf(square * 3, square) to listOf(square * 3), engine.sizes(Brain.REBUILD))
+        engine.rest()
+        assertTrue("a grande sai da memória", !engine.awake(Brain.REBUILD))
+    }
 
     @Test fun umToqueAchaOObjetoInteiro() = runBlocking {
         val shape = ObjectFinder(engine).find(beach(1200, 900), listOf(0.6f, 0.45f))
