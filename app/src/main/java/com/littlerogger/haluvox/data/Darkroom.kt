@@ -88,20 +88,20 @@ class Darkroom(context: Context, val renderer: GlRenderer, private val library: 
         else Frames.apply(rendered, look, date, chance.base, film.fullName.uppercase())
     }
 
-    /** Foto apagada, aumentada [enlarge] vezes e enquadrada, com a máscara no mesmo enquadramento. */
+    /** Foto apagada, enquadrada e aumentada [enlarge] vezes, com a máscara no mesmo enquadramento. */
     private suspend fun prepare(photo: File, edit: EditState, limit: Int, enlarge: Int = 1, onProgress: (Float) -> Unit): Source {
         var base = Photos.decode(photo, limit)
         onProgress(0.12f)
         val looks = edit.look.seeksPeople
         val guide = if (edit.erased.isEmpty() && !looks) null else Photos.decode(photo, PREVIEW)
         if (guide != null && edit.erased.isNotEmpty()) base = eraser.erase(base, guide, edit.erased, photo.path).also { if (it !== base) base.recycle() }
-        // Antes do filme: o grão e o brilho têm de nascer já no tamanho final.
-        if (enlarge > 1) base = enlarger.enlarge(base, enlarge) { onProgress(0.12f + 0.08f * it) }.also { base.recycle() }
-        onProgress(0.2f)
         val people = if (looks) people(photo) { guide!! } else People.NOBODY
         if (guide !== base) guide?.recycle()
-        val framed = Photos.transform(base, edit.geometry)
+        var framed = Photos.transform(base, edit.geometry)
         if (framed !== base) base.recycle()
+        // Depois do corte, para não aumentar o que vai fora, e antes do filme, porque o grão tem de nascer no tamanho final.
+        if (enlarge > 1) { val small = framed; framed = enlarger.enlarge(small, enlarge) { onProgress(0.12f + 0.08f * it) }; small.recycle() }
+        onProgress(0.2f)
         val mask = people.mask?.let { Photos.transform(it, edit.geometry) }
         return Source(framed, mask, if (people.skin === people.mask) mask else people.skin?.let { Photos.transform(it, edit.geometry) })
     }

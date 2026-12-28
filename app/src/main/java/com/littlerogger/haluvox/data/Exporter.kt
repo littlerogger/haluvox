@@ -55,6 +55,7 @@ class Exporter(private val context: Context, private val darkroom: Darkroom) {
     /** Largura e altura do arquivo final, sem decodificar a foto. */
     suspend fun plannedSize(photo: File, edit: EditState, options: ExportOptions): Pair<Int, Int> = withContext(Dispatchers.IO) {
         val (w0, h0) = Photos.size(photo)
+        // O que é aumentado é o que sobra do corte, e isso já cabe: quem limita é só o tamanho com que a foto é aberta.
         val fit = minOf(1f, maxSide / maxOf(w0, h0).toFloat()) * options.enlarge
         val (w1, h1) = edit.geometry.base(w0, h0)
         val turned = edit.geometry.quarterTurns % 2 != 0
@@ -69,7 +70,8 @@ class Exporter(private val context: Context, private val darkroom: Darkroom) {
     suspend fun roomToGrow(photo: File, edit: EditState): Int = withContext(Dispatchers.IO) {
         val (w, h) = Photos.size(photo)
         val (fw, fh) = Photos.outputSize(w, h, edit.geometry)
-        if (maxOf(fw, fh) > SMALL || maxOf(w, h) > 2 * SMALL) 1 else if (maxOf(w, h) * 4 <= maxSide) 4 else if (maxOf(w, h) * 2 <= maxSide) 2 else 1
+        val side = maxOf(fw, fh)
+        if (side > SMALL) 1 else if (side * 4 <= maxSide) 4 else if (side * 2 <= maxSide) 2 else 1
     }
 
     private suspend fun develop(photo: File, edit: EditState, options: ExportOptions, onProgress: (Float) -> Unit): Bitmap {
