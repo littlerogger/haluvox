@@ -550,6 +550,7 @@
     <string name="erase_touch_about">Toca un objeto para borrarlo entero. Si queda una sombra, usa el pincel. Dos dedos acercan.</string>
     <string name="nothing_there">No encontré un objeto ahí. Prueba el pincel</string>
     <string name="object_too_big">Eso es demasiado grande para borrarlo. Toca un objeto más pequeño</string>
+    <string name="erased_simply">Poca memoria libre: borré de la forma simple. Cierra otras apps e inténtalo de nuevo</string>
     <string name="brush">Pincel</string>
     <string name="burn">Quemar</string>
     <string name="dodge">Aclarar</string>

@@ -263,8 +263,8 @@ class EditorViewModel(app: Application, private val saved: SavedStateHandle) : A
                         key.erased.isEmpty() -> bitmap
                         before != null && before.first === bitmap && before.second == key.erased -> before.third
                         before != null && before.first === bitmap && key.erased.size > before.second.size && key.erased.subList(0, before.second.size) == before.second ->
-                            core.eraser.erase(before.third, before.third, key.erased.drop(before.second.size), _ui.value.photo?.path.orEmpty(), before.second)
-                        else -> core.eraser.erase(bitmap, bitmap, key.erased, _ui.value.photo?.path.orEmpty())
+                            core.eraser.erase(before.third, before.third, key.erased.drop(before.second.size), _ui.value.photo?.path.orEmpty(), before.second, ::simply)
+                        else -> core.eraser.erase(bitmap, bitmap, key.erased, _ui.value.photo?.path.orEmpty(), onSimple = ::simply)
                     }
                     healed = if (key.erased.isEmpty()) null else Triple(bitmap, key.erased, base)
                     cleaned = bitmap to base
@@ -298,6 +298,8 @@ class EditorViewModel(app: Application, private val saved: SavedStateHandle) : A
                 }
             }
     }
+
+    private fun simply() = core.say(tr(R.string.erased_simply))
 
     /** Procura quem está na foto, com aviso na tela: sem isso não há o que mostrar. */
     private suspend fun people(bitmap: Bitmap): People? {

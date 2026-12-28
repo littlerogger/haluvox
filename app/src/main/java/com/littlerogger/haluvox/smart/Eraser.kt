@@ -35,8 +35,9 @@ class Eraser(private val context: Context, private val engine: Engine) {
     /**
      * Apaga os [strokes] em sequência. [guide] é a foto em resolução de trabalho, usada para decidir; [photo] é a que muda.
      * Os fundos ficam guardados por [name] (o negativo) e pelo que já tinha sido apagado, para não pensar duas vezes.
+     * [onSimple] avisa que a IA não pôde trabalhar e valeu a cópia de retalhos.
      */
-    suspend fun erase(photo: Bitmap, guide: Bitmap, strokes: List<Stroke>, name: String, before: List<Stroke> = emptyList()): Bitmap = withContext(Dispatchers.Default) {
+    suspend fun erase(photo: Bitmap, guide: Bitmap, strokes: List<Stroke>, name: String, before: List<Stroke> = emptyList(), onSimple: () -> Unit = {}): Bitmap = withContext(Dispatchers.Default) {
         if (strokes.isEmpty()) return@withContext photo
         val small = guide.copy(Bitmap.Config.ARGB_8888, true)
         val large = if (photo === guide) null else photo.copy(Bitmap.Config.ARGB_8888, true)
@@ -47,7 +48,10 @@ class Eraser(private val context: Context, private val engine: Engine) {
             if (backing != null) {
                 paint(small, backing, s, 1f)
                 large?.let { paint(it, backing, s, max(it.width, it.height) / max(small.width, small.height).toFloat()) }
-            } else Healer.patch(small, large, s)
+            } else {
+                if (s.rebuilt) onSimple()
+                Healer.patch(small, large, s)
+            }
         }
         if (large == null) small else large.also { small.recycle() }
     }

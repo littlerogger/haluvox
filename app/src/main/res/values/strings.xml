@@ -551,6 +551,7 @@
     <string name="erase_touch_about">Tap an object to erase all of it. If a shadow is left behind, use the brush. Two fingers zoom in.</string>
     <string name="nothing_there">No object found there. Try the brush</string>
     <string name="object_too_big">That’s too big to erase. Tap a smaller object</string>
+    <string name="erased_simply">Not enough free memory: erased the simple way. Close other apps and try again</string>
     <string name="brush">Brush</string>
     <string name="burn">Burn</string>
     <string name="dodge">Dodge</string>

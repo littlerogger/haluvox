@@ -56,7 +56,7 @@ class SmartTest {
     private fun ball(w: Int, h: Int) = Silhouette.of(BooleanArray(w * h) { i -> hypot(i % w + 0.5f - w * 0.6f, i / w + 0.5f - h * 0.45f) < w * BALL }, w, h)
 
     /** Um arquivo trocado ou uma entrada fora de ordem só apareceria como um resultado ruim: aqui aparece na hora. */
-    @Test fun cadaIAAceitaOQueOAppManda() = runBlocking {
+    @Test fun cadaIAAceitaOQueOAppManda() = runBlocking<Unit> {
         val seen = ObjectFinder.SIDE * ObjectFinder.SIDE * 3
         val features = listOf(384 * 384 * 16, 192 * 192 * 24, 96 * 96 * 40, 48 * 48 * 80, 24 * 24 * 192)
         val square = Backing.SIZE * Backing.SIZE
@@ -68,7 +68,7 @@ class SmartTest {
         assertTrue("a grande sai da memória", !engine.awake(Brain.REBUILD))
     }
 
-    @Test fun umToqueAchaOObjetoInteiro() = runBlocking {
+    @Test fun umToqueAchaOObjetoInteiro() = runBlocking<Unit> {
         val shape = ObjectFinder(engine).find(beach(1200, 900), listOf(0.6f, 0.45f))
         assertNotNull("não achou a bola", shape)
         val real = ball(shape!!.w, shape.h).toBits()
@@ -77,7 +77,7 @@ class SmartTest {
         assertTrue("silhueta ${both / any.toFloat()}", both > any * 0.9)
     }
 
-    @Test fun oFundoVoltaComOGraoDaFoto() = runBlocking {
+    @Test fun oFundoVoltaComOGraoDaFoto() = runBlocking<Unit> {
         val big = beach(2400, 1800)
         val guide = Bitmap.createScaledBitmap(big, 1600, 1200, true)
         val shelf = File(context.cacheDir, "fundos").apply { deleteRecursively() }
@@ -99,7 +99,7 @@ class SmartTest {
         Log.i("Haluvox", "de novo em ${SystemClock.elapsedRealtime() - start} ms")
     }
 
-    @Test fun aumentarGuardaAFotoEOTamanho() = runBlocking {
+    @Test fun aumentarGuardaAFotoEOTamanho() = runBlocking<Unit> {
         val small = Bitmap.createScaledBitmap(beach(400, 300), 100, 76, true)
         var last = 0f
         val big = Enlarger(engine).enlarge(small, 4) { last = it }
