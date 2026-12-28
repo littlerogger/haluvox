@@ -165,7 +165,9 @@ class HaluvoxRenderTest {
         }
         val guide = Bitmap.createScaledBitmap(big, 800, 600, true)
         val stroke = Stroke(listOf(0.5f, 0.5f), 0.05f)
-        for (out in listOf(Healer.erase(guide, guide, listOf(stroke)), Healer.erase(big, guide, listOf(stroke)))) {
+        val small = guide.copy(Bitmap.Config.ARGB_8888, true); val large = big.copy(Bitmap.Config.ARGB_8888, true)
+        Healer.patch(small, large, stroke)
+        for (out in listOf(small, large)) {
             for ((dx, dy) in listOf(0f to 0f, 0.03f to 0f, 0f to -0.03f)) {
                 val p = out.getPixel((out.width * (0.5f + dx)).toInt(), (out.height * (0.5f + dy)).toInt())
                 assertTrue("sobrou ${Integer.toHexString(p)} em ${out.width}", difference(p, Color.rgb(120, 160, 200)) < 12)

@@ -121,7 +121,9 @@ fun EditorScreen(model: EditorViewModel, ui: EditorUi, onExport: () -> Unit, onB
     var frameTab by rememberSaveable { mutableStateOf(FrameTab.CROP) }
     var retouchTab by rememberSaveable { mutableStateOf(RetouchTab.ERASE) }
     var ratio by rememberSaveable { mutableStateOf<Float?>(null) }
+    var cornering by rememberSaveable { mutableStateOf(false) }
     var brush by rememberSaveable { mutableFloatStateOf(0.03f) }
+    var touching by rememberSaveable { mutableStateOf(true) }
     var lamp by remember { mutableStateOf(Lamp()) }
     var group by rememberSaveable { mutableStateOf(Groups.FOR_YOU) }
     var strip by remember { mutableStateOf(false) }
@@ -134,7 +136,7 @@ fun EditorScreen(model: EditorViewModel, ui: EditorUi, onExport: () -> Unit, onB
     var naming by remember { mutableStateOf(false) }
 
     val stage = when {
-        tab == Tab.FRAME && frameTab == FrameTab.CROP -> Stage.CROP
+        tab == Tab.FRAME && frameTab == FrameTab.CROP -> if (cornering) Stage.SHEET else Stage.CROP
         tab == Tab.RETOUCH && retouchTab != RetouchTab.BACKDROP -> Stage.RETOUCH
         else -> Stage.DEVELOP
     }
@@ -142,12 +144,13 @@ fun EditorScreen(model: EditorViewModel, ui: EditorUi, onExport: () -> Unit, onB
     LaunchedEffect(stage) { model.show(stage) }
     LaunchedEffect(marking) { if (!marking) mark = null }
     LaunchedEffect(tab) { strip = false }
-    BackHandler { if (tab != Tab.FILMS) tab = Tab.FILMS else onBack() }
+    LaunchedEffect(tab, frameTab) { if (tab != Tab.FRAME || frameTab != FrameTab.CROP) cornering = false }
+    BackHandler { if (cornering) cornering = false else if (tab != Tab.FILMS) tab = Tab.FILMS else onBack() }
 
     Column(Modifier.fillMaxSize().safeDrawingPadding()) {
         EditorBar(model, ui, onBack, onExport) { menu = true }
         Box(Modifier.weight(1f).fillMaxWidth(), Alignment.Center) {
-            Photo(model, ui, proof, original, marking, ratio, brush, lamp.takeIf { retouchTab == RetouchTab.LIGHT }, mark, { mark = it }) { full = true }
+            Photo(model, ui, proof, original, marking, ratio, brush.takeIf { !touching }, lamp.takeIf { retouchTab == RetouchTab.LIGHT }, mark, { mark = it }) { full = true }
             if (strip) TestStrip(model, ui.edit.look) { strip = false }
             val waiting = when {
                 ui.healing -> tr(R.string.rebuilding)
@@ -166,8 +169,8 @@ fun EditorScreen(model: EditorViewModel, ui: EditorUi, onExport: () -> Unit, onB
                 Tab.FILMS -> FilmsPanel(model, ui, group, { group = it }, onBrowse = { browsing = true }, onCompare = { model.startComparing(); comparing = true }, onGuide = { page = it }, onSaveRecipe = { naming = true })
                 Tab.ADJUST -> AdjustPanel(model, ui) { model.startComparing(); strip = true }
                 Tab.TEXTURE -> TexturePanel(model, ui)
-                Tab.FRAME -> FramePanel(model, ui, frameTab, { frameTab = it }, original, ratio, { ratio = it }, mark) { mark = it }
-                Tab.RETOUCH -> RetouchPanel(model, ui, retouchTab, { retouchTab = it }, brush, { brush = it }, lamp) { lamp = it }
+                Tab.FRAME -> FramePanel(model, ui, frameTab, { frameTab = it }, original, ratio, { ratio = it }, cornering, { cornering = it }, mark) { mark = it }
+                Tab.RETOUCH -> RetouchPanel(model, ui, retouchTab, { retouchTab = it }, touching, { touching = it }, brush, { brush = it }, lamp) { lamp = it }
             } } }
             Hairline()
             Dock(tab, { ui.edit.touches(it, model.catalog) }) { tab = it }
@@ -215,7 +218,7 @@ private fun EditorBar(model: EditorViewModel, ui: EditorUi, onBack: () -> Unit, 
 
 @Composable
 private fun Photo(
-    model: EditorViewModel, ui: EditorUi, proof: Proof?, original: android.graphics.Bitmap?, marking: Boolean, ratio: Float?, brush: Float, lamp: Lamp?,
+    model: EditorViewModel, ui: EditorUi, proof: Proof?, original: android.graphics.Bitmap?, marking: Boolean, ratio: Float?, brush: Float?, lamp: Lamp?,
     mark: String?, onMark: (String?) -> Unit, onFull: () -> Unit,
 ) {
     val space = Modifier.fillMaxSize()
@@ -233,8 +236,11 @@ private fun Photo(
                 onChange = { c -> model.edit(commit = false) { it.copy(geometry = it.geometry.copy(crop = c)) } }, onDone = model::settle,
             )
         }
+        proof?.stage == Stage.SHEET -> FittedStage(image, space, 24.dp) {
+            SheetOverlay(image, ui.edit.geometry.sheet ?: LOOSE_SHEET, Modifier.fillMaxSize(), { model.sheet(it, commit = false) }, model::settle)
+        }
         proof?.stage == Stage.RETOUCH && lamp != null -> LightStage(image, lamp, space, 16.dp, model::shine, model::settle)
-        proof?.stage == Stage.RETOUCH -> EraseStage(image, brush, !ui.healing, space, 16.dp, model::erase)
+        proof?.stage == Stage.RETOUCH -> EraseStage(image, brush, !ui.healing, ui.picked, space, 16.dp) { points, radius -> if (brush == null) model.eraseObject(points) else model.erase(points, radius) }
         marking && proof != null -> FittedStage(image, space, 16.dp) {
             MarksEditor(model.marks, ui.edit.marks, mark, model.photoDate, onMark, { model.mark(it, commit = false) }, model::settle)
         }

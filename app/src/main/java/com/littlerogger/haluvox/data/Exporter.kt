@@ -55,20 +55,28 @@ class Exporter(private val context: Context, private val darkroom: Darkroom) {
     /** Largura e altura do arquivo final, sem decodificar a foto. */
     suspend fun plannedSize(photo: File, edit: EditState, options: ExportOptions): Pair<Int, Int> = withContext(Dispatchers.IO) {
         val (w0, h0) = Photos.size(photo)
-        val fit = minOf(1f, maxSide / maxOf(w0, h0).toFloat())
+        val fit = minOf(1f, maxSide / maxOf(w0, h0).toFloat()) * options.enlarge
+        val (w1, h1) = edit.geometry.base(w0, h0)
         val turned = edit.geometry.quarterTurns % 2 != 0
-        val w = (if (turned) h0 else w0) * fit * edit.geometry.crop.width
-        val h = (if (turned) w0 else h0) * fit * edit.geometry.crop.height
+        val w = (if (turned) h1 else w1) * fit * edit.geometry.crop.width
+        val h = (if (turned) w1 else h1) * fit * edit.geometry.crop.height
         val (fw, fh) = Frames.size(w.roundToInt(), h.roundToInt(), edit.look.frame)
         val shrink = minOf(1f, options.resolution.limit / maxOf(fw, fh).toFloat())
         (fw * shrink).roundToInt() to (fh * shrink).roundToInt()
+    }
+
+    /** Até quantas vezes vale a pena aumentar esta foto: 1 se ela já é grande ou se o aparelho não aguentaria o resultado. */
+    suspend fun roomToGrow(photo: File, edit: EditState): Int = withContext(Dispatchers.IO) {
+        val (w, h) = Photos.size(photo)
+        val (fw, fh) = Photos.outputSize(w, h, edit.geometry)
+        if (maxOf(fw, fh) > SMALL || maxOf(w, h) > 2 * SMALL) 1 else if (maxOf(w, h) * 4 <= maxSide) 4 else if (maxOf(w, h) * 2 <= maxSide) 2 else 1
     }
 
     private suspend fun develop(photo: File, edit: EditState, options: ExportOptions, onProgress: (Float) -> Unit): Bitmap {
         var limit = neededSide(withContext(Dispatchers.IO) { Photos.size(photo) }, edit.geometry, options.resolution.limit).coerceAtMost(maxSide)
         while (true) {
             try {
-                return darkroom.develop(photo, edit, limit, onProgress).shrinkTo(options.resolution.limit)
+                return darkroom.develop(photo, edit, limit, options.enlarge, onProgress).shrinkTo(options.resolution.limit)
             } catch (e: OutOfMemoryError) {
                 if (limit <= 2000) throw IOException(tr(R.string.low_memory), e)
                 limit /= 2
@@ -196,6 +204,7 @@ class Exporter(private val context: Context, private val darkroom: Darkroom) {
 
     companion object {
         const val ALBUM = "Haluvox"
+        private const val SMALL = 2000
         private const val PREFIX = "Haluvox_"
         /** Por quanto tempo uma foto compartilhada continua disponível. */
         private const val KEPT = 60 * 60 * 1000L
@@ -203,8 +212,9 @@ class Exporter(private val context: Context, private val darkroom: Darkroom) {
         /** Lado maior com que a foto de tamanho [size] precisa ser aberta para o corte sair com [wanted] pixels no lado maior dele. */
         internal fun neededSide(size: Pair<Int, Int>, geometry: Geometry, wanted: Int): Int {
             val (w0, h0) = size
+            val (w, h) = geometry.base(w0, h0)
             val turned = geometry.quarterTurns % 2 != 0
-            val kept = maxOf((if (turned) h0 else w0) * geometry.crop.width, (if (turned) w0 else h0) * geometry.crop.height)
+            val kept = maxOf((if (turned) h else w) * geometry.crop.width, (if (turned) w else h) * geometry.crop.height)
             return ceil(wanted.toDouble() * maxOf(w0, h0) / kept).coerceAtMost(Int.MAX_VALUE.toDouble()).toInt()
         }
 

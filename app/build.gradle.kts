@@ -21,8 +21,8 @@ android {
         applicationId = "com.littlerogger.haluvox"
         minSdk = 26
         targetSdk = 36
-        versionCode = 9
-        versionName = "3.5"
+        versionCode = 10
+        versionName = "3.6"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -72,7 +72,7 @@ android {
     }
     buildFeatures { compose = true; buildConfig = true }
     androidResources {
-        noCompress += "webp"
+        noCompress += listOf("webp", "tflite")
         localeFilters += listOf("en", "pt", "es")
     }
     // Todos os idiomas no pacote da Play Store: a pessoa pode escolher um que não é o do celular.
@@ -98,6 +98,12 @@ dependencies {
     implementation(libs.mlkit.labeling)
     implementation(libs.mlkit.face)
     implementation(libs.mlkit.selfie)
+    // Só o motor: a entrega de modelos pela Play Store viria com serviços de rede e de segundo plano que o app não usa.
+    implementation(libs.litert) {
+        exclude(group = "com.google.android.play")
+        exclude(group = "com.google.guava")
+        exclude(group = "org.jetbrains.kotlinx", module = "kotlinx-coroutines-guava")
+    }
 
     testImplementation(libs.junit)
     testImplementation(libs.json)

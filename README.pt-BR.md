@@ -27,7 +27,9 @@ São 105 filmes de Kodak, Fujifilm, Polaroid, Ilford, Agfa, Rollei, Lomography e
 - **Filme nos seus vídeos.** Escolha um vídeo da galeria, corte o pedaço que interessa e salve em Portra ou como Super 8 num projetor antigo, com o som.
 - **Pele protegida.** Alguns filmes deixam a pele verde, laranja ou cinza. O Haluvox mantém o clima do filme e devolve à pele a cor dela, da mais clara à mais escura.
 - **Laboratório de verdade.** Tira de teste, queimar e segurar com o dedo, vidro colorido para preto e branco, vazamentos de luz e papel.
-- **Edição completa.** Luz, curvas, cores separadas, fundo desfocado, textos, molduras e um apagador de objetos.
+- **Edição completa.** Luz, curvas, cores separadas, fundo desfocado, textos, molduras e colagens.
+- **Apagar com um toque.** Toque em uma pessoa, um fio ou um copo, e ele some. O fundo é refeito no próprio celular, com o grão da sua foto.
+- **Foto de papel.** Fotografe uma foto antiga: o Haluvox acha as bordas, endireita e recorta. Se ela ficar pequena, aumente até quatro vezes para imprimir.
 - **Várias fotos juntas.** Revele um lote com o mesmo filme, iguale a cor a uma foto-guia e monte colagens.
 - **Carrossel e impressão.** Transforme uma sequência em uma tira de 35 mm que atravessa as páginas do Instagram, ou em folhas de 10x15 com margem, instantâneas para cortar ou folha de contato.
 - **Aprende o seu gosto.** Os filmes que você mais salva aparecem primeiro, e isso fica só no seu celular.

@@ -26,6 +26,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -82,11 +83,13 @@ internal fun rememberStorageGate(onDenied: () -> Unit): (() -> Unit) -> Unit {
 
 /** Prova final: foto na proporção real, opções que o motor realmente usa e os estados da exportação. */
 @Composable
-fun ExportScreen(model: EditorViewModel, ui: EditorUi, options: ExportOptions, onOptions: (ExportOptions) -> Unit, onBack: () -> Unit, onHome: () -> Unit, onMore: () -> Unit) {
+fun ExportScreen(model: EditorViewModel, ui: EditorUi, chosen: ExportOptions, onOptions: (ExportOptions) -> Unit, onBack: () -> Unit, onHome: () -> Unit, onMore: () -> Unit) {
     val context = LocalContext.current
     val c = Tokens.colors
     val proof by model.proof.collectAsStateWithLifecycle()
     val export by model.export.collectAsStateWithLifecycle()
+    var enlarge by rememberSaveable(ui.project) { mutableIntStateOf(1) }
+    val options = chosen.copy(enlarge = if (chosen.resolution == Resolution.ORIGINAL) enlarge.coerceAtMost(export.growth) else 1)
     var moving by rememberSaveable { mutableStateOf(false) }
     var motion by rememberSaveable { mutableStateOf(Motion.SUBTLE) }
     var frame by rememberSaveable { mutableStateOf(ui.edit.look.frame) }
@@ -127,6 +130,10 @@ fun ExportScreen(model: EditorViewModel, ui: EditorUi, options: ExportOptions, o
                         snaps = listOf(85f), enabled = !export.running, format = { "${it.roundToInt()}%" },
                     )
                     Segmented(Resolution.entries, options.resolution, Modifier.padding(horizontal = 16.dp), !export.running, { it.label }) { onOptions(options.copy(resolution = it)) }
+                    if (export.growth > 1 && options.resolution == Resolution.ORIGINAL) Column(Modifier.padding(horizontal = 16.dp)) {
+                        Segmented(listOf(1, 2, 4).filter { it <= export.growth }, options.enlarge, enabled = !export.running, label = { if (it == 1) tr(R.string.enlarge_off) else "$it×" }) { enlarge = it }
+                        Text(tr(R.string.enlarge_about), Modifier.padding(top = 8.dp), style = Tokens.Type.small, color = c.secondary)
+                    }
                 }
                 Column(Modifier.fillMaxWidth()) {
                     Hairline()

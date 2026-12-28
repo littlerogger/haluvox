@@ -71,22 +71,29 @@ object Photos {
         return Bitmap.createBitmap(bmp, 0, 0, bmp.width, bmp.height, m, false)
     }
 
-    /** Tamanho da foto de [w] x [h] depois de girar e recortar. */
-    fun outputSize(w: Int, h: Int, geometry: Geometry): Pair<Int, Int> {
+    /** Tamanho da foto de [width] x [height] depois de girar e recortar. */
+    fun outputSize(width: Int, height: Int, geometry: Geometry): Pair<Int, Int> {
+        val (w, h) = geometry.base(width, height)
         val turned = geometry.quarterTurns % 2 != 0
         return max(1, (geometry.crop.width * if (turned) h else w).roundToInt()) to max(1, (geometry.crop.height * if (turned) w else h).roundToInt())
     }
 
     /** Leva um ponto da foto original (em pixels) ao ponto correspondente depois da geometria. */
     fun matrix(width: Int, height: Int, geometry: Geometry): Matrix {
+        val (flatW, flatH) = geometry.base(width, height)
         val turned = geometry.quarterTurns % 2 != 0
-        val w = if (turned) height else width
-        val h = if (turned) width else height
+        val w = if (turned) flatH else flatW
+        val h = if (turned) flatW else flatH
         val angle = Math.toRadians(geometry.straighten.toDouble())
         val ratio = max(w / h.toFloat(), h / w.toFloat())
         val zoom = (cos(angle) + abs(sin(angle)) * ratio).toFloat()
         return Matrix().apply {
-            postTranslate(-width / 2f, -height / 2f)
+            // Primeiro a folha: os quatro cantos dela viram os de um retângulo.
+            geometry.sheet?.let { s ->
+                val from = FloatArray(8) { i -> s[i] * if (i % 2 == 0) width else height }
+                setPolyToPoly(from, 0, floatArrayOf(0f, 0f, flatW.toFloat(), 0f, flatW.toFloat(), flatH.toFloat(), 0f, flatH.toFloat()), 0, 4)
+            }
+            postTranslate(-flatW / 2f, -flatH / 2f)
             postRotate(90f * geometry.quarterTurns)
             if (geometry.flip) postScale(-1f, 1f)
             postRotate(geometry.straighten)

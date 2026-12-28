@@ -522,6 +522,12 @@
     <string name="straight">Recta</string>
     <string name="curve_about">Curva de tonos, canal %1$s. Arrastra uno de los cinco puntos hacia arriba o hacia abajo.</string>
     <string name="rotate">Girar</string>
+    <string name="sheet">Foto de papel</string>
+    <string name="sheet_area">Esquinas de la foto de papel</string>
+    <string name="sheet_about">Arrastra las esquinas hasta las puntas de la foto.</string>
+    <string name="sheet_find">Buscar los bordes</string>
+    <string name="sheet_off">Foto entera</string>
+    <string name="sheet_unsure">No encontré los bordes. Arrastra las esquinas</string>
     <string name="mirror">Reflejar</string>
     <string name="free">Libre</string>
     <string name="straighten">Enderezar</string>
@@ -538,7 +544,12 @@
 
     <!-- Editor: retoque -->
     <string name="erase_area">Pasa el dedo sobre lo que quieras borrar</string>
-    <string name="erase_about">Pasa el dedo sobre lo que quieras borrar. Dos dedos acercan. Funciona mejor con cosas pequeñas sobre un fondo simple.</string>
+    <string name="erase_about">Pasa el dedo sobre lo que quieres borrar. Sirve también para sombras y restos. Dos dedos acercan.</string>
+    <string name="erase_touch">Tocar el objeto</string>
+    <string name="erase_touch_area">Toca lo que quieres borrar</string>
+    <string name="erase_touch_about">Toca un objeto para borrarlo entero. Si queda una sombra, usa el pincel. Dos dedos acercan.</string>
+    <string name="nothing_there">No encontré un objeto ahí. Prueba el pincel</string>
+    <string name="object_too_big">Eso es demasiado grande para borrarlo. Toca un objeto más pequeño</string>
     <string name="brush">Pincel</string>
     <string name="burn">Quemar</string>
     <string name="dodge">Aclarar</string>
@@ -562,6 +573,8 @@
     <string name="home">Inicio</string>
     <string name="movement">Movimiento</string>
     <string name="quality">Calidad</string>
+    <string name="enlarge_off">Sin ampliar</string>
+    <string name="enlarge_about">Foto pequeña: ampliar redibuja los detalles, ideal para imprimir. Puede tardar un poco.</string>
     <string name="keep_exif">Conservar datos EXIF</string>
     <string name="keep_exif_about">Fecha, cámara y lente. La ubicación nunca se incluye.</string>
     <string name="corner_date">Fecha en la esquina</string>
@@ -667,5 +680,5 @@
     <string name="credits">Créditos y licencias</string>
     <string name="internet_updates">Internet solo se usa para buscar versiones nuevas de la app en GitHub: tus fotos no salen del teléfono.</string>
     <string name="internet_none">La app no tiene acceso a internet: tus fotos no salen del teléfono.</string>
-    <string name="credits_text">Las simulaciones de película son obras de la comunidad de fotografía libre, bajo la licencia Creative Commons Atribución-CompartirIgual 4.0 (CC BY-SA 4.0). Se convirtieron a cubos de 33 puntos para usarlas en el teléfono.\n\nRawTherapee Film Simulation Collection: Pat David, Pavlov Dmitry y Michael Ezra\nPictureFX: Marc Roovers\nCopias de cine (2383, 2393, 3510, 3513): Juan Melara\nColección Vintage: repositorio cyangraphics/clut\n\ncreativecommons.org/licenses/by-sa/4.0\n\nÍconos: Lucide (licencia ISC). Letras: Inter, JetBrains Mono, Reenie Beanie y Anybody (SIL Open Font License 1.1) y Special Elite (Apache 2.0). Foto de ejemplo de la guía: Chelsea, de Stéfan van der Walt (CC0).\n\nLos nombres de marcas y películas solo indican qué película intenta imitar cada simulación. Haluvox no tiene relación con Kodak, Fujifilm, Polaroid, Ilford, Agfa, Rollei ni Lomography, ni cuenta con su respaldo.\n\nLa sugerencia automática y el recorte de personas usan ML Kit de Google directamente en el teléfono.</string>
+    <string name="credits_text">Las simulaciones de película son obras de la comunidad de fotografía libre, bajo la licencia Creative Commons Atribución-CompartirIgual 4.0 (CC BY-SA 4.0). Se convirtieron a cubos de 33 puntos para usarlas en el teléfono.\n\nRawTherapee Film Simulation Collection: Pat David, Pavlov Dmitry y Michael Ezra\nPictureFX: Marc Roovers\nCopias de cine (2383, 2393, 3510, 3513): Juan Melara\nColección Vintage: repositorio cyangraphics/clut\n\ncreativecommons.org/licenses/by-sa/4.0\n\nÍconos: Lucide (licencia ISC). Letras: Inter, JetBrains Mono, Reenie Beanie y Anybody (SIL Open Font License 1.1) y Special Elite (Apache 2.0). Foto de ejemplo de la guía: Chelsea, de Stéfan van der Walt (CC0).\n\nLos nombres de marcas y películas solo indican qué película intenta imitar cada simulación. Haluvox no tiene relación con Kodak, Fujifilm, Polaroid, Ilford, Agfa, Rollei ni Lomography, ni cuenta con su respaldo.\n\nLa sugerencia automática y el recorte de personas usan ML Kit de Google directamente en el teléfono.\n\nIA que vienen en la app y funcionan en ella: LaMa, de Samsung Research, para borrar (Apache 2.0); MagicTouch, de Google, para encontrar el objeto que tocas (Apache 2.0); Real-ESRGAN, © 2021 Xintao Wang, para ampliar (BSD 3-Clause). Los textos de las licencias están en github.com/littlerogger/haluvox/tree/main/licenses</string>
 </resources>

@@ -30,10 +30,10 @@ A assinatura usa os segredos `HALUVOX_CHAVE` e `HALUVOX_SENHA` do repositório. 
 | Pasta | Conteúdo |
 |---|---|
 | `model/` | Edição (`EditState`, `Look`, `Grade`), catálogo de filmes, receitas de câmera |
-| `render/` | Shader e renderizadores OpenGL ES 3.0, vídeo, copiadora de vídeos da galeria (`OpticalPrinter`), molduras, carimbos, colagens, carrossel e folhas (`Sheets`), apagador |
+| `render/` | Shader e renderizadores OpenGL ES 3.0, vídeo, copiadora de vídeos da galeria (`OpticalPrinter`), molduras, carimbos, colagens, carrossel e folhas (`Sheets`), o fundo refeito pelo apagador (`Backing`) |
 | `camera/` | Sessão do CameraX: foco, zoom, disparo |
 | `lut/` | Cubos de cor, curvas e cores separadas, proteção da pele (`Skin`), importação, cópia de estilo |
-| `smart/` | Análise da foto, detecção de cena, recorte de pessoas, recomendações e gosto da pessoa (`Taste`) |
+| `smart/` | Análise da foto, detecção de cena, recorte de pessoas, recomendações e gosto da pessoa (`Taste`); as IAs do app (`Engine`): apagar (`Eraser`), achar o objeto tocado (`ObjectFinder`) e aumentar (`Enlarger`); bordas de uma foto de papel (`SheetFinder`) |
 | `data/` | Negativos, envelope, biblioteca pessoal, galeria, preferências, guia e exportação |
 | `ui/` | Telas em Jetpack Compose |
 | `ui/DesignTokens.kt`, `ui/kit/` | Cores, letras e medidas; régua de precisão, botões, folhas e ícones |
@@ -45,6 +45,8 @@ Câmera ao vivo, prévia, miniaturas, vídeo e foto final usam o mesmo shader. M
 O acaso de cada negativo (`Chance`) só muda sementes no shader: a mesma edição sempre dá a mesma foto. As passadas de queimar e segurar viram um mapa pequeno, somado à exposição antes do filme.
 
 A pele protegida é um segundo cubo, feito na hora a partir do filme: na área de pele encontrada pelo ML Kit, o shader troca um pelo outro. `Skin.guard` corrige só o matiz e a cor, em Oklab; a luz é a do filme.
+
+As IAs ficam em `assets/ia` e rodam no LiteRT, na placa de vídeo quando ela acerta a conta e no processador quando não. O apagador responde em 512 pontos: `Backing` devolve o grão, copiado do lugar mais parecido da própria foto. Sem memória livre para ele, vale a cópia de retalhos (`Healer`), que também continua nas edições feitas até a 3.5. Os fundos já refeitos ficam em `cacheDir/fundos`.
 
 Um vídeo da galeria passa pelo mesmo shader, quadro a quadro, e o som é copiado sem ser regravado. Vídeos em HDR (HLG e PQ) viram SDR antes do filme. A pele protegida não vale para vídeo.
 

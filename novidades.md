@@ -1,19 +1,16 @@
-- Passe um vídeo da galeria para filme: corte o pedaço que quiser, escolha o filme e salve com o som. Tem até projetor antigo
-- Pele protegida: o filme muda a foto, e a pele continua natural, da mais clara à mais escura
-- Carrossel: suas fotos viram uma tira de 35 mm que atravessa as páginas do Instagram
-- Imprimir: folhas de 10x15 com margem, instantâneas para cortar ou folha de contato
-- As sugestões aprendem o seu gosto, sem nada sair do celular
+- Apagador novo: toque em um objeto e ele some inteiro. O fundo é refeito no próprio celular, sem internet
+- Foto de papel: fotografe uma foto antiga e o Haluvox acha as bordas, endireita e recorta. Fica em Quadro, Cortar
+- Aumentar: fotos pequenas ganham até quatro vezes o tamanho, com os detalhes redesenhados, boas para imprimir
+- O app ficou maior, porque essas inteligências agora vêm dentro dele e suas fotos não vão para lugar nenhum
 
 **English**
-- Put film on a video from your gallery: cut the part you want, choose the film and save it with its sound. There’s even an old projector
-- Protected skin: the film changes the photo, and skin stays natural, from the lightest to the darkest
-- Carousel: your photos become a 35mm strip that runs across Instagram pages
-- Print: 10x15 cm (4x6 in) sheets with margins, instants to cut out or a contact sheet
-- Suggestions learn your taste, and nothing leaves your phone
+- New eraser: tap an object and all of it disappears. The background is rebuilt on the phone itself, with no internet
+- Paper photos: take a picture of an old print and Haluvox finds the edges, straightens it and crops it. It’s in Frame, Crop
+- Enlarge: small photos grow up to four times, with the details redrawn, ready to print
+- The app is bigger, because this intelligence now comes inside it and your photos don’t go anywhere
 
 **Español**
-- Pasa un vídeo de la galería a película: corta la parte que quieras, elige la película y guárdalo con su sonido. Hay hasta un proyector antiguo
-- Piel protegida: la película cambia la foto y la piel sigue natural, de la más clara a la más oscura
-- Carrusel: tus fotos se convierten en una tira de 35 mm que atraviesa las páginas de Instagram
-- Imprimir: hojas de 10x15 con margen, instantáneas para recortar u hoja de contactos
-- Las sugerencias aprenden tu gusto y nada sale del teléfono
+- Borrador nuevo: toca un objeto y desaparece entero. El fondo se rehace en el propio teléfono, sin internet
+- Foto de papel: fotografía una foto antigua y Haluvox encuentra los bordes, la endereza y la recorta. Está en Cuadro, Recortar
+- Ampliar: las fotos pequeñas crecen hasta cuatro veces, con los detalles redibujados, listas para imprimir
+- La app es más grande, porque esta inteligencia ahora viene dentro de ella y tus fotos no van a ninguna parte

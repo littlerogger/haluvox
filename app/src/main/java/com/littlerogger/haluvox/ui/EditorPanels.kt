@@ -462,7 +462,7 @@ fun TexturePanel(model: EditorViewModel, ui: EditorUi) = Column(Modifier.padding
 @Composable
 fun FramePanel(
     model: EditorViewModel, ui: EditorUi, tab: FrameTab, onTab: (FrameTab) -> Unit, image: Bitmap?, ratio: Float?, onRatio: (Float?) -> Unit,
-    mark: String?, onMark: (String?) -> Unit,
+    cornering: Boolean, onCornering: (Boolean) -> Unit, mark: String?, onMark: (String?) -> Unit,
 ) = Column(Modifier.padding(top = 2.dp, bottom = 8.dp)) {
     val edit = ui.edit
     SubTabs(FrameTab.entries, tab, { it.label }, { t ->
@@ -474,14 +474,26 @@ fun FramePanel(
         }
     }, onTab)
     when (tab) {
-        FrameTab.CROP -> CropPanel(model, ui, image, ratio, onRatio)
+        FrameTab.CROP -> if (cornering) SheetPanel(model, ui) { onCornering(false) } else CropPanel(model, ui, image, ratio, onRatio) { onCornering(true) }
         FrameTab.BORDER -> BorderPanel(model, edit.look)
         FrameTab.TEXT, FrameTab.STAMPS -> MarksPanel(model, edit, tab == FrameTab.TEXT, mark, onMark)
     }
 }
 
+/** Os cantos da foto de papel, quando o app não os achou sozinho ou a pessoa quer acertar. */
 @Composable
-private fun CropPanel(model: EditorViewModel, ui: EditorUi, image: Bitmap?, ratio: Float?, onRatio: (Float?) -> Unit) {
+private fun SheetPanel(model: EditorViewModel, ui: EditorUi, onDone: () -> Unit) {
+    val sheet = ui.edit.geometry.sheet
+    Text(tr(R.string.sheet_about), Modifier.padding(horizontal = 16.dp, vertical = 8.dp), style = Tokens.Type.small, color = Tokens.colors.secondary)
+    LazyRow(contentPadding = RowEdge, horizontalArrangement = RowGap) {
+        item { Pill(tr(R.string.done), true, icon = Icons.Check) { if (sheet == null) model.sheet(LOOSE_SHEET); onDone() } }
+        item { Pill(tr(R.string.sheet_find), false, icon = Icons.Sparkles) { model.flatten {} } }
+        item { Pill(tr(R.string.sheet_off), false, icon = Icons.Reset) { model.sheet(null); onDone() } }
+    }
+}
+
+@Composable
+private fun CropPanel(model: EditorViewModel, ui: EditorUi, image: Bitmap?, ratio: Float?, onRatio: (Float?) -> Unit, onCorners: () -> Unit) {
     val g = ui.edit.geometry
     val photoRatio = image?.let { it.width / it.height.toFloat() } ?: 1f
     fun choose(value: Float?) {
@@ -490,6 +502,7 @@ private fun CropPanel(model: EditorViewModel, ui: EditorUi, image: Bitmap?, rati
         model.edit { it.copy(geometry = it.geometry.copy(crop = crop)) }
     }
     LazyRow(contentPadding = RowEdge, horizontalArrangement = RowGap) {
+        item { Pill(tr(R.string.sheet), g.sheet != null, icon = Icons.Photo) { onRatio(null); if (g.sheet == null) model.flatten(onCorners) else onCorners() } }
         item {
             Pill(tr(R.string.rotate), false, icon = Icons.Rotate) {
                 onRatio(null)
@@ -616,15 +629,19 @@ private fun TextSheet(mark: Mark, onClose: () -> Unit, onDone: (String) -> Unit)
 // region Retoque
 
 @Composable
-fun RetouchPanel(model: EditorViewModel, ui: EditorUi, tab: RetouchTab, onTab: (RetouchTab) -> Unit, brush: Float, onBrush: (Float) -> Unit, lamp: Lamp, onLamp: (Lamp) -> Unit) = Column(Modifier.padding(top = 2.dp, bottom = 8.dp)) {
+fun RetouchPanel(model: EditorViewModel, ui: EditorUi, tab: RetouchTab, onTab: (RetouchTab) -> Unit, touching: Boolean, onTouching: (Boolean) -> Unit, brush: Float, onBrush: (Float) -> Unit, lamp: Lamp, onLamp: (Lamp) -> Unit) = Column(Modifier.padding(top = 2.dp, bottom = 8.dp)) {
     val back = ui.edit.look.backdrop
     SubTabs(RetouchTab.entries, tab, { it.label }, { t -> when (t) { RetouchTab.ERASE -> ui.edit.erased.isNotEmpty(); RetouchTab.LIGHT -> ui.edit.lights.isNotEmpty(); RetouchTab.BACKDROP -> back.mode != BackdropMode.NONE } }, onTab)
     if (tab == RetouchTab.ERASE) {
+        LazyRow(contentPadding = RowEdge, horizontalArrangement = RowGap) {
+            item { Pill(tr(R.string.erase_touch), touching) { onTouching(true) } }
+            item { Pill(tr(R.string.brush), !touching) { onTouching(false) } }
+        }
         Text(
-            tr(R.string.erase_about),
-            Modifier.padding(horizontal = 16.dp, vertical = 6.dp), style = Tokens.Type.small, color = Tokens.colors.secondary,
+            tr(if (touching) R.string.erase_touch_about else R.string.erase_about),
+            Modifier.padding(horizontal = 16.dp, vertical = 8.dp), style = Tokens.Type.small, color = Tokens.colors.secondary,
         )
-        PrecisionRulerSlider(tr(R.string.brush), brush, onBrush, {}, Modifier.padding(top = 4.dp), min = 0.01f, max = 0.1f, default = 0.03f, step = 0.001f, format = { "%.1f%%".format(Words.locale, it * 200) })
+        if (!touching) PrecisionRulerSlider(tr(R.string.brush), brush, onBrush, {}, Modifier.padding(top = 4.dp), min = 0.01f, max = 0.1f, default = 0.03f, step = 0.001f, format = { "%.1f%%".format(Words.locale, it * 200) })
         return@Column
     }
     if (tab == RetouchTab.LIGHT) {

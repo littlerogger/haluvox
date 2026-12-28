@@ -31,7 +31,8 @@ enum class Format(val extension: String, val mime: String) {
 
 enum class Resolution(val label: String, val limit: Int) { ORIGINAL("Original", Int.MAX_VALUE), K2("2K", 2048), WEB("Web", 1280) }
 
-data class ExportOptions(val format: Format = Format.JPG, val quality: Int = 95, val resolution: Resolution = Resolution.ORIGINAL, val exif: Boolean = true)
+/** [enlarge] é quantas vezes a IA aumenta a foto antes do filme; vale para uma foto só e não fica nas preferências. */
+data class ExportOptions(val format: Format = Format.JPG, val quality: Int = 95, val resolution: Resolution = Resolution.ORIGINAL, val exif: Boolean = true, val enlarge: Int = 1)
 
 data class SettingsState(
     val theme: ThemeMode = ThemeMode.DARK, val export: ExportOptions = ExportOptions(), val columns: Int = 3,

@@ -5,6 +5,9 @@ import com.littlerogger.haluvox.tr
 import org.json.JSONArray
 import org.json.JSONObject
 import kotlin.random.Random
+import kotlin.math.hypot
+import kotlin.math.max
+import kotlin.math.roundToInt
 
 /** FILM: como o filme age na foto; não é ajuste nem defeito, e fica quando eles são zerados. */
 enum class ParamGroup { ADJUST, EFFECT, FILM }
@@ -213,24 +216,44 @@ data class Crop(val left: Float = 0f, val top: Float = 0f, val right: Float = 1f
     }
 }
 
+/** [sheet]: os cantos de uma foto de papel que foi fotografada, em pares x,y de 0 a 1, no sentido do relógio a partir do alto à esquerda. */
 data class Geometry(
     val quarterTurns: Int = 0,
     val flip: Boolean = false,
     val straighten: Float = 0f,
     val crop: Crop = Crop.FULL,
+    val sheet: List<Float>? = null,
 ) {
+    /** Tamanho de uma foto [w] x [h] antes de girar e cortar: o da folha já endireitada, se houver uma. */
+    fun base(w: Int, h: Int): Pair<Int, Int> {
+        val s = sheet ?: return w to h
+        fun side(a: Int, b: Int) = hypot((s[2 * a] - s[2 * b]) * w, (s[2 * a + 1] - s[2 * b + 1]) * h)
+        return max(side(0, 1), side(3, 2)).roundToInt().coerceAtLeast(1) to max(side(0, 3), side(1, 2)).roundToInt().coerceAtLeast(1)
+    }
+
     fun toJson(): JSONObject = JSONObject().apply {
+        sheet?.let { put("sheet", JSONArray(it.map(Float::toDouble))) }
         put("turns", quarterTurns); put("flip", flip); put("straighten", straighten.toDouble())
         put("l", crop.left.toDouble()); put("t", crop.top.toDouble())
         put("r", crop.right.toDouble()); put("b", crop.bottom.toDouble())
     }
 
     companion object {
+        /** Quatro cantos dentro da foto que formam uma figura sem dobras e com alguma área. */
+        fun isSheet(c: List<Float>): Boolean {
+            if (c.size != 8 || c.any { it !in 0f..1f }) return false
+            return (0..3).all { i ->
+                val (x, y) = c[2 * i] to c[2 * i + 1]; val (u, v) = c[2 * ((i + 1) % 4)] to c[2 * ((i + 1) % 4) + 1]; val (p, q) = c[2 * ((i + 2) % 4)] to c[2 * ((i + 2) % 4) + 1]
+                (u - x) * (q - v) - (v - y) * (p - u) > 0.002f
+            }
+        }
+
         fun fromJson(o: JSONObject): Geometry {
             val crop = Crop(o.number("l", 0f, 0f..1f), o.number("t", 0f, 0f..1f), o.number("r", 1f, 0f..1f), o.number("b", 1f, 0f..1f))
             return Geometry(
                 o.optInt("turns").mod(4), o.optBoolean("flip"), o.number("straighten", 0f, -45f..45f),
                 if (crop.width >= Crop.SMALLEST && crop.height >= Crop.SMALLEST) crop else Crop.FULL,
+                o.optJSONArray("sheet")?.let { a -> List(a.length()) { a.optDouble(it, -1.0).toFloat() } }?.takeIf(::isSheet),
             )
         }
     }

@@ -1,6 +1,6 @@
 # Suas fotos não saem do celular
 
-Política de privacidade do Haluvox, atualizada em 27 de dezembro de 2026.
+Política de privacidade do Haluvox, atualizada em 28 de dezembro de 2026.
 
 O Haluvox não tem conta, anúncio nem medição de uso. Ninguém recebe suas fotos, seus vídeos ou informações sobre você, nem quem fez o aplicativo.
 
@@ -14,6 +14,8 @@ O Haluvox não tem conta, anúncio nem medição de uso. Ninguém recebe suas fo
 ## Análise das fotos
 
 Para sugerir filmes, o Haluvox procura o tipo de cena, como praia ou comida, e se há rostos na foto. Para mudar só o fundo, ou para a pele não perder a cor, ele encontra o contorno das pessoas. Tudo isso acontece no próprio celular, com o ML Kit, do Google, e o envio de dados de uso do ML Kit foi retirado. O Haluvox não reconhece quem está na foto.
+
+Apagar um objeto, achar o objeto que você tocou e aumentar uma foto pequena usam inteligência artificial. Ela vem dentro do aplicativo e trabalha no próprio celular, sem internet: nenhuma foto é enviada para isso. O fundo refeito no lugar do que foi apagado fica guardado no espaço temporário do Haluvox, só para não ser calculado de novo.
 
 ## Localização
 

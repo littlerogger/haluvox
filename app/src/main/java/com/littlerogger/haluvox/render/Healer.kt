@@ -5,6 +5,7 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Path
+import com.littlerogger.haluvox.model.Silhouette
 import com.littlerogger.haluvox.model.Stroke
 import kotlin.math.ceil
 import kotlin.math.floor
@@ -24,18 +25,26 @@ object Healer {
     private const val WORK = 230   // lado maior da região na busca
     private const val R = 3        // raio do retalho (7x7)
 
-    /** Aplica os traços em sequência. [guide] é a foto em resolução de preview, usada para decidir; [photo] é a que muda. */
-    fun erase(photo: Bitmap, guide: Bitmap, strokes: List<Stroke>): Bitmap {
-        if (strokes.isEmpty()) return photo
-        var small = guide.copy(Bitmap.Config.ARGB_8888, true)
-        val large = if (photo === guide) null else photo.copy(Bitmap.Config.ARGB_8888, true)
-        for (s in strokes) {
-            val fill = solve(small, s) ?: continue
-            apply(small, fill, s)
-            large?.let { apply(it, fill, s) }
+    /** Apaga um traço em [small], a foto em resolução de trabalho, e do mesmo jeito em [large], se houver. */
+    fun patch(small: Bitmap, large: Bitmap?, s: Stroke) {
+        val stroke = if (s.shape == null) s else outline(s.shape)
+        val fill = solve(small, stroke) ?: return
+        apply(small, fill, stroke)
+        large?.let { apply(it, fill, stroke) }
+    }
+
+    /** Uma silhueta como uma passada de dedo em zigue-zague, para os aparelhos sem memória para a IA. */
+    private fun outline(shape: Silhouette): Stroke {
+        val bits = shape.toBits()
+        val step = max(2, max(shape.w, shape.h) / 90)
+        val points = ArrayList<Float>()
+        for ((n, y) in (step / 2 until shape.h step step).withIndex()) {
+            val row = (0 until shape.w).filter { bits[y * shape.w + it] }
+            if (row.isEmpty()) continue
+            val ends = listOf(row.first(), row.last()).let { if (n % 2 == 0) it else it.reversed() }
+            for (x in ends) { points += x / shape.w.toFloat(); points += y / shape.h.toFloat() }
         }
-        if (large != null) { small.recycle(); small = large }
-        return small
+        return Stroke(points.ifEmpty { listOf(0f, 0f) }, 1.2f * step / max(shape.w, shape.h))
     }
 
     fun solve(photo: Bitmap, stroke: Stroke): Fill? {
@@ -74,13 +83,13 @@ object Healer {
         return Fill(side, x0, y0, w, h, hole, dx, dy)
     }
 
-    private fun strokePath(s: Stroke, w: Float, h: Float) = Path().apply {
+    internal fun strokePath(s: Stroke, w: Float, h: Float) = Path().apply {
         moveTo(s.points[0] * w, s.points[1] * h)
         if (s.points.size == 2) lineTo(s.points[0] * w + 0.1f, s.points[1] * h)
         for (i in 2 until s.points.size step 2) lineTo(s.points[i] * w, s.points[i + 1] * h)
     }
 
-    private fun brush(width: Float) = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+    internal fun brush(width: Float) = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND; strokeJoin = Paint.Join.ROUND; strokeWidth = width; color = Color.WHITE
     }
 
@@ -167,6 +176,18 @@ object Healer {
                 dx = ndx; dy = ndy
                 previous = l
             }
+            return dx to dy
+        }
+
+        /** O buraco já está preenchido em [pixels]: só procura, para cada ponto dele, o lugar da foto de verdade que mais se parece. */
+        fun alike(): Pair<IntArray, IntArray>? {
+            val l = Level(w, h, FloatArray(w * h * 3) { (pixels[it / 3] shr (16 - 8 * (it % 3)) and 0xFF).toFloat() }, hole)
+            val ok = usable(l)
+            val valid = l.hole.indices.filter { ok[it] }.toIntArray()
+            if (valid.isEmpty()) return null
+            val dx = IntArray(w * h); val dy = IntArray(w * h)
+            for (y in 0 until h) for (x in 0 until w) if (near(l, x, y)) pick(l, valid, x, y, dx, dy, y * w + x)
+            repeat(4) { search(l, ok, valid, dx, dy) }
             return dx to dy
         }
 

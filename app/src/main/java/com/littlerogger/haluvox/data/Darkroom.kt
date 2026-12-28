@@ -15,7 +15,6 @@ import com.littlerogger.haluvox.model.Mark
 import com.littlerogger.haluvox.model.Param
 import com.littlerogger.haluvox.render.Frames
 import com.littlerogger.haluvox.render.GlRenderer
-import com.littlerogger.haluvox.render.Healer
 import com.littlerogger.haluvox.render.LightMap
 import com.littlerogger.haluvox.render.Marks
 import com.littlerogger.haluvox.render.MovieWriter
@@ -23,6 +22,9 @@ import com.littlerogger.haluvox.render.Photos
 import com.littlerogger.haluvox.render.Source
 import com.littlerogger.haluvox.render.Tick
 import com.littlerogger.haluvox.render.shrinkTo
+import com.littlerogger.haluvox.smart.Engine
+import com.littlerogger.haluvox.smart.Enlarger
+import com.littlerogger.haluvox.smart.Eraser
 import com.littlerogger.haluvox.smart.People
 import com.littlerogger.haluvox.smart.PersonFinder
 import com.littlerogger.haluvox.tr
@@ -50,7 +52,8 @@ enum class Motion(private val word: Int, private val about: Int, val seconds: In
 }
 
 /** Da foto original à imagem pronta: apagar, enquadrar, revelar, emoldurar e carimbar, nessa ordem. */
-class Darkroom(context: Context, val renderer: GlRenderer, private val library: Library) {
+class Darkroom(context: Context, val renderer: GlRenderer, private val library: Library, private val engine: Engine = Engine(context), private val eraser: Eraser = Eraser(context, engine)) {
+    private val enlarger = Enlarger(engine)
     private val finder = PersonFinder()
     val marks = Marks(context)
 
@@ -85,13 +88,15 @@ class Darkroom(context: Context, val renderer: GlRenderer, private val library: 
         else Frames.apply(rendered, look, date, chance.base, film.fullName.uppercase())
     }
 
-    /** Foto apagada e enquadrada, com a máscara no mesmo enquadramento. */
-    private suspend fun prepare(photo: File, edit: EditState, limit: Int, onProgress: (Float) -> Unit): Source {
+    /** Foto apagada, aumentada [enlarge] vezes e enquadrada, com a máscara no mesmo enquadramento. */
+    private suspend fun prepare(photo: File, edit: EditState, limit: Int, enlarge: Int = 1, onProgress: (Float) -> Unit): Source {
         var base = Photos.decode(photo, limit)
         onProgress(0.12f)
         val looks = edit.look.seeksPeople
         val guide = if (edit.erased.isEmpty() && !looks) null else Photos.decode(photo, PREVIEW)
-        if (guide != null && edit.erased.isNotEmpty()) base = Healer.erase(base, guide, edit.erased).also { if (it !== base) base.recycle() }
+        if (guide != null && edit.erased.isNotEmpty()) base = eraser.erase(base, guide, edit.erased, photo.path).also { if (it !== base) base.recycle() }
+        // Antes do filme: o grão e o brilho têm de nascer já no tamanho final.
+        if (enlarge > 1) base = enlarger.enlarge(base, enlarge) { onProgress(0.12f + 0.08f * it) }.also { base.recycle() }
         onProgress(0.2f)
         val people = if (looks) people(photo) { guide!! } else People.NOBODY
         if (guide !== base) guide?.recycle()
@@ -101,8 +106,10 @@ class Darkroom(context: Context, val renderer: GlRenderer, private val library: 
         return Source(framed, mask, if (people.skin === people.mask) mask else people.skin?.let { Photos.transform(it, edit.geometry) })
     }
 
-    suspend fun develop(photo: File, edit: EditState, limit: Int, onProgress: (Float) -> Unit = {}): Bitmap {
-        val source = prepare(photo, edit, limit, onProgress)
+    suspend fun develop(photo: File, edit: EditState, limit: Int, enlarge: Int = 1, onReport: (Float) -> Unit = {}): Bitmap {
+        // Aumentar é de longe a parte mais demorada: a barra anda de acordo.
+        val onProgress = if (enlarge == 1) onReport else { p: Float -> onReport(if (p < 0.12f) p else if (p < 0.2f) 0.12f + (p - 0.12f) * 9 else 0.84f + (p - 0.2f) * 0.2f) }
+        val source = prepare(photo, edit, limit, enlarge, onProgress)
         val rendered = try {
             renderer.render(source, edit.look, library.stock(edit.look, source.skin != null), Tick(edit.chance), light(photo, edit)) { onProgress(0.2f + 0.55f * it) }
         } finally {

@@ -523,6 +523,12 @@
     <string name="straight">Straight</string>
     <string name="curve_about">Tone curve, %1$s channel. Drag one of the five points up or down.</string>
     <string name="rotate">Rotate</string>
+    <string name="sheet">Paper photo</string>
+    <string name="sheet_area">Corners of the paper photo</string>
+    <string name="sheet_about">Drag the corners to the edges of the photo.</string>
+    <string name="sheet_find">Find the edges</string>
+    <string name="sheet_off">Whole picture</string>
+    <string name="sheet_unsure">Couldn’t find the edges. Drag the corners</string>
     <string name="mirror">Flip</string>
     <string name="free">Free</string>
     <string name="straighten">Straighten</string>
@@ -539,7 +545,12 @@
 
     <!-- Editor: retoque -->
     <string name="erase_area">Rub over what you want to erase</string>
-    <string name="erase_about">Rub over what you want to erase. Two fingers zoom in. It works best on small things over a simple background.</string>
+    <string name="erase_about">Run your finger over what you want to erase. It’s also good for shadows and leftovers. Two fingers zoom in.</string>
+    <string name="erase_touch">Tap the object</string>
+    <string name="erase_touch_area">Tap what you want to erase</string>
+    <string name="erase_touch_about">Tap an object to erase all of it. If a shadow is left behind, use the brush. Two fingers zoom in.</string>
+    <string name="nothing_there">No object found there. Try the brush</string>
+    <string name="object_too_big">That’s too big to erase. Tap a smaller object</string>
     <string name="brush">Brush</string>
     <string name="burn">Burn</string>
     <string name="dodge">Dodge</string>
@@ -563,6 +574,8 @@
     <string name="home">Home</string>
     <string name="movement">Motion</string>
     <string name="quality">Quality</string>
+    <string name="enlarge_off">No enlarging</string>
+    <string name="enlarge_about">Small photo: enlarging redraws the details so you can print it. It can take a while.</string>
     <string name="keep_exif">Keep EXIF data</string>
     <string name="keep_exif_about">Date, camera and lens. Location is never included.</string>
     <string name="corner_date">Date in the corner</string>
@@ -668,5 +681,5 @@
     <string name="credits">Credits and licenses</string>
     <string name="internet_updates">The internet is only used to look for new versions of the app on GitHub: your photos never leave the phone.</string>
     <string name="internet_none">The app has no internet access: your photos never leave the phone.</string>
-    <string name="credits_text">The film simulations are works of the free photography community, under the Creative Commons Attribution-ShareAlike 4.0 license (CC BY-SA 4.0). They were converted to 33-point cubes for use on a phone.\n\nRawTherapee Film Simulation Collection: Pat David, Pavlov Dmitry and Michael Ezra\nPictureFX: Marc Roovers\nCinema prints (2383, 2393, 3510, 3513): Juan Melara\nVintage collection: cyangraphics/clut repository\n\ncreativecommons.org/licenses/by-sa/4.0\n\nIcons: Lucide (ISC license). Typefaces: Inter, JetBrains Mono, Reenie Beanie and Anybody (SIL Open Font License 1.1) and Special Elite (Apache 2.0). Sample photo in the guide: Chelsea, by Stéfan van der Walt (CC0).\n\nBrand and film names only indicate which film each simulation tries to imitate. Haluvox is not affiliated with Kodak, Fujifilm, Polaroid, Ilford, Agfa, Rollei or Lomography, nor endorsed by them.\n\nAutomatic suggestions and cutting out people use Google’s ML Kit directly on the device.</string>
+    <string name="credits_text">The film simulations are works of the free photography community, under the Creative Commons Attribution-ShareAlike 4.0 license (CC BY-SA 4.0). They were converted to 33-point cubes for use on a phone.\n\nRawTherapee Film Simulation Collection: Pat David, Pavlov Dmitry and Michael Ezra\nPictureFX: Marc Roovers\nCinema prints (2383, 2393, 3510, 3513): Juan Melara\nVintage collection: cyangraphics/clut repository\n\ncreativecommons.org/licenses/by-sa/4.0\n\nIcons: Lucide (ISC license). Typefaces: Inter, JetBrains Mono, Reenie Beanie and Anybody (SIL Open Font License 1.1) and Special Elite (Apache 2.0). Sample photo in the guide: Chelsea, by Stéfan van der Walt (CC0).\n\nBrand and film names only indicate which film each simulation tries to imitate. Haluvox is not affiliated with Kodak, Fujifilm, Polaroid, Ilford, Agfa, Rollei or Lomography, nor endorsed by them.\n\nAutomatic suggestions and cutting out people use Google’s ML Kit directly on the device.\n\nAI models that come with the app and run in it: LaMa, by Samsung Research, to erase (Apache 2.0); MagicTouch, by Google, to find the object you tap (Apache 2.0); Real-ESRGAN, © 2021 Xintao Wang, to enlarge (BSD 3-Clause). The license texts are at github.com/littlerogger/haluvox/tree/main/licenses</string>
 </resources>

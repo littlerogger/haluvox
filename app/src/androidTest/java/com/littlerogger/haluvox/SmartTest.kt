@@ -1,0 +1,100 @@
+package com.littlerogger.haluvox
+
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
+import android.os.SystemClock
+import android.util.Log
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.littlerogger.haluvox.model.Silhouette
+import com.littlerogger.haluvox.model.Stroke
+import com.littlerogger.haluvox.render.Photos
+import com.littlerogger.haluvox.smart.Brain
+import com.littlerogger.haluvox.smart.Engine
+import com.littlerogger.haluvox.smart.Enlarger
+import com.littlerogger.haluvox.smart.Eraser
+import com.littlerogger.haluvox.smart.ObjectFinder
+import java.io.File
+import kotlin.math.abs
+import kotlin.math.hypot
+import kotlin.random.Random
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/** As IAs que vêm no app, rodando de verdade no aparelho. */
+@RunWith(AndroidJUnit4::class)
+class SmartTest {
+    private val context = ApplicationProvider.getApplicationContext<Context>()
+    private val engine = Engine(context)
+
+    /** Uma bola vermelha sobre areia: grão de verdade em volta, para ver se ele volta depois. */
+    private fun beach(w: Int, h: Int): Bitmap {
+        val random = Random(4)
+        val out = Bitmap.createBitmap(IntArray(w * h) { i -> val n = random.nextInt(-16, 17); val d = i / w * 40 / h; Color.rgb(200 - d + n, 175 - d + n, 130 - d + n) }, w, h, Bitmap.Config.ARGB_8888).copy(Bitmap.Config.ARGB_8888, true)
+        Canvas(out).drawCircle(w * 0.6f, h * 0.45f, w * BALL, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.rgb(205, 30, 35) })
+        return out
+    }
+
+    private fun reddest(photo: Bitmap) = Photos.pixels(photo).maxOf { Color.red(it) - Color.green(it) }
+
+    /** Quanto os vizinhos diferem entre si em volta da bola: o grão. */
+    private fun grain(photo: Bitmap, cx: Float): Double {
+        val x0 = (photo.width * cx).toInt(); val y0 = (photo.height * 0.45f).toInt()
+        var sum = 0.0
+        for (y in 0 until 60) for (x in 0 until 60) sum += abs(Color.green(photo.getPixel(x0 + x - 30, y0 + y - 30)) - Color.green(photo.getPixel(x0 + x - 29, y0 + y - 30)))
+        return sum / 3600
+    }
+
+    private fun ball(w: Int, h: Int) = Silhouette.of(BooleanArray(w * h) { i -> hypot(i % w + 0.5f - w * 0.6f, i / w + 0.5f - h * 0.45f) < w * BALL }, w, h)
+
+    @Test fun umToqueAchaOObjetoInteiro() = runBlocking {
+        val shape = ObjectFinder(engine).find(beach(1200, 900), listOf(0.6f, 0.45f))
+        assertNotNull("não achou a bola", shape)
+        val real = ball(shape!!.w, shape.h).toBits()
+        val found = shape.toBits()
+        val both = real.indices.count { real[it] && found[it] }; val any = real.indices.count { real[it] || found[it] }
+        assertTrue("silhueta ${both / any.toFloat()}", both > any * 0.9)
+    }
+
+    @Test fun oFundoVoltaComOGraoDaFoto() = runBlocking {
+        val big = beach(2400, 1800)
+        val guide = Bitmap.createScaledBitmap(big, 1600, 1200, true)
+        val shelf = File(context.cacheDir, "fundos").apply { deleteRecursively() }
+        val eraser = Eraser(context, engine)
+        val stroke = Stroke(emptyList(), 0.03f, ball(640, 480), rebuilt = true)
+        assertTrue("a bola estava lá", reddest(big) > 150)
+        val out = eraser.erase(big, guide, listOf(stroke), "teste")
+        assertEquals(2400, out.width)
+        assertTrue("sobrou vermelho: ${reddest(out)}", reddest(out) < 95)
+        assertEquals("longe da bola nada muda", big.getPixel(100, 1700), out.getPixel(100, 1700))
+        val near = grain(out, 0.6f); val far = grain(big, 0.25f)
+        assertTrue("o grão não voltou: $near contra $far", near > far * 0.6)
+        assertEquals("o fundo fica guardado", 1, shelf.list()!!.size)
+        engine.rest()
+
+        val start = SystemClock.elapsedRealtime()
+        assertTrue("igual da segunda vez", eraser.erase(big, guide, listOf(stroke), "teste").sameAs(out))
+        assertTrue("a IA foi chamada de novo", !engine.awake(Brain.REBUILD))
+        Log.i("Haluvox", "de novo em ${SystemClock.elapsedRealtime() - start} ms")
+    }
+
+    @Test fun aumentarGuardaAFotoEOTamanho() = runBlocking {
+        val small = Bitmap.createScaledBitmap(beach(400, 300), 100, 76, true)
+        var last = 0f
+        val big = Enlarger(engine).enlarge(small, 4) { last = it }
+        assertEquals(400 to 304, big.width to big.height)
+        assertEquals(1f, last, 0f)
+        val back = Bitmap.createScaledBitmap(big, 100, 76, true)
+        val off = Photos.pixels(small).zip(Photos.pixels(back)) { a, b -> abs(Color.green(a) - Color.green(b)) }.average()
+        assertTrue("a foto mudou: $off", off < 9)
+    }
+
+    private companion object { const val BALL = 0.11f }
+}

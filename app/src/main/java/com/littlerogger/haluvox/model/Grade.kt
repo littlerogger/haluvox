@@ -127,12 +127,63 @@ data class Backdrop(val mode: BackdropMode = BackdropMode.NONE, val amount: Floa
     }
 }
 
-/** Passada do dedo sobre algo a apagar: pares x,y em 0..1 da foto original e raio em fração do lado maior. */
-data class Stroke(val points: List<Float>, val radius: Float) {
+/**
+ * Algo a apagar: a passada do dedo, em pares x,y (0..1 da foto original) com raio em fração do lado maior, ou o objeto
+ * inteiro achado num toque, em [shape]. [rebuilt]: a IA reconstrói o fundo; as edições feitas até a 3.5 copiam retalhos.
+ */
+data class Stroke(val points: List<Float>, val radius: Float, val shape: Silhouette? = null, val rebuilt: Boolean = false) {
     fun toJson(): JSONObject = JSONObject().put("p", JSONArray(points.map { Math.round(it * 10000) / 10000.0 })).put("r", radius.toDouble())
+        .apply { shape?.let { put("s", it.toJson()) }; if (rebuilt) put("ia", true) }
 
     companion object {
-        fun fromJson(o: JSONObject) = Stroke(o.getJSONArray("p").numbers(2), o.number("r", 0.03f, 0.0005f..1f))
+        private const val SPOT = 0.07f
+
+        /** Uma espinha, uma mancha, um cisco: copiar um retalho de pele resolve na hora, sem esperar pela IA. */
+        fun isSpot(points: List<Float>, radius: Float): Boolean {
+            val xs = points.filterIndexed { i, _ -> i % 2 == 0 }; val ys = points.filterIndexed { i, _ -> i % 2 == 1 }
+            return xs.isNotEmpty() && maxOf(xs.max() - xs.min(), ys.max() - ys.min()) + 2 * radius < SPOT
+        }
+
+        fun fromJson(o: JSONObject): Stroke {
+            val shape = o.optJSONObject("s")?.let(Silhouette::fromJson)
+            return Stroke(if (shape == null) o.getJSONArray("p").numbers(2) else emptyList(), o.number("r", 0.03f, 0.0005f..1f), shape, o.optBoolean("ia"))
+        }
+    }
+}
+
+/** Contorno de um objeto num quadro [w] x [h] que cobre a foto original inteira: [runs] alterna quantos pontos estão fora e dentro. */
+data class Silhouette(val w: Int, val h: Int, val runs: List<Int>) {
+    /** Fração da foto que ele ocupa. */
+    val area get() = runs.filterIndexed { i, _ -> i % 2 == 1 }.sum() / (w * h).toFloat()
+
+    fun toBits(): BooleanArray {
+        val bits = BooleanArray(w * h)
+        var at = 0
+        runs.forEachIndexed { i, n -> if (i % 2 == 1) bits.fill(true, at, at + n); at += n }
+        return bits
+    }
+
+    fun toJson(): JSONObject = JSONObject().put("w", w).put("h", h).put("c", JSONArray(runs))
+
+    companion object {
+        private const val LARGEST = 2048
+
+        fun of(bits: BooleanArray, w: Int, h: Int): Silhouette {
+            val runs = ArrayList<Int>()
+            var inside = false
+            var n = 0
+            for (b in bits) { if (b != inside) { runs += n; n = 0; inside = b }; n++ }
+            runs += n
+            return Silhouette(w, h, runs)
+        }
+
+        /** Null se o arquivo estiver estragado. */
+        fun fromJson(o: JSONObject): Silhouette? {
+            val w = o.optInt("w"); val h = o.optInt("h")
+            val list = o.optJSONArray("c") ?: return null
+            val runs = List(list.length()) { list.optInt(it, -1) }
+            return if (w in 1..LARGEST && h in 1..LARGEST && runs.all { it >= 0 } && runs.sumOf { it.toLong() } == w.toLong() * h) Silhouette(w, h, runs) else null
+        }
     }
 }
 

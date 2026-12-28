@@ -19,6 +19,7 @@ import com.littlerogger.haluvox.model.Backdrop
 import com.littlerogger.haluvox.model.BackdropMode
 import com.littlerogger.haluvox.model.CameraPreset
 import com.littlerogger.haluvox.model.Chance
+import com.littlerogger.haluvox.model.Crop
 import com.littlerogger.haluvox.model.EditState
 import com.littlerogger.haluvox.model.Film
 import com.littlerogger.haluvox.model.FilmCatalog
@@ -31,19 +32,21 @@ import com.littlerogger.haluvox.model.Mood
 import com.littlerogger.haluvox.model.Param
 import com.littlerogger.haluvox.model.ParamGroup
 import com.littlerogger.haluvox.model.Scene
+import com.littlerogger.haluvox.model.Silhouette
 import com.littlerogger.haluvox.model.Stroke
 import com.littlerogger.haluvox.model.Variant
-import com.littlerogger.haluvox.render.Healer
 import com.littlerogger.haluvox.render.LightMap
 import com.littlerogger.haluvox.render.Photos
 import com.littlerogger.haluvox.render.Source
 import com.littlerogger.haluvox.render.ThumbLab
 import com.littlerogger.haluvox.render.Tick
 import com.littlerogger.haluvox.render.shrinkTo
+import com.littlerogger.haluvox.smart.ObjectFinder
 import com.littlerogger.haluvox.smart.People
 import com.littlerogger.haluvox.smart.PhotoStats
 import com.littlerogger.haluvox.smart.Recommender
 import com.littlerogger.haluvox.smart.SceneDetector
+import com.littlerogger.haluvox.smart.SheetFinder
 import com.littlerogger.haluvox.smart.Suggestion
 import com.littlerogger.haluvox.smart.Wish
 import kotlinx.coroutines.CancellationException
@@ -65,8 +68,8 @@ import java.io.IOException
 import java.time.LocalDate
 import java.util.UUID
 
-/** O que a tela mostra: a foto pronta, a foto inteira para cortar ou a foto sem moldura para retocar. */
-enum class Stage { DEVELOP, CROP, RETOUCH }
+/** O que a tela mostra: a foto pronta, a foto inteira para cortar, a original para marcar os cantos de uma folha ou a foto sem moldura para retocar. */
+enum class Stage { DEVELOP, CROP, SHEET, RETOUCH }
 
 /** Resultado da busca por alguém na foto. */
 enum class Person { UNKNOWN, LOOKING, FOUND, NONE }
@@ -93,6 +96,8 @@ data class EditorUi(
     val skin: Boolean = false,
     /** Reconstruindo o que foi apagado. */
     val healing: Boolean = false,
+    /** O objeto tocado, em branco sobre transparente e já no enquadramento da tela, enquanto ele é apagado. */
+    val picked: Bitmap? = null,
 )
 
 /** Imagem na tela, a etapa em que ela foi feita e o visual que está nela. */
@@ -102,6 +107,8 @@ class Proof(val image: Bitmap, val stage: Stage, val look: Look, val style: Look
 data class ExportUi(
     val running: Boolean = false, val progress: Float = 0f, val done: Uri? = null, val movie: Boolean = false, val error: String? = null,
     val size: Pair<Int, Int>? = null, val bytes: Long? = null,
+    /** Quantas vezes esta foto pode ser aumentada; 1 se ela já é grande. */
+    val growth: Int = 1,
 )
 
 class EditorViewModel(app: Application, private val saved: SavedStateHandle) : AndroidViewModel(app) {
@@ -205,6 +212,9 @@ class EditorViewModel(app: Application, private val saved: SavedStateHandle) : A
         saved.remove<String>("project")
         proxy.value = null
         crowd.value = null
+        finding?.cancel()
+        finder.forget()
+        cleaned = null
         proof.value = null
         original.value = null
         undo.clear(); redo.clear()
@@ -243,7 +253,7 @@ class EditorViewModel(app: Application, private val saved: SavedStateHandle) : A
                 if (people == null && key.look.guardsSkin) seek(bitmap)
                 thumbs.shield = if (key.look.lut == null) shielding else key.look.guardsSkin
                 if (done?.first === bitmap && done?.second == key && done?.third === people) return@collect
-                val geometry = if (key.stage == Stage.CROP) Photos.uncropped(key.geometry) else key.geometry
+                val geometry = when (key.stage) { Stage.CROP -> Photos.uncropped(key.geometry); Stage.SHEET -> Geometry(); else -> key.geometry }
                 try {
                     // Apagar: aproveita o que já foi apagado antes e só refaz o traço novo.
                     val before = healed
@@ -253,11 +263,12 @@ class EditorViewModel(app: Application, private val saved: SavedStateHandle) : A
                         key.erased.isEmpty() -> bitmap
                         before != null && before.first === bitmap && before.second == key.erased -> before.third
                         before != null && before.first === bitmap && key.erased.size > before.second.size && key.erased.subList(0, before.second.size) == before.second ->
-                            Healer.erase(before.third, before.third, key.erased.drop(before.second.size))
-                        else -> Healer.erase(bitmap, bitmap, key.erased)
+                            core.eraser.erase(before.third, before.third, key.erased.drop(before.second.size), _ui.value.photo?.path.orEmpty(), before.second)
+                        else -> core.eraser.erase(bitmap, bitmap, key.erased, _ui.value.photo?.path.orEmpty())
                     }
                     healed = if (key.erased.isEmpty()) null else Triple(bitmap, key.erased, base)
-                    if (heals) _ui.update { it.copy(healing = false) }
+                    cleaned = bitmap to base
+                    if (heals) _ui.update { it.copy(healing = false, picked = null) }
 
                     val old = framed
                     if (full == null || old == null || old.first !== base || old.second != geometry || old.third !== people) {
@@ -269,7 +280,7 @@ class EditorViewModel(app: Application, private val saved: SavedStateHandle) : A
                         full = Source(shown, mask, skin)
                         framed = Triple(base, geometry, people)
                         original.value = shown
-                        if (key.stage != Stage.CROP) thumbs.show(shown, skin = skin)
+                        if (key.stage != Stage.CROP && key.stage != Stage.SHEET) thumbs.show(shown, skin = skin)
                     }
                     val source = if (!key.draft) full!! else draft ?: Source(full!!.bitmap.shrinkTo(DRAFT), full!!.mask, full!!.skin).also { draft = it }
                     val light = lit?.takeIf { it.first == key.lights && it.second == geometry }
@@ -282,7 +293,7 @@ class EditorViewModel(app: Application, private val saved: SavedStateHandle) : A
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
-                    _ui.update { it.copy(healing = false) }
+                    _ui.update { it.copy(healing = false, picked = null) }
                     report(e, tr(R.string.process_failed))
                 }
             }
@@ -414,8 +425,63 @@ class EditorViewModel(app: Application, private val saved: SavedStateHandle) : A
      */
     fun erase(points: List<Offset>, radius: Float) {
         val (fixed, r) = onNegative(points, radius) ?: return
-        edit { it.copy(erased = it.erased + Stroke(fixed, r)) }
+        edit { it.copy(erased = it.erased + Stroke(fixed, r, rebuilt = !Stroke.isSpot(fixed, r))) }
     }
+
+    /** A foto sem o que já foi apagado: um toque no lugar de algo que sumiu não pode achar o que não está mais lá. */
+    @Volatile private var cleaned: Pair<Bitmap, Bitmap>? = null
+    private val finder = ObjectFinder(core.engine)
+    private var finding: Job? = null
+
+    /** Apaga o objeto inteiro que está sob [points], em 0..1 da foto enquadrada. */
+    fun eraseObject(points: List<Offset>) {
+        if (finding?.isActive == true || _ui.value.healing) return
+        val (fixed, _) = onNegative(points, 0f) ?: return
+        val photo = proxy.value ?: return
+        val seen = cleaned?.takeIf { it.first === photo }?.second ?: photo
+        val geometry = _ui.value.edit.geometry
+        _ui.update { it.copy(healing = true) }
+        finding = viewModelScope.launch {
+            var found = false
+            try {
+                val shape = finder.find(seen, fixed)
+                if (proxy.value !== photo) return@launch
+                when {
+                    shape == null -> core.say(tr(R.string.nothing_there))
+                    shape.area > LARGEST_OBJECT -> core.say(tr(R.string.object_too_big))
+                    else -> {
+                        found = true
+                        val picture = withContext(Dispatchers.Default) { Photos.transform(shape.toBitmap(), geometry) }
+                        _ui.update { it.copy(picked = picture) }
+                        edit { it.copy(erased = it.erased + Stroke(emptyList(), 0.03f, shape, rebuilt = true)) }
+                    }
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                report(e, tr(R.string.process_failed))
+            } finally {
+                // Achado, quem apaga o aviso é a revelação, quando o fundo ficar pronto.
+                if (!found) _ui.update { it.copy(healing = false) }
+            }
+        }
+    }
+
+    private fun Silhouette.toBitmap(): Bitmap = toBits().let { bits -> Bitmap.createBitmap(IntArray(w * h) { if (bits[it]) -1 else 0 }, w, h, Bitmap.Config.ARGB_8888) }
+
+    /** Acha as bordas de uma foto de papel e a endireita. Sem certeza, chama [onUnsure] para a pessoa marcar os cantos. */
+    fun flatten(onUnsure: () -> Unit) {
+        val photo = proxy.value ?: return
+        viewModelScope.launch {
+            val found = withContext(Dispatchers.Default) { SheetFinder.find(photo) }
+            if (proxy.value !== photo) return@launch
+            if (found != null && found.trust >= SURE && Geometry.isSheet(found.corners)) sheet(found.corners)
+            else { core.say(tr(R.string.sheet_unsure)); onUnsure() }
+        }
+    }
+
+    /** Os cantos da folha; null volta à foto inteira. O corte recomeça, porque era sobre outro enquadramento. */
+    fun sheet(corners: List<Float>?, commit: Boolean = true) = edit(commit) { it.copy(geometry = it.geometry.copy(sheet = corners, straighten = 0f, crop = Crop.FULL)) }
 
     /** Da foto enquadrada para a original: pontos x, y em sequência e o raio. */
     private fun onNegative(points: List<Offset>, radius: Float): Pair<List<Float>, Float>? {
@@ -600,7 +666,8 @@ class EditorViewModel(app: Application, private val saved: SavedStateHandle) : A
         planning?.cancel()
         planning = viewModelScope.launch(Dispatchers.Default) {
             val size = core.exporter.plannedSize(photo, state.edit, options)
-            export.update { it.copy(size = size) }
+            val growth = core.exporter.roomToGrow(photo, state.edit)
+            export.update { it.copy(size = size, growth = growth) }
             delay(120)
             val sample = proof.value?.image ?: return@launch
             val counter = object : java.io.OutputStream() {
@@ -704,6 +771,8 @@ class EditorViewModel(app: Application, private val saved: SavedStateHandle) : A
     companion object {
         /** Lado maior enquanto um controle é arrastado. */
         private const val DRAFT = 900
+        private const val SURE = 0.7f
+        private const val LARGEST_OBJECT = 0.45f // mais que isto é o céu, a parede, o chão
         private val UNSAVED get() = tr(R.string.edit_unsaved)
     }
 }

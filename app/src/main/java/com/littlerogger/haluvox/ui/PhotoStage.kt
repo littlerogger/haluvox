@@ -5,7 +5,12 @@ import android.graphics.Bitmap
 import android.os.SystemClock
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animate
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -49,6 +54,7 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
@@ -98,6 +104,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 private const val MAX_ZOOM = 6f
+private const val FINGER = 0.006f // o risco que aparece ao marcar um objeto; não muda o que é apagado
 
 /** Mantém a foto ampliada dentro da tela. */
 internal fun limitPan(pan: Offset, zoom: Float, size: Size): Offset {
@@ -325,21 +332,25 @@ fun MarksEditor(
     }
 }
 
-/** Um dedo pinta o que vai sumir, dois ampliam. Os pontos saem em 0..1 da foto mostrada e o raio em fração do lado maior. */
+/**
+ * Um dedo marca o que vai sumir, dois ampliam: com [brush] ele pinta, e sem ele basta tocar no objeto. Os pontos saem em
+ * 0..1 da foto mostrada e o raio em fração do lado maior. [picked] é o objeto que está sendo apagado.
+ */
 @Composable
-fun EraseStage(image: Bitmap, brush: Float, enabled: Boolean, modifier: Modifier, padding: Dp, onStroke: (List<Offset>, Float) -> Unit) {
+fun EraseStage(image: Bitmap, brush: Float?, enabled: Boolean, picked: Bitmap?, modifier: Modifier, padding: Dp, onStroke: (List<Offset>, Float) -> Unit) {
     var zoom by remember { mutableFloatStateOf(1f) }
     var pan by remember { mutableStateOf(Offset.Zero) }
     val trail = remember { mutableStateListOf<Offset>() }
-    val thick by rememberUpdatedState(brush)
+    val thick by rememberUpdatedState(brush ?: FINGER)
     val finish by rememberUpdatedState(onStroke)
     val ready by rememberUpdatedState(enabled)
     val color = Tokens.colors.accent
     LaunchedEffect(image) { trail.clear() }
+    LaunchedEffect(enabled) { if (enabled && brush == null) trail.clear() }
     BoxWithConstraints(modifier.clipToBounds(), Alignment.Center) {
         val fit = fitted(image, maxWidth - padding * 2, maxHeight - padding * 2)
         Box(
-            Modifier.fillMaxSize().semantics { contentDescription = tr(R.string.erase_area) }.pointerInput(fit) {
+            Modifier.fillMaxSize().semantics { contentDescription = tr(if (brush == null) R.string.erase_touch_area else R.string.erase_area) }.pointerInput(fit) {
                 val area = Size(size.width.toFloat(), size.height.toFloat())
                 val shown = Size(fit.width.toPx(), fit.height.toPx())
                 fun place(p: Offset): Offset {
@@ -375,7 +386,8 @@ fun EraseStage(image: Bitmap, brush: Float, enabled: Boolean, modifier: Modifier
         ) {
             Box(Modifier.graphicsLayer { scaleX = zoom; scaleY = zoom; translationX = pan.x; translationY = pan.y }.size(fit)) {
                 Picture(image, Modifier.fillMaxSize(), tr(R.string.photo), ContentScale.FillBounds)
-                Canvas(Modifier.fillMaxSize()) {
+                if (picked != null) Glowing(picked)
+                else Canvas(Modifier.fillMaxSize()) {
                     val r = thick / zoom * max(size.width, size.height)
                     fun at(p: Offset) = Offset(p.x * size.width, p.y * size.height)
                     if (trail.size == 1) drawCircle(color.copy(alpha = 0.55f), r, at(trail[0]))
@@ -387,6 +399,15 @@ fun EraseStage(image: Bitmap, brush: Float, enabled: Boolean, modifier: Modifier
             }
         }
     }
+}
+
+/** O objeto que está sendo apagado, aceso e apagando devagar sobre a foto. */
+@Composable
+private fun Glowing(shape: Bitmap) {
+    val glow by rememberInfiniteTransition().animateFloat(0.35f, 0.65f, infiniteRepeatable(tween(700), RepeatMode.Reverse))
+    val color = Tokens.colors.accent
+    val picture = remember(shape) { shape.asImageBitmap() }
+    Canvas(Modifier.fillMaxSize()) { drawImage(picture, dstSize = IntSize(size.width.roundToInt(), size.height.roundToInt()), alpha = glow, colorFilter = ColorFilter.tint(color)) }
 }
 
 /** Cobre tudo, inclusive as barras do sistema, sobre preto. */

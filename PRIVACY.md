@@ -1,6 +1,6 @@
 # Your photos never leave your phone
 
-Haluvox privacy policy, updated December 27, 2026.
+Haluvox privacy policy, updated December 28, 2026.
 
 Haluvox has no account, no ads and no usage tracking. Nobody receives your photos, your videos or any information about you, not even the person who made the app.
 
@@ -14,6 +14,8 @@ Haluvox has no account, no ads and no usage tracking. Nobody receives your photo
 ## Photo analysis
 
 To suggest films, Haluvox looks for the kind of scene, such as a beach or food, and whether there are faces in the photo. To change only the background, or to keep skin its own color, it finds the outline of people. All of this happens on the phone itself, with Google’s ML Kit, and ML Kit’s usage reporting was removed. Haluvox does not recognize who is in the photo.
+
+Erasing an object, finding the object you tapped and enlarging a small photo use artificial intelligence. It comes inside the app and works on the phone itself, with no internet: no photo is sent anywhere for it. The background rebuilt in place of what was erased is kept in Haluvox’s temporary space, only so it doesn’t have to be worked out again.
 
 ## Location
 

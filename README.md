@@ -27,7 +27,9 @@ There are 105 films from Kodak, Fujifilm, Polaroid, Ilford, Agfa, Rollei, Lomogr
 - **Film on your videos.** Pick a video from the gallery, cut the part you want and save it on Portra or as Super 8 on an old projector, with its sound.
 - **Protected skin.** Some films turn skin green, orange or gray. Haluvox keeps the film’s mood and brings skin back to its own color, from the lightest to the darkest.
 - **A real darkroom.** Test strips, dodging and burning with your finger, colored glass for black and white, light leaks and paper.
-- **Full editing.** Light, curves, separate colors, blurred background, text, frames and an object eraser.
+- **Full editing.** Light, curves, separate colors, blurred background, text, frames and collages.
+- **Erase with a tap.** Tap a person, a wire or a cup and it’s gone. The background is rebuilt on the phone itself, with your photo’s own grain.
+- **Paper photos.** Take a picture of an old print: Haluvox finds the edges, straightens it and crops it. If it comes out small, enlarge it up to four times to print it.
 - **Many photos together.** Develop a batch on the same film, match its color to a guide photo and make collages.
 - **Carousel and print.** Turn a sequence into a 35mm strip that runs across Instagram pages, or into 10x15 cm (4x6 in) sheets with margins, instants to cut out or a contact sheet.
 - **It learns your taste.** The films you save most come up first, and that stays on your phone.

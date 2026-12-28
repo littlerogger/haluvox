@@ -1,19 +1,39 @@
 package com.littlerogger.haluvox.ui
 
+import android.graphics.Bitmap
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.ClipOp
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import com.littlerogger.haluvox.R
 import com.littlerogger.haluvox.model.Crop
+import com.littlerogger.haluvox.model.Geometry
+import com.littlerogger.haluvox.tr
 import kotlin.math.abs
+import kotlin.math.hypot
+import kotlin.math.roundToInt
 
 private const val MIN = 0.08f
 
@@ -50,6 +70,64 @@ internal fun dragCrop(c: Crop, hx: Int, hy: Int, dx: Float, dy: Float, ratio: Fl
     val left = if (sx > 0) c.left else c.right - w
     val top = if (sy > 0) c.top else c.bottom - h
     return Crop(left, top, left + w, top + h)
+}
+
+/** Os cantos sugeridos quando não se sabe onde a folha está. */
+internal val LOOSE_SHEET = listOf(0.12f, 0.12f, 0.88f, 0.12f, 0.88f, 0.88f, 0.12f, 0.88f)
+
+/** Leva o canto [i] por [dx],[dy] sem sair da foto; se a figura fosse dobrar, ele fica onde estava. */
+internal fun dragCorner(c: List<Float>, i: Int, dx: Float, dy: Float): List<Float> {
+    val next = c.toMutableList()
+    next[2 * i] = (c[2 * i] + dx).coerceIn(0f, 1f)
+    next[2 * i + 1] = (c[2 * i + 1] + dy).coerceIn(0f, 1f)
+    return if (Geometry.isSheet(next)) next else c
+}
+
+/** Os quatro cantos de uma folha, para arrastar. Uma lupa mostra o que o dedo esconde. */
+@Composable
+fun SheetOverlay(image: Bitmap, corners: List<Float>, modifier: Modifier, onChange: (List<Float>) -> Unit, onDone: () -> Unit) {
+    val current by rememberUpdatedState(corners)
+    val change by rememberUpdatedState(onChange)
+    val done by rememberUpdatedState(onDone)
+    var held by remember { mutableIntStateOf(-1) }
+    val picture = remember(image) { image.asImageBitmap() }
+    val colors = Tokens.colors
+    Canvas(
+        modifier.semantics { contentDescription = tr(R.string.sheet_area) }.pointerInput(Unit) {
+            detectDragGestures(
+                onDragStart = { p ->
+                    // Vale o canto mais perto, mesmo que o dedo caia longe: só há quatro.
+                    held = (0..3).minBy { i -> hypot(current[2 * i] * size.width - p.x, current[2 * i + 1] * size.height - p.y) }
+                },
+                onDragEnd = { held = -1; done() },
+                onDragCancel = { held = -1; done() },
+            ) { event, d ->
+                event.consume()
+                if (held >= 0) change(dragCorner(current, held, d.x / size.width, d.y / size.height))
+            }
+        },
+    ) {
+        val points = List(4) { Offset(corners[2 * it] * size.width, corners[2 * it + 1] * size.height) }
+        val shape = Path().apply { points.forEachIndexed { i, p -> if (i == 0) moveTo(p.x, p.y) else lineTo(p.x, p.y) }; close() }
+        clipPath(shape, ClipOp.Difference) { drawRect(Color.Black.copy(alpha = 0.6f)) }
+        drawPath(shape, Color.White, style = Stroke(1.dp.toPx(), join = StrokeJoin.Round))
+        points.forEachIndexed { i, p ->
+            drawCircle(colors.accent, (if (i == held) 5 else 9).dp.toPx(), p)
+            drawCircle(Color.White, (if (i == held) 5 else 9).dp.toPx(), p, style = Stroke(1.5.dp.toPx()))
+        }
+        val p = points.getOrNull(held) ?: return@Canvas
+        val r = 52.dp.toPx()
+        val at = Offset(if (p.x < size.width / 2) size.width - r - 8.dp.toPx() else r + 8.dp.toPx(), r + 8.dp.toPx())
+        val span = r / 2.5f
+        clipPath(Path().apply { addOval(Rect(at, r)) }) {
+            drawRect(Color.Black, at - Offset(r, r), Size(2 * r, 2 * r))
+            translate(at.x - p.x * r / span, at.y - p.y * r / span) { scale(r / span, r / span, Offset.Zero) {
+                drawImage(picture, dstSize = IntSize(size.width.roundToInt(), size.height.roundToInt()))
+                drawPath(shape, colors.accent, style = Stroke(1.dp.toPx() * span / r * 1.5f))
+            } }
+        }
+        drawCircle(Color.White, r, at, style = Stroke(1.5.dp.toPx()))
+    }
 }
 
 @Composable
