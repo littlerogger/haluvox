@@ -550,7 +550,7 @@
     <string name="erase_touch_about">Toque em um objeto para apagá-lo inteiro. Se sobrar sombra, use o pincel. Dois dedos aproximam.</string>
     <string name="nothing_there">Não achei um objeto aí. Tente o pincel</string>
     <string name="object_too_big">Isso é grande demais para apagar. Toque em um objeto menor</string>
-    <string name="erased_simply">Pouca memória livre: apaguei do jeito simples. Feche outros apps e tente de novo</string>
+    <string name="erased_simply">A IA não conseguiu trabalhar agora, talvez por pouca memória livre. Apaguei do jeito simples</string>
     <string name="brush">Pincel</string>
     <string name="burn">Queimar</string>
     <string name="dodge">Segurar</string>
