@@ -52,6 +52,16 @@ Um vídeo da galeria passa pelo mesmo shader, quadro a quadro, e o som é copiad
 
 Para criar uma câmera nova, acrescente uma entrada em `model/Cameras.kt`. O nome dela é um texto traduzido, `camera_<id>`.
 
+## A IA que restaura fotos antigas
+
+É treinada para o Haluvox, no Google Colab, com a pasta `treino/`:
+
+- `estrago.py` envelhece fotos boas de propósito (riscos, mofo, dobras, pedaços soltos, cor desbotada) e guarda onde estragou.
+- `treinar.py` tem o modelo e o treino. O modelo responde duas coisas: onde está o estrago e como a cor desbotou. Ele não desenha nada, então não inventa rosto. Quem preenche os buracos é o apagador.
+- `restaurar.ipynb` é o caderno do Colab, com tudo dentro: abrir, *Executar tudo* e esperar. Não edite à mão: mude os dois arquivos acima e rode `python3 treino/montar_caderno.py`.
+
+As fotos do treino são do [Open Images](https://storage.googleapis.com/openimages/web/index.html), com licença CC BY 2.0, e a base do modelo é a EfficientNet-Lite0 da biblioteca timm (Apache-2.0). O arquivo pronto vai para `app/src/main/assets/ia/restaurar.tflite`.
+
 ## Idiomas
 
 Inglês (`res/values`, também usado quando o celular está em outro idioma), português (`res/values-pt`) e espanhol (`res/values-es`). No código, os textos vêm de `tr(R.string.x)` e `many(R.plurals.x, n)`, em `Words.kt`. As páginas do guia ficam em `guide.json`, nas pastas `res/raw`, `raw-pt` e `raw-es`. O teste `LanguageTest` avisa se faltar algo em um dos idiomas.
