@@ -63,6 +63,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.littlerogger.haluvox.EditorUi
 import com.littlerogger.haluvox.EditorViewModel
 import com.littlerogger.haluvox.Person
@@ -98,8 +99,10 @@ import com.littlerogger.haluvox.ui.kit.Input
 import com.littlerogger.haluvox.ui.kit.Pill
 import com.littlerogger.haluvox.ui.kit.PrecisionRulerSlider
 import com.littlerogger.haluvox.ui.kit.PrimaryButton
+import com.littlerogger.haluvox.ui.kit.ProgressLine
 import com.littlerogger.haluvox.ui.kit.RowEdge
 import com.littlerogger.haluvox.ui.kit.RowGap
+import com.littlerogger.haluvox.ui.kit.SecondaryButton
 import com.littlerogger.haluvox.ui.kit.Sheet
 import com.littlerogger.haluvox.ui.kit.TextTab
 import com.littlerogger.haluvox.ui.kit.rememberHaptics
@@ -629,6 +632,43 @@ private fun TextSheet(mark: Mark, onClose: () -> Unit, onDone: (String) -> Unit)
 
 // region Retoque
 
+/** Foto antiga: cada conserto se liga por si. O colorir, na primeira vez, precisa ser baixado. */
+@Composable
+private fun RestorePanel(model: EditorViewModel, old: Restored) {
+    val box = LocalContext.current.core.paintBox
+    val paints by box.state.collectAsStateWithLifecycle()
+    var asking by remember { mutableStateOf(false) }
+    var wanted by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(paints.ready) { if (wanted && paints.ready) { wanted = false; model.restore(old.copy(paint = 1f)) } }
+    LazyRow(contentPadding = RowEdge, horizontalArrangement = RowGap) {
+        item { Pill(tr(R.string.restore_mend), old.mend) { model.restore(old.copy(mend = !old.mend).orNull()) } }
+        item { Pill(tr(R.string.restore_tint), old.color > 0) { model.restore(old.copy(color = if (old.color > 0) 0f else 1f).orNull()) } }
+        if (box.supported) item {
+            Pill(tr(R.string.restore_paint), old.paint > 0) {
+                when {
+                    old.paint > 0 -> model.restore(old.copy(paint = 0f).orNull())
+                    paints.ready -> model.restore(old.copy(paint = 1f))
+                    paints.progress == null -> asking = true
+                }
+            }
+        }
+    }
+    val progress = paints.progress
+    if (progress != null) Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f).padding(end = 12.dp)) {
+            Text(tr(R.string.downloading_percent, (progress * 100).roundToInt()), Modifier.padding(bottom = 10.dp), style = Tokens.Type.code, color = Tokens.colors.text)
+            ProgressLine(progress)
+        }
+        SecondaryButton(tr(R.string.stop), height = 44.dp) { wanted = false; box.stop() }
+    } else Text(tr(if (old.paint > 0) R.string.paint_guess else R.string.restore_about), Modifier.padding(horizontal = 16.dp, vertical = 8.dp), style = Tokens.Type.small, color = Tokens.colors.secondary)
+    // Um controle de cada vez: a cor imaginada fica por cima da recuperada.
+    if (old.paint > 0) PrecisionRulerSlider(tr(R.string.paint_amount), old.paint, { model.restore(old.copy(paint = it), commit = false) }, model::settle, min = 0.05f, default = 1f, step = 0.01f, format = ::percent)
+    else if (old.color > 0) PrecisionRulerSlider(tr(R.string.restore_amount), old.color, { model.restore(old.copy(color = it), commit = false) }, model::settle, min = 0.05f, default = 1f, step = 0.01f, format = ::percent)
+    if (asking) ConfirmSheet(
+        tr(R.string.paint_q), tr(R.string.paint_about, box.megabytes) + if (box.metered) " " + tr(R.string.paint_metered) else "", tr(R.string.paint_get), danger = false, onClose = { asking = false },
+    ) { wanted = true; box.fetch() }
+}
+
 @Composable
 fun RetouchPanel(model: EditorViewModel, ui: EditorUi, tab: RetouchTab, onTab: (RetouchTab) -> Unit, touching: Boolean, onTouching: (Boolean) -> Unit, brush: Float, onBrush: (Float) -> Unit, lamp: Lamp, onLamp: (Lamp) -> Unit) = Column(Modifier.padding(top = 2.dp, bottom = 8.dp)) {
     val back = ui.edit.look.backdrop
@@ -646,14 +686,7 @@ fun RetouchPanel(model: EditorViewModel, ui: EditorUi, tab: RetouchTab, onTab: (
         return@Column
     }
     if (tab == RetouchTab.RESTORE) {
-        val old = ui.edit.restored
-        LazyRow(contentPadding = RowEdge, horizontalArrangement = RowGap) {
-            item { Pill(tr(R.string.restore_off), old == null) { model.restore(null) } }
-            item { Pill(tr(R.string.restore_all), old?.mend == true) { model.restore(Restored(true, old?.color ?: 1f)) } }
-            item { Pill(tr(R.string.restore_color), old?.mend == false) { model.restore(Restored(false, old?.color?.takeIf { it > 0f } ?: 1f)) } }
-        }
-        Text(tr(R.string.restore_about), Modifier.padding(horizontal = 16.dp, vertical = 8.dp), style = Tokens.Type.small, color = Tokens.colors.secondary)
-        if (old != null) PrecisionRulerSlider(tr(R.string.restore_amount), old.color, { model.restore(old.copy(color = it), commit = false) }, model::settle, min = 0f, max = 1f, default = 1f, step = 0.01f, format = { "${(it * 100).roundToInt()}%" })
+        RestorePanel(model, ui.edit.restored ?: Restored())
         return@Column
     }
     if (tab == RetouchTab.LIGHT) {

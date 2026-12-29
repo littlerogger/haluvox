@@ -1,12 +1,23 @@
 package com.littlerogger.haluvox.data
 
+import com.littlerogger.haluvox.R
+import com.littlerogger.haluvox.tr
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
 import java.net.HttpURLConnection
+import java.net.URL
 import java.security.MessageDigest
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+
+internal fun connect(address: String) = (URL(address).openConnection() as HttpURLConnection).apply {
+    connectTimeout = 15_000
+    readTimeout = 30_000
+    setRequestProperty("User-Agent", "Haluvox")
+}
+
+internal fun answer(c: HttpURLConnection): Int = try { c.responseCode } catch (e: IOException) { throw IOException(tr(R.string.offline), e) }
 
 /** Baixa um arquivo grande. Se a conexão cair ou a pessoa parar, a próxima tentativa continua de onde esta ficou. */
 internal class Download(private val connect: (String) -> HttpURLConnection, private val answer: (HttpURLConnection) -> Int) {

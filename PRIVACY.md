@@ -15,7 +15,7 @@ Haluvox has no account, no ads and no usage tracking. Nobody receives your photo
 
 To suggest films, Haluvox looks for the kind of scene, such as a beach or food, and whether there are faces in the photo. To change only the background, or to keep skin its own color, it finds the outline of people. All of this happens on the phone itself, with Google’s ML Kit, and ML Kit’s usage reporting was removed. Haluvox does not recognize who is in the photo.
 
-Erasing an object, finding the object you tapped and enlarging a small photo use artificial intelligence. It comes inside the app and works on the phone itself, with no internet: no photo is sent anywhere for it. The background rebuilt in place of what was erased is kept in Haluvox’s temporary space, only so it doesn’t have to be worked out again.
+Erasing an object, finding the object you tapped, enlarging a small photo and restoring an old one use artificial intelligence. It works on the phone itself, with no internet: no photo is sent anywhere for it. Almost all of it comes inside the app; only the part that colorizes black-and-white photos is downloaded separately, if you want to use it. The background rebuilt in place of what was erased, the map of the scratches and the imagined colors are kept in Haluvox’s temporary space, only so they don’t have to be worked out again.
 
 ## Location
 
@@ -23,9 +23,9 @@ Haluvox does not ask for your location. The photos it exports do not carry the p
 
 ## Internet
 
-The version downloaded from GitHub uses the internet only to look for and download new versions of Haluvox itself. It looks when you open the app, at most every six hours. On Android 12 or newer it also looks overnight, on Wi-Fi, and you can turn that off in Settings.
+The version downloaded from GitHub uses the internet for only two things: to look for and download new versions of Haluvox itself and, if you ask, to download once the intelligence that colorizes photos. It looks for new versions when you open the app, at most every six hours. On Android 12 or newer it also looks overnight, on Wi-Fi, and you can turn that off in Settings.
 
-When that happens, GitHub receives your device’s internet (IP) address, like any website you visit. What it does with that is in [GitHub’s privacy policy](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement).
+Either way, GitHub receives your device’s internet (IP) address, like any website you visit. What it does with that is in [GitHub’s privacy policy](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement).
 
 The Play Store version, when it comes out, will have no internet access.
 

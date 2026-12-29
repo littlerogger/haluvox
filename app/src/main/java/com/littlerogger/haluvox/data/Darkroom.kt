@@ -25,6 +25,7 @@ import com.littlerogger.haluvox.render.shrinkTo
 import com.littlerogger.haluvox.smart.Engine
 import com.littlerogger.haluvox.smart.Enlarger
 import com.littlerogger.haluvox.smart.Eraser
+import com.littlerogger.haluvox.smart.Painter
 import com.littlerogger.haluvox.smart.Restorer
 import com.littlerogger.haluvox.smart.People
 import com.littlerogger.haluvox.smart.PersonFinder
@@ -53,7 +54,7 @@ enum class Motion(private val word: Int, private val about: Int, val seconds: In
 }
 
 /** Da foto original à imagem pronta: restaurar, apagar, enquadrar, revelar, emoldurar e carimbar, nessa ordem. */
-class Darkroom(context: Context, val renderer: GlRenderer, private val library: Library, private val engine: Engine = Engine(context), private val eraser: Eraser = Eraser(context, engine), private val restorer: Restorer = Restorer(context, engine, eraser)) {
+class Darkroom(context: Context, val renderer: GlRenderer, private val library: Library, private val engine: Engine = Engine(context), private val eraser: Eraser = Eraser(context, engine), private val restorer: Restorer = Restorer(context, engine, eraser), private val painter: Painter = Painter(context, engine)) {
     private val enlarger = Enlarger(engine)
     private val finder = PersonFinder()
     val marks = Marks(context)
@@ -102,6 +103,7 @@ class Darkroom(context: Context, val renderer: GlRenderer, private val library: 
             if (old?.mend == true) restorer.mend(base, guide, photo.path).let { (large, small) -> next(large); work = small }
             if (edit.erased.isNotEmpty()) next(eraser.erase(base, work, edit.erased, edit.negative(photo.path)))
             if (old != null && old.color > 0f) next(restorer.tint(base, guide, photo.path, old.color))
+            if (old != null && old.paint > 0f) next(painter.paint(base, work, edit.negative(photo.path), old.paint))
             if (work !== guide && work !== base) work.recycle()
         }
         val people = if (looks) people(photo) { guide!! } else People.NOBODY

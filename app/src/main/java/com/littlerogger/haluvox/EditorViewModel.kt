@@ -43,6 +43,7 @@ import com.littlerogger.haluvox.render.ThumbLab
 import com.littlerogger.haluvox.render.Tick
 import com.littlerogger.haluvox.render.shrinkTo
 import com.littlerogger.haluvox.smart.ObjectFinder
+import com.littlerogger.haluvox.smart.Painter
 import com.littlerogger.haluvox.smart.People
 import com.littlerogger.haluvox.smart.PhotoStats
 import com.littlerogger.haluvox.smart.Recommender
@@ -242,6 +243,7 @@ class EditorViewModel(app: Application, private val saved: SavedStateHandle) : A
         var mended: Pair<Bitmap, Bitmap>? = null
         var healed: Triple<Bitmap, List<Stroke>, Bitmap>? = null
         var tinted: Triple<Bitmap, Float, Bitmap>? = null
+        var painted: Triple<Bitmap, Float, Bitmap>? = null
         var framed: Triple<Bitmap, Geometry, People?>? = null
         var lit: Triple<List<Light>, Geometry, LightMap?>? = null
         var full: Source? = null
@@ -250,7 +252,7 @@ class EditorViewModel(app: Application, private val saved: SavedStateHandle) : A
         combine(proxy, _ui.map(::keyOf).distinctUntilChanged(), crowd) { bitmap, _, _ -> bitmap }
             .conflate()
             .collect { bitmap ->
-                if (bitmap == null) { mended = null; healed = null; tinted = null; framed = null; full?.let { renderer.release(it) }; draft?.let { renderer.release(it) }; full = null; draft = null; done = null; thumbs.clear(); return@collect }
+                if (bitmap == null) { mended = null; healed = null; tinted = null; painted = null; framed = null; full?.let { renderer.release(it) }; draft?.let { renderer.release(it) }; full = null; draft = null; done = null; thumbs.clear(); return@collect }
                 // O aviso pode chegar com a foto nova e a edição da anterior; a edição de agora é sempre a certa.
                 val key = keyOf(_ui.value)
                 // Mudar o fundo só faz sentido com a pessoa recortada; a pele protegida entra assim que ela é achada.
@@ -281,9 +283,17 @@ class EditorViewModel(app: Application, private val saved: SavedStateHandle) : A
                     }
                     healed = if (key.erased.isEmpty()) null else Triple(whole, key.erased, clear)
                     val color = aged?.color ?: 0f
-                    val base = if (color == 0f) clear else tinted?.takeIf { it.first === clear && it.second == color }?.third ?: run {
+                    val toned = if (color == 0f) clear else tinted?.takeIf { it.first === clear && it.second == color }?.third ?: run {
                         if (aged?.mend != true) _ui.update { it.copy(restoring = true) }
                         core.restorer.tint(clear, bitmap, path, color).also { tinted = Triple(clear, color, it) }
+                    }
+                    val paint = aged?.paint ?: 0f
+                    if (paint == 0f) painted = null // ligar de novo tenta de novo
+                    val base = if (paint == 0f) toned else painted?.takeIf { it.first === toned && it.second == paint }?.third ?: run {
+                        _ui.update { it.copy(restoring = true) }
+                        // Sem a IA ou sem memória a foto segue sem as cores, com um aviso só.
+                        val done = try { core.painter.paint(toned, whole, negative, paint) } catch (e: Painter.Unable) { report(e, tr(R.string.process_failed)); toned }
+                        done.also { painted = Triple(toned, paint, it) }
                     }
                     cleaned = bitmap to base
                     if (heals) _ui.update { it.copy(healing = false, picked = null) }

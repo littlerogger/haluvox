@@ -1,6 +1,5 @@
 package com.littlerogger.haluvox.smart
 
-import android.app.ActivityManager
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BlurMaskFilter
@@ -74,7 +73,7 @@ class Eraser(private val context: Context, private val engine: Engine) {
             hole[y.toInt().coerceAtMost(photo.height - 1) * photo.width + x.toInt().coerceAtMost(photo.width - 1)].toInt() and 0xFF > 40
         }
         if (gap.none { it } || gap.count { it } > gap.size * FULL) return null
-        val fill = remembered(key) ?: (if (engine.awake(Brain.REBUILD) || fits()) imagine(seen, gap) else null)?.also { remember(key, it) } ?: return null
+        val fill = remembered(key) ?: (if (engine.fits(Brain.REBUILD)) imagine(seen, gap) else null)?.also { remember(key, it) } ?: return null
         return Backing.of(x0, y0, side, seen, fill, gap)
     }
 
@@ -95,11 +94,6 @@ class Eraser(private val context: Context, private val engine: Engine) {
             return null
         }
         return IntArray(n) { i -> var p = 0xFF; for (ch in 0..2) p = p shl 8 or (out[ch * n + i] * 255f + 0.5f).toInt().coerceIn(0, 255); p }
-    }
-
-    private fun fits(): Boolean {
-        val memory = ActivityManager.MemoryInfo().also { context.getSystemService(ActivityManager::class.java).getMemoryInfo(it) }
-        return !memory.lowMemory && memory.availMem - memory.threshold > ROOM
     }
 
     private fun paint(photo: Bitmap, b: Backing, s: Stroke, k: Float) {
@@ -132,7 +126,6 @@ class Eraser(private val context: Context, private val engine: Engine) {
     // endregion
 
     companion object {
-        private const val ROOM = 1_000_000_000L // o que a IA ocupa enquanto pensa
         private const val FULL = 0.85f          // um buraco maior que isto não tem em volta de onde tirar o fundo
         private const val GROW = 0.006f         // folga em volta do objeto, em fração do lado maior: pega a borda e o brilho dela
         private const val SOFT = 0.0012f

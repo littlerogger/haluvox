@@ -15,7 +15,7 @@ O Haluvox não tem conta, anúncio nem medição de uso. Ninguém recebe suas fo
 
 Para sugerir filmes, o Haluvox procura o tipo de cena, como praia ou comida, e se há rostos na foto. Para mudar só o fundo, ou para a pele não perder a cor, ele encontra o contorno das pessoas. Tudo isso acontece no próprio celular, com o ML Kit, do Google, e o envio de dados de uso do ML Kit foi retirado. O Haluvox não reconhece quem está na foto.
 
-Apagar um objeto, achar o objeto que você tocou e aumentar uma foto pequena usam inteligência artificial. Ela vem dentro do aplicativo e trabalha no próprio celular, sem internet: nenhuma foto é enviada para isso. O fundo refeito no lugar do que foi apagado fica guardado no espaço temporário do Haluvox, só para não ser calculado de novo.
+Apagar um objeto, achar o objeto que você tocou, aumentar uma foto pequena e restaurar uma foto antiga usam inteligência artificial. Ela trabalha no próprio celular, sem internet: nenhuma foto é enviada para isso. Quase toda ela vem dentro do aplicativo; só a de colorir fotos em preto e branco é baixada à parte, se você quiser usar. O fundo refeito no lugar do que foi apagado, o mapa dos riscos e as cores imaginadas ficam guardados no espaço temporário do Haluvox, só para não serem calculados de novo.
 
 ## Localização
 
@@ -23,9 +23,9 @@ O Haluvox não pede a sua localização. As fotos que ele exporta não levam o l
 
 ## Internet
 
-A versão baixada pelo GitHub usa a internet só para procurar e baixar versões novas do próprio Haluvox. Ela procura quando você abre o aplicativo, no máximo a cada seis horas. No Android 12 ou mais novo, também procura de madrugada, no Wi-Fi, e isso pode ser desligado em Preferências.
+A versão baixada pelo GitHub usa a internet só para duas coisas: procurar e baixar versões novas do próprio Haluvox e, se você pedir, baixar uma vez a inteligência que colore fotos. As versões novas ela procura quando você abre o aplicativo, no máximo a cada seis horas. No Android 12 ou mais novo, também procura de madrugada, no Wi-Fi, e isso pode ser desligado em Preferências.
 
-Nessa hora, o GitHub recebe o endereço de internet (IP) do seu aparelho, como qualquer site que você visita. O que ele faz com isso está na [política de privacidade do GitHub](https://docs.github.com/pt/site-policy/privacy-policies/github-general-privacy-statement).
+Nas duas, o GitHub recebe o endereço de internet (IP) do seu aparelho, como qualquer site que você visita. O que ele faz com isso está na [política de privacidade do GitHub](https://docs.github.com/pt/site-policy/privacy-policies/github-general-privacy-statement).
 
 A versão da Play Store, quando sair, não terá acesso à internet.
 

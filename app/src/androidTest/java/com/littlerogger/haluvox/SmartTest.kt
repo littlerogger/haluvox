@@ -13,11 +13,14 @@ import com.littlerogger.haluvox.model.Silhouette
 import com.littlerogger.haluvox.model.Stroke
 import com.littlerogger.haluvox.render.Backing
 import com.littlerogger.haluvox.render.Photos
+import com.littlerogger.haluvox.render.Recolor
 import com.littlerogger.haluvox.smart.Brain
 import com.littlerogger.haluvox.smart.Engine
 import com.littlerogger.haluvox.smart.Enlarger
 import com.littlerogger.haluvox.smart.Eraser
 import com.littlerogger.haluvox.smart.ObjectFinder
+import com.littlerogger.haluvox.smart.Painter
+import com.littlerogger.haluvox.smart.Restorer
 import java.io.File
 import kotlin.math.abs
 import kotlin.math.hypot
@@ -64,8 +67,38 @@ class SmartTest {
         assertEquals(listOf(seen) + features to listOf(seen / 3), engine.sizes(Brain.TOUCH))
         assertEquals(listOf(Enlarger.TILE * Enlarger.TILE * 3) to listOf(Enlarger.TILE * Enlarger.TILE * 48), engine.sizes(Brain.ENLARGE))
         assertEquals("a foto e o buraco, nessa ordem", listOf(square * 3, square) to listOf(square * 3), engine.sizes(Brain.REBUILD))
+        assertEquals("o mapa do estrago e a grade de cor, nessa ordem", listOf(Restorer.TILE * Restorer.TILE * 3) to listOf(Restorer.TILE * Restorer.TILE, Recolor.SIZE), engine.sizes(Brain.RESTORE))
         engine.rest()
         assertTrue("a grande sai da memória", !engine.awake(Brain.REBUILD))
+    }
+
+    @Test fun oRiscoSomeEORestoFica() = runBlocking<Unit> {
+        val w = 480; val h = 360
+        val clean = beach(w, h)
+        val old = clean.copy(Bitmap.Config.ARGB_8888, true)
+        val white = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE; strokeWidth = 3f }
+        Canvas(old).run { drawLine(60f, 0f, 110f, 360f, white); drawLine(0f, 300f, 480f, 250f, white) }
+        val restorer = Restorer(context, engine, Eraser(context, engine))
+        val name = "teste-" + SystemClock.elapsedRealtime()
+        val (large, small) = restorer.mend(old, old, name)
+        assertTrue("sem foto grande, as duas são a mesma", large === small)
+        fun apart(a: Bitmap, x: Int, y: Int) = abs(Color.blue(a.getPixel(x, y)) - Color.blue(clean.getPixel(x, y)))
+        val line = (10 until 350 step 5).map { y -> 60 + y * 50 / 360 to y }
+        val before = line.map { (x, y) -> apart(old, x, y) }.average(); val after = line.map { (x, y) -> apart(large, x, y) }.average()
+        assertTrue("o risco: $before -> $after", after < before * 0.5)
+        val still = Photos.pixels(large).zip(Photos.pixels(old)).count { (a, b) -> a == b } / (w * h).toFloat()
+        assertTrue("mudou a foto além do risco: $still", still > 0.85f)
+        // A cor é uma conta suave: não cria borda onde não havia.
+        val tinted = restorer.tint(large, old, name, 1f)
+        val step = (1 until w).maxOf { x -> abs((Color.green(tinted.getPixel(x, 20)) - Color.green(large.getPixel(x, 20))) - (Color.green(tinted.getPixel(x - 1, 20)) - Color.green(large.getPixel(x - 1, 20)))) }
+        assertTrue("degrau de $step", step <= 24)
+    }
+
+    @Test fun semABaixarOColorirAvisaEmVezDeFalhar() = runBlocking<Unit> {
+        if (engine.has(Brain.PAINT)) return@runBlocking
+        val photo = beach(64, 48)
+        val said = try { Painter(context, engine).paint(photo, photo, "teste-" + SystemClock.elapsedRealtime(), 1f); null } catch (e: Painter.Unable) { e.message }
+        assertEquals(context.getString(R.string.paint_missing), said)
     }
 
     @Test fun umToqueAchaOObjetoInteiro() = runBlocking<Unit> {

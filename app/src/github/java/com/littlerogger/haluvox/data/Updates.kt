@@ -23,8 +23,6 @@ import com.littlerogger.haluvox.R
 import com.littlerogger.haluvox.tr
 import java.io.File
 import java.io.IOException
-import java.net.HttpURLConnection
-import java.net.URL
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -186,14 +184,6 @@ class Updates(private val app: Haluvox) {
                 .setRequiredNetworkType(JobInfo.NETWORK_TYPE_UNMETERED).setRequiresDeviceIdle(true).setPersisted(true).build(),
         )
     }
-
-    private fun connect(address: String) = (URL(address).openConnection() as HttpURLConnection).apply {
-        connectTimeout = 15_000
-        readTimeout = 30_000
-        setRequestProperty("User-Agent", "Haluvox")
-    }
-
-    private fun answer(c: HttpURLConnection): Int = try { c.responseCode } catch (e: IOException) { throw IOException(tr(R.string.offline), e) }
 
     private suspend fun fetch(r: Release): File = withContext(Dispatchers.IO) {
         ui.update { it.copy(progress = 0f) }

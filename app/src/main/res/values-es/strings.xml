@@ -546,11 +546,22 @@
     <string name="erase_area">Pasa el dedo sobre lo que quieras borrar</string>
     <string name="restore">Restaurar</string>
     <string name="restoring">Restaurando la foto antigua</string>
-    <string name="restore_off">Apagado</string>
-    <string name="restore_all">Reparar y dar color</string>
-    <string name="restore_color">Solo el color</string>
+    <string name="restore_mend">Reparar</string>
+    <string name="restore_tint">Recuperar el color</string>
+    <string name="restore_paint">Colorear</string>
+    <string name="restore_about">Para fotos antiguas. Reparar cierra rayones, manchas y roturas; Recuperar el color deshace el desvaído. El rostro nunca se redibuja. Mantén pulsada la foto para comparar.</string>
+    <string name="paint_amount">Colores nuevos</string>
+    <string name="paint_guess">Los colores son una suposición de la IA, no los colores reales de la época.</string>
+    <string name="paint_q">¿Descargar Colorear?</string>
+    <string name="paint_about">Es la única parte de Haluvox que viene aparte: %1$d MB, una sola vez. Después funciona sin internet, y ninguna foto sale del teléfono.</string>
+    <string name="paint_metered">Ahora estás usando los datos móviles.</string>
+    <string name="paint_get">Descargar</string>
+    <string name="paint_missing">Colorear no está en este teléfono. Descárgalo en Retoque › Restaurar</string>
+    <string name="paint_no_room">No hay memoria libre para colorear ahora. Cierra otras apps e inténtalo de nuevo</string>
+    <string name="paint_failed">No se pudo descargar Colorear</string>
+    <string name="paint_remove">Borrar Colorear</string>
+    <string name="paint_remove_about">Libera %1$d MB. Puedes volver a descargarlo</string>
     <string name="restore_amount">Color recuperado</string>
-    <string name="restore_about">Para fotos antiguas: cierra rayones, manchas y roturas y recupera el color desvaído. El rostro nunca se redibuja. Mantén pulsada la foto para comparar.</string>
     <string name="erase_about">Pasa el dedo sobre lo que quieres borrar. Sirve también para sombras y restos. Dos dedos acercan.</string>
     <string name="erase_touch">Tocar el objeto</string>
     <string name="erase_touch_area">Toca lo que quieres borrar</string>
@@ -686,7 +697,7 @@
     <string name="update_section">Actualización</string>
     <string name="film_guide_about">Historia y uso de cada película</string>
     <string name="credits">Créditos y licencias</string>
-    <string name="internet_updates">Internet solo se usa para buscar versiones nuevas de la app en GitHub: tus fotos no salen del teléfono.</string>
+    <string name="internet_updates">Internet solo se usa para traer de GitHub versiones nuevas de la app y, si lo pides, Colorear: tus fotos no salen del teléfono.</string>
     <string name="internet_none">La app no tiene acceso a internet: tus fotos no salen del teléfono.</string>
-    <string name="credits_text">Las simulaciones de película son obras de la comunidad de fotografía libre, bajo la licencia Creative Commons Atribución-CompartirIgual 4.0 (CC BY-SA 4.0). Se convirtieron a cubos de 33 puntos para usarlas en el teléfono.\n\nRawTherapee Film Simulation Collection: Pat David, Pavlov Dmitry y Michael Ezra\nPictureFX: Marc Roovers\nCopias de cine (2383, 2393, 3510, 3513): Juan Melara\nColección Vintage: repositorio cyangraphics/clut\n\ncreativecommons.org/licenses/by-sa/4.0\n\nÍconos: Lucide (licencia ISC). Letras: Inter, JetBrains Mono, Reenie Beanie y Anybody (SIL Open Font License 1.1) y Special Elite (Apache 2.0). Foto de ejemplo de la guía: Chelsea, de Stéfan van der Walt (CC0).\n\nLos nombres de marcas y películas solo indican qué película intenta imitar cada simulación. Haluvox no tiene relación con Kodak, Fujifilm, Polaroid, Ilford, Agfa, Rollei ni Lomography, ni cuenta con su respaldo.\n\nLa sugerencia automática y el recorte de personas usan ML Kit de Google directamente en el teléfono.\n\nIA que vienen en la app y funcionan en ella: LaMa, de Samsung Research, para borrar (Apache 2.0); MagicTouch, de Google, para encontrar el objeto que tocas (Apache 2.0); Real-ESRGAN, © 2021 Xintao Wang, para ampliar (BSD 3-Clause). Los textos de las licencias están en github.com/littlerogger/haluvox/tree/main/licenses</string>
+    <string name="credits_text">Las simulaciones de película son obras de la comunidad de fotografía libre, bajo la licencia Creative Commons Atribución-CompartirIgual 4.0 (CC BY-SA 4.0). Se convirtieron a cubos de 33 puntos para usarlas en el teléfono.\n\nRawTherapee Film Simulation Collection: Pat David, Pavlov Dmitry y Michael Ezra\nPictureFX: Marc Roovers\nCopias de cine (2383, 2393, 3510, 3513): Juan Melara\nColección Vintage: repositorio cyangraphics/clut\n\ncreativecommons.org/licenses/by-sa/4.0\n\nÍconos: Lucide (licencia ISC). Letras: Inter, JetBrains Mono, Reenie Beanie y Anybody (SIL Open Font License 1.1) y Special Elite (Apache 2.0). Foto de ejemplo de la guía: Chelsea, de Stéfan van der Walt (CC0).\n\nLos nombres de marcas y películas solo indican qué película intenta imitar cada simulación. Haluvox no tiene relación con Kodak, Fujifilm, Polaroid, Ilford, Agfa, Rollei ni Lomography, ni cuenta con su respaldo.\n\nLa sugerencia automática y el recorte de personas usan ML Kit de Google directamente en el teléfono.\n\nIA que funcionan en la app, en el propio teléfono: LaMa, de Samsung Research, para borrar (Apache 2.0); MagicTouch, de Google, para encontrar el objeto que tocas (Apache 2.0); Real-ESRGAN, © 2021 Xintao Wang, para ampliar (BSD 3-Clause); DDColor, de Alibaba DAMO Academy, para colorear (Apache 2.0). La que restaura fotos antiguas se entrenó para Haluvox a partir de EfficientNet-Lite, de Google (Apache 2.0), con fotos de Open Images (CC BY 2.0). Los textos de las licencias están en github.com/littlerogger/haluvox/tree/main/licenses</string>
 </resources>

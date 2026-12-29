@@ -2,8 +2,6 @@ package com.littlerogger.haluvox.smart
 
 import android.content.Context
 import android.graphics.Bitmap
-import android.graphics.Canvas
-import android.graphics.Paint
 import android.graphics.Rect
 import android.util.Log
 import com.littlerogger.haluvox.model.Stroke
@@ -69,10 +67,7 @@ class Restorer(context: Context, private val engine: Engine, private val eraser:
 
     /** Uma olhada na foto inteira, para a cor, e outra em cada pedaço, para os riscos finos. */
     private suspend fun look(guide: Bitmap): Pair<ByteArray, FloatArray> = withContext(Dispatchers.Default) {
-        val whole = Bitmap.createBitmap(TILE, TILE, Bitmap.Config.ARGB_8888)
-        val soft = if (min(guide.width, guide.height) >= 2 * TILE) Bitmap.createScaledBitmap(guide, guide.width / 2, guide.height / 2, true) else guide
-        Canvas(whole).drawBitmap(soft, null, Rect(0, 0, TILE, TILE), Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG))
-        val grid = ask(Photos.pixels(whole))[1]
+        val grid = ask(Photos.pixels(Photos.square(guide, TILE)))[1]
         val w = guide.width; val h = guide.height
         val pixels = Photos.pixels(guide)
         val sum = FloatArray(w * h); val weight = FloatArray(w * h)

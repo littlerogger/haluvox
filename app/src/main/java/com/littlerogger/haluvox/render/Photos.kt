@@ -6,6 +6,7 @@ import android.graphics.Canvas
 import android.graphics.ColorSpace
 import android.graphics.Matrix
 import android.graphics.Paint
+import android.graphics.Rect
 import androidx.exifinterface.media.ExifInterface
 import com.littlerogger.haluvox.R
 import com.littlerogger.haluvox.model.Crop
@@ -112,6 +113,12 @@ object Photos {
     }
 
     fun uncropped(geometry: Geometry) = geometry.copy(crop = Crop.FULL)
+
+    /** A foto inteira espremida num quadrado de [side] pontos, sem serrilhado: é como as IAs a veem. */
+    fun square(photo: Bitmap, side: Int): Bitmap {
+        val soft = if (minOf(photo.width, photo.height) >= 2 * side) Bitmap.createScaledBitmap(photo, photo.width / 2, photo.height / 2, true) else photo
+        return Bitmap.createBitmap(side, side, Bitmap.Config.ARGB_8888).also { Canvas(it).drawBitmap(soft, null, Rect(0, 0, side, side), Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG)) }
+    }
 
     fun pixels(bmp: Bitmap): IntArray =
         IntArray(bmp.width * bmp.height).also { bmp.getPixels(it, 0, bmp.width, 0, 0, bmp.width, bmp.height) }

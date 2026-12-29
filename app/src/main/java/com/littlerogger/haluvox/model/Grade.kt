@@ -151,12 +151,18 @@ data class Stroke(val points: List<Float>, val radius: Float, val shape: Silhoue
     }
 }
 
-/** Foto antiga restaurada: [mend] conserta riscos e buracos, e [color] é quanto da cor perdida volta, de 0 a 1. */
-data class Restored(val mend: Boolean = true, val color: Float = 1f) {
-    fun toJson(): JSONObject = JSONObject().put("mend", mend).put("color", color.toDouble())
+/**
+ * Foto antiga restaurada: [mend] conserta riscos e buracos, [color] é quanto da cor perdida volta e [paint] é quanto da cor
+ * imaginada entra numa foto em preto e branco, os dois de 0 a 1.
+ */
+data class Restored(val mend: Boolean = false, val color: Float = 0f, val paint: Float = 0f) {
+    /** O mesmo, ou null se nada ficou ligado. */
+    fun orNull() = takeIf { mend || color > 0 || paint > 0 }
+
+    fun toJson(): JSONObject = JSONObject().put("mend", mend).put("color", color.toDouble()).put("paint", paint.toDouble())
 
     companion object {
-        fun fromJson(o: JSONObject) = Restored(o.optBoolean("mend", true), o.number("color", 1f, 0f..1f))
+        fun fromJson(o: JSONObject) = Restored(o.optBoolean("mend"), o.number("color", 0f, 0f..1f), o.number("paint", 0f, 0f..1f))
     }
 }
 

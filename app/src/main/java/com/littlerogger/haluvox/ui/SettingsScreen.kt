@@ -110,6 +110,8 @@ fun SettingsScreen(onClose: () -> Unit, onGuide: () -> Unit) {
                 }
                 SecondaryButton(tr(R.string.stop), height = 44.dp) { core.stopEnvelope() }
             }
+            val paints by core.paintBox.state.collectAsStateWithLifecycle()
+            if (paints.ready) ActionRow(Icons.Trash, tr(R.string.paint_remove), tr(R.string.paint_remove_about, core.paintBox.megabytes)) { core.paintBox.remove() }
             if (core.updates.supported) {
                 Label(tr(R.string.update_section))
                 UpdateRows("Haluvox $version")

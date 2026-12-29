@@ -2,6 +2,7 @@ package com.littlerogger.haluvox
 
 import com.littlerogger.haluvox.model.EditState
 import com.littlerogger.haluvox.model.Restored
+import com.littlerogger.haluvox.render.Hues
 import com.littlerogger.haluvox.render.Mending
 import com.littlerogger.haluvox.render.Recolor
 import com.littlerogger.haluvox.smart.Restorer
@@ -34,6 +35,35 @@ class RestoreTest {
         val lower = photo(17 until h).also { recolor.apply(it, w, h, 17, 1f) }
         assertArrayEquals(out.copyOfRange(17 * w, h * w), lower)
         assertArrayEquals(photo(0 until h), photo(0 until h).also { recolor.apply(it, w, h, 0, 0f) })
+    }
+
+    private val inks = listOf(20 to 30, -40 to 25, 10 to -50, 3 to -2, 60 to -60, -15 to 40)
+    private val papers = intArrayOf(rgb(200, 200, 200), rgb(30, 30, 30), rgb(128, 90, 60), rgb(5, 5, 5), rgb(240, 235, 210), rgb(90, 120, 200))
+
+    @Test fun `as cores entram sem mexer na claridade`() {
+        // Valores do OpenCV: a mesma claridade no Lab, com os canais a e b trocados.
+        val whole = listOf(listOf(253, 185, 145), listOf(0, 41, 0), listOf(26, 98, 181), listOf(10, 3, 10), listOf(255, 194, 255), listOf(119, 128, 51))
+        val part = listOf(listOf(224, 194, 178), listOf(8, 35, 15), listOf(112, 92, 108), listOf(7, 4, 7), listOf(255, 220, 255), listOf(116, 122, 141))
+        for ((amount, expected) in listOf(1f to whole, 0.4f to part)) for (k in papers.indices) {
+            val n = Hues.SIDE * Hues.SIDE
+            val hues = Hues(ByteArray(n) { inks[k].first.toByte() }, ByteArray(n) { inks[k].second.toByte() })
+            val got = parts(IntArray(6) { papers[k] }.also { hues.apply(it, 3, 2, 0, amount) }[4])
+            assertTrue("$amount, $k: ${got.toList()} ${expected[k]}", (0..2).all { abs(got[it] - expected[k][it]) <= 1 })
+        }
+        val hues = Hues(ByteArray(Hues.SIDE * Hues.SIDE) { 30 }, ByteArray(Hues.SIDE * Hues.SIDE) { 9 })
+        val same = papers.copyOf().also { hues.apply(it, 6, 1, 0, 0f) }
+        for (k in papers.indices) assertTrue("com zero, a cor que havia", (0..2).all { abs(parts(same[k])[it] - parts(papers[k])[it]) <= 1 })
+    }
+
+    @Test fun `a IA de colorir ve so a claridade e nao exagera`() {
+        val grey = Hues.grey(papers)
+        for ((k, v) in listOf(0.7832f, 0.1175f, 0.3837f, 0.0195f, 0.9176f, 0.4804f).withIndex()) for (c in 0..2) assertEquals(v, grey[c * papers.size + k], 0.003f)
+        val n = Hues.SIDE * Hues.SIDE
+        val hues = Hues.of(FloatArray(2 * n) { i -> if (i == 0) 150f else if (i == n) -150f else if (i == 1) 12f else 0f })
+        val bytes = hues.bytes
+        assertTrue("${bytes[0]} ${bytes[n]}", bytes[0] in 60..70 && bytes[n] == (-bytes[0]).toByte())
+        assertEquals("uma cor comum passa igual", 12, bytes[1].toInt())
+        assertArrayEquals(bytes, Hues.of(bytes).bytes)
     }
 
     @Test fun `risco se fecha e buraco vai para o apagador`() {
@@ -97,15 +127,17 @@ class RestoreTest {
     }
 
     @Test fun `a restauracao fica guardada na edicao`() {
-        val edit = EditState(restored = Restored(mend = false, color = 0.4f))
+        val edit = EditState(restored = Restored(color = 0.4f, paint = 0.7f))
         val back = EditState.fromJson(JSONObject(edit.toJson().toString()))
         assertEquals(false, back.restored?.mend)
         assertEquals(0.4f, back.restored!!.color, 1e-6f)
+        assertEquals(0.7f, back.restored.paint, 1e-6f)
+        assertNull("nada ligado é o mesmo que nunca ter restaurado", Restored().orNull())
         assertFalse(edit.isBlank)
         assertFalse("um campo novo mudaria os arquivos antigos", EditState().toJson().has("restored"))
         assertNull(EditState.fromJson(EditState().toJson()).restored)
         // O fundo que o apagador imaginou antes do conserto não serve depois dele.
-        assertNotEquals(EditState().negative("a"), EditState(restored = Restored()).negative("a"))
+        assertNotEquals(EditState().negative("a"), EditState(restored = Restored(mend = true)).negative("a"))
         assertEquals("a", edit.negative("a"))
     }
 }

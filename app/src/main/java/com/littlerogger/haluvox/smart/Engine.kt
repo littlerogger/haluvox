@@ -1,5 +1,6 @@
 package com.littlerogger.haluvox.smart
 
+import android.app.ActivityManager
 import android.content.Context
 import android.os.SystemClock
 import android.util.Log
@@ -9,6 +10,7 @@ import com.google.ai.edge.litert.CompiledModel
 import com.google.ai.edge.litert.Environment
 import com.google.ai.edge.litert.TensorBuffer
 import com.littlerogger.haluvox.BuildConfig
+import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -19,10 +21,13 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
-/** As IAs que vêm dentro do app. [gpu] diz quais ganham com a placa de vídeo; [heavy], quais saem da memória quando param de ser usadas. */
-enum class Brain(internal val file: String, internal val gpu: Boolean, internal val heavy: Boolean = false) {
+/**
+ * As IAs do app. [gpu] diz quais ganham com a placa de vídeo; [room], quanto ocupam enquanto pensam: as que têm número saem da
+ * memória quando param de ser usadas. [extra] é a que não vem no app, e só existe depois de baixada.
+ */
+enum class Brain(internal val file: String, internal val gpu: Boolean, internal val room: Long = 0, internal val extra: Boolean = false) {
     /** Reconstrói o fundo de um buraco: LaMa. */
-    REBUILD("ia/apagar.tflite", gpu = true, heavy = true),
+    REBUILD("ia/apagar.tflite", gpu = true, room = 1_000_000_000L),
     /** Lê a foto uma vez só, para depois responder a cada toque: MagicTouch. */
     LOOK("ia/achar_ver.tflite", gpu = false),
     TOUCH("ia/achar_tocar.tflite", gpu = false),
@@ -30,6 +35,10 @@ enum class Brain(internal val file: String, internal val gpu: Boolean, internal 
     ENLARGE("ia/aumentar.tflite", gpu = true),
     /** Acha o estrago e a cor perdida de uma foto antiga. Treinada para o Haluvox, com treino/restaurar.ipynb. */
     RESTORE("ia/restaurar.tflite", gpu = true),
+    /** Imagina as cores de uma foto em preto e branco: DDColor. */
+    PAINT("ia/colorir.tflite", gpu = true, room = 1_200_000_000L, extra = true);
+
+    internal val heavy get() = room > 0
 }
 
 /**
@@ -74,6 +83,18 @@ class Engine(private val context: Context) {
     /** Já está na memória, pronta para a próxima. */
     fun awake(brain: Brain) = synchronized(open) { brain in open }
 
+    /** Onde fica, no celular, uma IA que não vem no app. Fora do backup: ela pode ser baixada de novo. */
+    fun outside(brain: Brain) = File(context.noBackupFilesDir, brain.file)
+
+    fun has(brain: Brain) = !brain.extra || outside(brain).exists()
+
+    /** Cabe na memória agora? */
+    fun fits(brain: Brain): Boolean {
+        if (!brain.heavy || awake(brain)) return true
+        val memory = ActivityManager.MemoryInfo().also { context.getSystemService(ActivityManager::class.java).getMemoryInfo(it) }
+        return !memory.lowMemory && memory.availMem - memory.threshold > brain.room
+    }
+
     /** Solta a memória das IAs grandes. */
     suspend fun rest() = turn.withLock { withContext(Dispatchers.Default) { Brain.entries.filter { it.heavy }.forEach(::forget) } }
 
@@ -88,12 +109,12 @@ class Engine(private val context: Context) {
         val options = CompiledModel.Options(if (gpu) setOf(Accelerator.GPU, Accelerator.CPU) else setOf(Accelerator.CPU))
         if (!gpu) options.cpuOptions = CompiledModel.CpuOptions(numThreads = Runtime.getRuntime().availableProcessors().coerceIn(1, 4))
         val room = Environment.create()
-        try { Session(room, CompiledModel.create(context.assets, brain.file, options, room)) } catch (e: Exception) { room.close(); throw e }
+        try { Session(room, if (brain.extra) CompiledModel.create(outside(brain).path, options, room) else CompiledModel.create(context.assets, brain.file, options, room)) } catch (e: Exception) { room.close(); throw e }
     }.also { synchronized(open) { open[brain] = it } }
 
     private fun ask(brain: Brain, inputs: List<FloatArray>, gpu: Boolean): List<FloatArray> {
         val start = SystemClock.elapsedRealtime()
-        if (brain.heavy) nap?.cancel()
+        if (brain.heavy) { nap?.cancel(); Brain.entries.filter { it.heavy && it != brain }.forEach(::forget) } // duas grandes juntas não cabem
         val session = session(brain, gpu)
         val ready = SystemClock.elapsedRealtime()
         return try {
