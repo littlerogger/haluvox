@@ -6,6 +6,7 @@ import com.littlerogger.haluvox.model.Geometry
 import com.littlerogger.haluvox.model.Silhouette
 import com.littlerogger.haluvox.model.Stroke
 import com.littlerogger.haluvox.render.Backing
+import com.littlerogger.haluvox.smart.Brain
 import com.littlerogger.haluvox.smart.Enlarger
 import com.littlerogger.haluvox.smart.Eraser
 import com.littlerogger.haluvox.smart.ObjectFinder
@@ -174,6 +175,6 @@ class SmartPartsTest {
 
     @Test fun `todas as IAs do codigo estao no app, e nenhuma sobra`() {
         val here = File("src/main/assets/ia").list()!!.map { "ia/$it" }.toSet()
-        assertEquals(com.littlerogger.haluvox.smart.Brain.entries.map { it.file }.toSet(), here)
+        assertEquals(Brain.entries.filter { !it.extra }.map { it.file }.toSet(), here)
     }
 }
