@@ -38,10 +38,15 @@ class SmartTest {
     private val context = ApplicationProvider.getApplicationContext<Context>()
     private val engine = Engine(context)
 
-    /** Uma bola vermelha sobre areia: grão de verdade em volta, para ver se ele volta depois. */
-    private fun beach(w: Int, h: Int): Bitmap {
+    /** Areia, com grão de verdade. */
+    private fun sand(w: Int, h: Int): Bitmap {
         val random = Random(4)
-        val out = Bitmap.createBitmap(IntArray(w * h) { i -> val n = random.nextInt(-16, 17); val d = i / w * 40 / h; Color.rgb(200 - d + n, 175 - d + n, 130 - d + n) }, w, h, Bitmap.Config.ARGB_8888).copy(Bitmap.Config.ARGB_8888, true)
+        return Bitmap.createBitmap(IntArray(w * h) { i -> val n = random.nextInt(-16, 17); val d = i / w * 40 / h; Color.rgb(200 - d + n, 175 - d + n, 130 - d + n) }, w, h, Bitmap.Config.ARGB_8888).copy(Bitmap.Config.ARGB_8888, true)
+    }
+
+    /** Uma bola vermelha sobre a areia, para ver se o grão volta quando ela some. */
+    private fun beach(w: Int, h: Int): Bitmap {
+        val out = sand(w, h)
         Canvas(out).drawCircle(w * 0.6f, h * 0.45f, w * BALL, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.rgb(205, 30, 35) })
         return out
     }
@@ -74,7 +79,7 @@ class SmartTest {
 
     @Test fun oRiscoSomeEORestoFica() = runBlocking<Unit> {
         val w = 480; val h = 360
-        val clean = beach(w, h)
+        val clean = sand(w, h)
         val old = clean.copy(Bitmap.Config.ARGB_8888, true)
         val white = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE; strokeWidth = 3f }
         Canvas(old).run { drawLine(60f, 0f, 110f, 360f, white); drawLine(0f, 300f, 480f, 250f, white) }

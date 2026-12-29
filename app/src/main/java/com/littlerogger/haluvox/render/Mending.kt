@@ -13,14 +13,14 @@ class Mending(val w: Int, val h: Int, val thin: BooleanArray, val wide: List<Sil
     val isEmpty get() = wide.isEmpty() && thin.none { it }
 
     companion object {
-        private const val CORE = 5      // um risco mais largo que o dobro disto já é um buraco
         private const val MOST = 6      // quantos buracos o apagador reconstrói numa foto; o resto se fecha como risco
 
         /** [map] diz, de 0 a 1, o quanto cada ponto parece estragado. */
         fun of(map: FloatArray, w: Int, h: Int, cut: Float = 0.5f): Mending {
             val all = grow(BooleanArray(w * h) { map[it] > cut }, w, h, 2)
-            val core = shrink(all, w, h, CORE)
-            val near = grow(core, w, h, CORE + 2)
+            // Um risco mais largo que o dobro disto já é um buraco: refeito aos poucos, ele ficaria borrado.
+            val half = max(6, max(w, h) / 200)
+            val near = grow(shrink(all, w, h, half), w, h, half + 2)
             val pieces = pieces(BooleanArray(w * h) { all[it] && near[it] }, w, h).sortedByDescending { it.size }
             val thin = all.copyOf()
             val wide = pieces.take(MOST).map { p ->

@@ -30,6 +30,7 @@ São 105 filmes de Kodak, Fujifilm, Polaroid, Ilford, Agfa, Rollei, Lomography e
 - **Edição completa.** Luz, curvas, cores separadas, fundo desfocado, textos, molduras e colagens.
 - **Apagar com um toque.** Toque em uma pessoa, um fio ou um copo, e ele some. O fundo é refeito no próprio celular, com o grão da sua foto.
 - **Foto de papel.** Fotografe uma foto antiga: o Haluvox acha as bordas, endireita e recorta. Se ela ficar pequena, aumente até quatro vezes para imprimir.
+- **Restaurar.** Riscos, mofo e rasgos se fecham e a cor desbotada volta, sem redesenhar o rosto de ninguém. Fotos em preto e branco também ganham cor: essa parte é baixada só se você quiser.
 - **Várias fotos juntas.** Revele um lote com o mesmo filme, iguale a cor a uma foto-guia e monte colagens.
 - **Carrossel e impressão.** Transforme uma sequência em uma tira de 35 mm que atravessa as páginas do Instagram, ou em folhas de 10x15 com margem, instantâneas para cortar ou folha de contato.
 - **Aprende o seu gosto.** Os filmes que você mais salva aparecem primeiro, e isso fica só no seu celular.

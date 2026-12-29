@@ -1,16 +1,13 @@
-- Apagador novo: toque em um objeto e ele some inteiro. O fundo é refeito no próprio celular, sem internet
-- Foto de papel: fotografe uma foto antiga e o Haluvox acha as bordas, endireita e recorta. Fica em Quadro, Cortar
-- Aumentar: fotos pequenas ganham até quatro vezes o tamanho, com os detalhes redesenhados, boas para imprimir
-- O app ficou maior, porque essas inteligências agora vêm dentro dele e suas fotos não vão para lugar nenhum
+- Restaurar: fotos antigas perdem riscos, mofo e rasgos, e a cor desbotada volta. O rosto nunca é redesenhado. Fica em Retoque, Restaurar
+- Colorir: fotos em preto e branco ganham cor. Essa parte vem separada: 133 MB, baixados uma vez só, se você quiser usar
+- Tudo acontece no seu celular, e nenhuma foto é enviada
 
 **English**
-- New eraser: tap an object and all of it disappears. The background is rebuilt on the phone itself, with no internet
-- Paper photos: take a picture of an old print and Haluvox finds the edges, straightens it and crops it. It’s in Frame, Crop
-- Enlarge: small photos grow up to four times, with the details redrawn, ready to print
-- The app is bigger, because this intelligence now comes inside it and your photos don’t go anywhere
+- Restore: old photos lose scratches, mold and tears, and faded color comes back. Faces are never redrawn. It’s in Retouch, Restore
+- Colorize: black-and-white photos gain color. This part comes separately: 133 MB, downloaded just once, if you want to use it
+- It all happens on your phone, and no photo is sent anywhere
 
 **Español**
-- Borrador nuevo: toca un objeto y desaparece entero. El fondo se rehace en el propio teléfono, sin internet
-- Foto de papel: fotografía una foto antigua y Haluvox encuentra los bordes, la endereza y la recorta. Está en Cuadro, Recortar
-- Ampliar: las fotos pequeñas crecen hasta cuatro veces, con los detalles redibujados, listas para imprimir
-- La app es más grande, porque esta inteligencia ahora viene dentro de ella y tus fotos no van a ninguna parte
+- Restaurar: las fotos antiguas pierden rayones, moho y roturas, y el color desvaído vuelve. El rostro nunca se redibuja. Está en Retoque, Restaurar
+- Colorear: las fotos en blanco y negro ganan color. Esta parte viene aparte: 133 MB, que se descargan una sola vez, si quieres usarla
+- Todo ocurre en tu teléfono, y no se envía ninguna foto

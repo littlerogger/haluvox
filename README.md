@@ -30,6 +30,7 @@ There are 105 films from Kodak, Fujifilm, Polaroid, Ilford, Agfa, Rollei, Lomogr
 - **Full editing.** Light, curves, separate colors, blurred background, text, frames and collages.
 - **Erase with a tap.** Tap a person, a wire or a cup and it’s gone. The background is rebuilt on the phone itself, with your photo’s own grain.
 - **Paper photos.** Take a picture of an old print: Haluvox finds the edges, straightens it and crops it. If it comes out small, enlarge it up to four times to print it.
+- **Restore.** Scratches, mold and tears close up and faded color comes back, without redrawing anyone’s face. Black-and-white photos can be colorized too: that part is downloaded only if you want it.
 - **Many photos together.** Develop a batch on the same film, match its color to a guide photo and make collages.
 - **Carousel and print.** Turn a sequence into a 35mm strip that runs across Instagram pages, or into 10x15 cm (4x6 in) sheets with margins, instants to cut out or a contact sheet.
 - **It learns your taste.** The films you save most come up first, and that stays on your phone.
