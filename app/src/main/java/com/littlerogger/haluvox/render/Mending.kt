@@ -2,6 +2,7 @@ package com.littlerogger.haluvox.render
 
 import com.littlerogger.haluvox.model.Silhouette
 import java.util.stream.IntStream
+import kotlin.math.ceil
 import kotlin.math.max
 import kotlin.math.min
 
@@ -13,7 +14,17 @@ class Mending(val w: Int, val h: Int, val thin: BooleanArray, val wide: List<Sil
     val isEmpty get() = wide.isEmpty() && thin.none { it }
 
     companion object {
-        private const val MOST = 6      // quantos buracos o apagador reconstrói numa foto; o resto se fecha como risco
+        private const val MOST = 8      // quantos buracos o apagador reconstrói numa foto; o resto se fecha como risco
+        private const val REACH = 0.6f  // o apagador vê um quadrado do lado menor da foto: um buraco maior que isto não caberia com folga
+
+        /** Um buraco comprido, como uma borda inteira roída, vai para o apagador em partes de até [reach] pontos. */
+        internal fun portions(piece: IntArray, w: Int, reach: Float): List<IntArray> {
+            val x0 = piece.minOf { it % w }; val y0 = piece.minOf { it / w }
+            val across = piece.maxOf { it % w } - x0 + 1; val down = piece.maxOf { it / w } - y0 + 1
+            val nx = ceil(across / reach).toInt(); val ny = ceil(down / reach).toInt()
+            if (nx * ny <= 1) return listOf(piece)
+            return piece.groupBy { (it / w - y0) * ny / down * nx + (it % w - x0) * nx / across }.toSortedMap().values.map { it.toIntArray() }
+        }
 
         /** [map] diz, de 0 a 1, o quanto cada ponto parece estragado. */
         fun of(map: FloatArray, w: Int, h: Int, cut: Float = 0.5f): Mending {
@@ -22,9 +33,9 @@ class Mending(val w: Int, val h: Int, val thin: BooleanArray, val wide: List<Sil
             // Um risco mais largo que o dobro disto já é um buraco: refeito aos poucos, ele ficaria borrado.
             val half = max(6, max(w, h) / 200)
             val near = grow(shrink(all, w, h, half), w, h, half + 2)
-            val pieces = pieces(BooleanArray(w * h) { all[it] && near[it] }, w, h).sortedByDescending { it.size }
+            val holes = pieces(BooleanArray(w * h) { all[it] && near[it] }, w, h).flatMap { portions(it, w, min(w, h) * REACH) }.sortedByDescending { it.size }
             val thin = all.copyOf()
-            val wide = pieces.take(MOST).map { p ->
+            val wide = holes.take(MOST).map { p ->
                 val bits = BooleanArray(w * h)
                 for (i in p) { bits[i] = true; thin[i] = false }
                 Silhouette.of(bits, w, h)
@@ -85,7 +96,8 @@ class Mending(val w: Int, val h: Int, val thin: BooleanArray, val wide: List<Sil
             var floor = Floor(w, h, FloatArray(w * h * 3), FloatArray(w * h))
             for (i in hole.indices) if (!hole[i]) { floor.sure[i] = 1f; for (c in 0..2) floor.rgb[i * 3 + c] = (pixels[i] shr (16 - 8 * c) and 0xFF).toFloat() }
             val floors = arrayListOf(floor)
-            while (min(floor.w, floor.h) > 2 && floors.size < 9 && floor.sure.any { it < 1f }) {
+            // Até um ponto só: num buraco muito largo, parar antes deixaria o meio dele preto.
+            while (max(floor.w, floor.h) > 1 && floor.sure.any { it < 1f }) {
                 val nw = (floor.w + 1) / 2; val nh = (floor.h + 1) / 2
                 val next = Floor(nw, nh, FloatArray(nw * nh * 3), FloatArray(nw * nh))
                 for (y in 0 until nh) for (x in 0 until nw) {
@@ -100,6 +112,7 @@ class Mending(val w: Int, val h: Int, val thin: BooleanArray, val wide: List<Sil
                 }
                 floors += next; floor = next
             }
+            if (floor.sure.all { it == 0f }) return // não há nada em volta de onde tirar
             for (n in floors.size - 2 downTo 0) {
                 val f = floors[n]; val up = floors[n + 1]
                 for (y in 0 until f.h) for (x in 0 until f.w) {

@@ -34,16 +34,18 @@ class Eraser(private val context: Context, private val engine: Engine) {
     /**
      * Apaga os [strokes] em sequência. [guide] é a foto em resolução de trabalho, usada para decidir; [photo] é a que muda.
      * Os fundos ficam guardados por [name] (o negativo) e pelo que já tinha sido apagado, para não pensar duas vezes.
+     * [together] diz que os [strokes] são estragos de uma mesma foto: ao refazer um, a IA sabe que os outros também não valem.
      * [onSimple] avisa que a IA não pôde trabalhar e valeu a cópia de retalhos.
      */
-    suspend fun erase(photo: Bitmap, guide: Bitmap, strokes: List<Stroke>, name: String, before: List<Stroke> = emptyList(), onSimple: () -> Unit = {}): Bitmap = withContext(Dispatchers.Default) {
+    suspend fun erase(photo: Bitmap, guide: Bitmap, strokes: List<Stroke>, name: String, before: List<Stroke> = emptyList(), together: Boolean = false, onSimple: () -> Unit = {}): Bitmap = withContext(Dispatchers.Default) {
         if (strokes.isEmpty()) return@withContext photo
         val small = guide.copy(Bitmap.Config.ARGB_8888, true)
         val large = if (photo === guide) null else photo.copy(Bitmap.Config.ARGB_8888, true)
         val past = ArrayList(before)
-        for (s in strokes) {
+        for ((n, s) in strokes.withIndex()) {
             past += s
-            val backing = if (s.rebuilt) backing(small, s, key(name, past)) else null
+            val others = if (together) strokes.drop(n + 1).mapNotNull { it.shape } else emptyList()
+            val backing = if (s.rebuilt) backing(small, s, others, key(name, past)) else null
             if (backing != null) {
                 paint(small, backing, s, 1f)
                 large?.let { paint(it, backing, s, max(it.width, it.height) / max(small.width, small.height).toFloat()) }
@@ -56,7 +58,7 @@ class Eraser(private val context: Context, private val engine: Engine) {
     }
 
     /** Null quando não há o que reconstruir ou o aparelho não tem memória para a IA. */
-    private suspend fun backing(photo: Bitmap, s: Stroke, key: String): Backing? {
+    private suspend fun backing(photo: Bitmap, s: Stroke, others: List<Silhouette>, key: String): Backing? {
         val hole = cover(s, photo.width, photo.height, Rect(0, 0, photo.width, photo.height), GROW * max(photo.width, photo.height), 0f)
         val box = bounds(hole, photo.width, photo.height) ?: return null
         // Um quadrado com o dobro do buraco: a IA precisa ver o que há em volta.
@@ -68,9 +70,18 @@ class Eraser(private val context: Context, private val engine: Engine) {
         val steps = Bitmap.createBitmap(photo, x0, y0, side, side).let { cut -> if (side >= 2 * size) Bitmap.createScaledBitmap(cut, side / 2, side / 2, true) else cut }
         Canvas(square).drawBitmap(steps, null, Rect(0, 0, size, size), SMOOTH)
         val seen = Photos.pixels(square)
+        val void = if (others.isEmpty()) null else BooleanArray(size * size).also { v ->
+            for (o in others) {
+                val bits = o.toBits(); val k = o.w / photo.width.toFloat()
+                for (i in v.indices) {
+                    val x = ((x0 + (i % size + 0.5f) * side / size) * k).toInt().coerceIn(0, o.w - 1); val y = ((y0 + (i / size + 0.5f) * side / size) * k).toInt().coerceIn(0, o.h - 1)
+                    if (bits[y * o.w + x]) v[i] = true
+                }
+            }
+        }
         val gap = BooleanArray(size * size) { i ->
             val x = x0 + (i % size + 0.5f) * side / size; val y = y0 + (i / size + 0.5f) * side / size
-            hole[y.toInt().coerceAtMost(photo.height - 1) * photo.width + x.toInt().coerceAtMost(photo.width - 1)].toInt() and 0xFF > 40
+            hole[y.toInt().coerceAtMost(photo.height - 1) * photo.width + x.toInt().coerceAtMost(photo.width - 1)].toInt() and 0xFF > 40 || void?.get(i) == true
         }
         if (gap.none { it } || gap.count { it } > gap.size * FULL) return null
         val fill = remembered(key) ?: (if (engine.fits(Brain.REBUILD)) imagine(seen, gap) else null)?.also { remember(key, it) } ?: return null

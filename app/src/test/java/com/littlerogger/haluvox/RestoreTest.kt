@@ -85,9 +85,22 @@ class RestoreTest {
         val w = 400; val h = 100
         val map = FloatArray(w * h) { i -> if (hypot(i % w % 40 - 20f, i / w - 50f) < 9 + i % w / 40 * 0.5f) 1f else 0f }
         val m = Mending.of(map, w, h)
-        assertEquals(6, m.wide.size)
+        assertEquals(8, m.wide.size)
         assertTrue("o menor fecha com o que está em volta", m.thin[50 * w + 20])
         assertTrue("o maior vai para o apagador", m.wide[0].toBits()[50 * w + 380])
+    }
+
+    @Test fun `uma borda inteira roida vai em partes que o apagador alcanca`() {
+        val w = 600; val h = 400
+        val m = Mending.of(FloatArray(w * h) { i -> if (i / w >= 330 || (i % w < 40 && i / w > 100)) 1f else 0f }, w, h)
+        val all = BooleanArray(w * h)
+        for (s in m.wide) {
+            val bits = s.toBits(); val on = bits.indices.filter { bits[it] }
+            assertTrue("largura", on.maxOf { it % w } - on.minOf { it % w } < 240 && on.maxOf { it / w } - on.minOf { it / w } < 240)
+            for (i in on) { assertFalse("um ponto em duas partes", all[i]); all[i] = true }
+        }
+        assertTrue("nada ficou de fora", (0 until w * h).none { (it / w >= 330) && !all[it] && !m.thin[it] })
+        assertTrue(m.wide.size in 3..8)
     }
 
     @Test fun `o risco some num degrade e o resto fica intacto`() {

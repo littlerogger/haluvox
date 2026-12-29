@@ -278,7 +278,7 @@ class EditorViewModel(app: Application, private val saved: SavedStateHandle) : A
                         key.erased.isEmpty() -> whole
                         before != null && before.first === whole && before.second == key.erased -> before.third
                         before != null && before.first === whole && key.erased.size > before.second.size && key.erased.subList(0, before.second.size) == before.second ->
-                            core.eraser.erase(before.third, before.third, key.erased.drop(before.second.size), negative, before.second, ::simply)
+                            core.eraser.erase(before.third, before.third, key.erased.drop(before.second.size), negative, before.second, onSimple = ::simply)
                         else -> core.eraser.erase(whole, whole, key.erased, negative, onSimple = ::simply)
                     }
                     healed = if (key.erased.isEmpty()) null else Triple(whole, key.erased, clear)

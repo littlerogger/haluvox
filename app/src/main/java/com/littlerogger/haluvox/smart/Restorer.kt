@@ -43,9 +43,9 @@ class Restorer(context: Context, private val engine: Engine, private val eraser:
         val large = if (photo === guide) null else photo.copy(Bitmap.Config.ARGB_8888, true).also { close(it, mending) }
         if (mending.wide.isEmpty()) return@withContext (large ?: small) to small
         val strokes = mending.wide.map { Stroke(emptyList(), 0.03f, it, rebuilt = true) }
-        val outSmall = eraser.erase(small, small, strokes, "$name#restauro", onSimple = onSimple)
+        val outSmall = eraser.erase(small, small, strokes, "$name#restauro-2", together = true, onSimple = onSimple)
         // Os fundos já foram imaginados na linha de cima: aqui só entram na foto grande.
-        val outLarge = large?.let { eraser.erase(it, small, strokes, "$name#restauro") }
+        val outLarge = large?.let { eraser.erase(it, small, strokes, "$name#restauro-2", together = true) }
         (outLarge ?: outSmall) to outSmall
     }
 
