@@ -25,14 +25,15 @@ texto('''
 - O Colab avisa que o caderno não foi feito pelo Google. Toque em **Executar assim mesmo**.
 - Ele pede para usar o seu Google Drive. É para guardar o treino: se a conexão cair, rode tudo de novo e ele **continua de onde parou**.
 - Leva cerca de **1 hora e 20 minutos**. Deixe esta página aberta.
+- **Já treinou antes?** Ele aproveita o que está no seu Drive e treina só os minutos que faltam até o número escolhido abaixo.
 - No fim ele baixa o arquivo **haluvox-restaurar.zip**. É esse arquivo que vai para o app. Uma cópia fica no Drive, na pasta **Haluvox**.
 
-A IA aprende com fotos boas estragadas de propósito: riscos, dobras, mofo, pedaços soltos e cor desbotada. Ela só marca o estrago e corrige a cor. Não redesenha a foto, então não inventa rosto.
+A IA aprende com fotos boas estragadas de propósito: riscos, dobras, mofo, bordas roídas, pedaços soltos e cor desbotada. Ela só marca o estrago e corrige a cor. Não redesenha a foto, então não inventa rosto.
 ''')
 
 codigo('''
-#@markdown Quantos minutos treinar. Uma hora é um bom começo.
-MINUTOS = 60 #@param {type:"slider", min:10, max:240, step:10}
+#@markdown Quantos minutos treinar, contando os que já foram feitos. Do zero, uma hora já dá um bom resultado.
+MINUTOS = 120 #@param {type:"slider", min:10, max:240, step:10}
 #@markdown Quantas fotos usar no treino.
 FOTOS = 6000 #@param {type:"slider", min:1000, max:12000, step:1000}
 
