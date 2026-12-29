@@ -73,12 +73,17 @@ class Restorer(context: Context, private val engine: Engine, private val eraser:
         val grid = ask(Photos.pixels(Photos.square(guide, TILE)))[1]
         val w = guide.width; val h = guide.height
         val map = search(guide)
-        for (k in FARTHER) {
+        suspend fun farther(k: Float, enough: Int, into: FloatArray) {
             val fw = (w * k).toInt(); val fh = (h * k).toInt()
-            if (max(fw, fh) < FAR_ENOUGH || min(fw, fh) < 2) continue
+            if (max(fw, fh) < enough || min(fw, fh) < 2) return
             val far = search(Photos.smaller(guide, fw, fh))
-            for (y in 0 until h) for (x in 0 until w) { val i = y * w + x; map[i] = max(map[i], between(far, fw, fh, (x + 0.5f) * fw / w - 0.5f, (y + 0.5f) * fh / h - 0.5f)) }
+            for (y in 0 until h) for (x in 0 until w) { val i = y * w + x; into[i] = max(into[i], between(far, fw, fh, (x + 0.5f) * fw / w - 0.5f, (y + 0.5f) * fh / h - 0.5f)) }
         }
+        for (k in FARTHER) farther(k, FAR_ENOUGH, map)
+        // De mais longe ainda ela acha bordas roídas, mas também se engana com objetos: esse olhar só vale na beirada.
+        val bold = map.copyOf()
+        for (side in SMALL) if (side < max(w, h)) farther(side / max(w, h).toFloat(), 1, bold)
+        Mending.edges(map, bold, w, h, CUT)
         ByteArray(w * h) { (map[it] * 255f + 0.5f).toInt().coerceIn(0, 255).toByte() } to grid
     }
 
@@ -166,8 +171,9 @@ class Restorer(context: Context, private val engine: Engine, private val eraser:
         private const val EDGE = 48
         private const val KEPT = 12
         private val FARTHER = floatArrayOf(0.6f, 0.36f)
+        private val SMALL = intArrayOf(330, 200) // em pontos: é o tamanho em que ela reconhece uma borda roída, seja qual for a foto
         private const val FAR_ENOUGH = 280 // menor que isto, já não se distingue uma mancha de um botão
-        private const val CUT = 0.25f      // medido em fotos boas: marca 0,02% delas sem haver estrago
+        private const val CUT = 0.25f      // medido em fotos boas: marca 0,01% do miolo delas sem haver estrago
 
         /** O valor de [map] entre quatro pontos vizinhos. */
         fun between(map: FloatArray, w: Int, h: Int, x: Float, y: Float): Float {

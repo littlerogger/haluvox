@@ -90,6 +90,16 @@ class RestoreTest {
         assertTrue("o maior vai para o apagador", m.wide[0].toBits()[50 * w + 380])
     }
 
+    @Test fun `na beirada basta desconfiar, no meio nao`() {
+        val w = 60; val h = 40
+        val bold = FloatArray(w * h) { i -> val x = i % w; val y = i / w; if (y >= 34) (if (x < 10) 0.9f else 0.02f) else if (x in 20..30 && y in 10..20) (if (x == 25) 0.9f else 0.02f) else if (x < 3 && y < 20) 0.02f else 0f }
+        val map = FloatArray(w * h)
+        Mending.edges(map, bold, w, h, 0.25f)
+        assertTrue("a faixa de baixo inteira", (34 until h).all { y -> (0 until w).all { map[y * w + it] == 1f } })
+        assertEquals("no meio da foto nada muda", 0f, map[15 * w + 25])
+        assertEquals("só desconfiança, sem nenhuma certeza, não vale", 0f, map[5 * w + 1])
+    }
+
     @Test fun `uma borda inteira roida vai em partes que o apagador alcanca`() {
         val w = 600; val h = 400
         val m = Mending.of(FloatArray(w * h) { i -> if (i / w >= 330 || (i % w < 40 && i / w > 100)) 1f else 0f }, w, h)

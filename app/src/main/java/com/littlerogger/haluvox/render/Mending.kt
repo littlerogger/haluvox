@@ -43,6 +43,19 @@ class Mending(val w: Int, val h: Int, val thin: BooleanArray, val wide: List<Sil
             return Mending(w, h, thin, wide)
         }
 
+        private const val DOUBT = 0.01f // na beirada, basta a IA desconfiar
+
+        /**
+         * Completa em [map] as bordas roídas: parte do que [bold] tem certeza de estar estragado, encostado na beirada da foto, e
+         * segue até onde ele só desconfia. No meio da foto isso apagaria objetos, então ali nada muda.
+         */
+        fun edges(map: FloatArray, bold: FloatArray, w: Int, h: Int, cut: Float) {
+            for (p in pieces(BooleanArray(w * h) { bold[it] > DOUBT }, w, h)) {
+                if (p.none { bold[it] > cut } || p.none { it % w <= 1 || it % w >= w - 2 || it / w <= 1 || it / w >= h - 2 }) continue
+                for (i in p) map[i] = 1f
+            }
+        }
+
         internal fun grow(bits: BooleanArray, w: Int, h: Int, r: Int) = spread(bits, w, h, r, true)
         internal fun shrink(bits: BooleanArray, w: Int, h: Int, r: Int) = spread(bits, w, h, r, false)
 
