@@ -549,7 +549,7 @@
     <string name="restore_mend">Consertar</string>
     <string name="restore_tint">Recuperar a cor</string>
     <string name="restore_paint">Colorir</string>
-    <string name="restore_about">Para fotos antigas. Consertar fecha riscos, manchas e rasgos; Recuperar a cor desfaz o desbotado. O rosto nunca é redesenhado. Segure a foto para comparar.</string>
+    <string name="restore_about">Para fotos antigas. Consertar refaz só o que está estragado: riscos, manchas e rasgos. Recuperar a cor desfaz o desbotado. Segure a foto para comparar.</string>
     <string name="paint_amount">Cores novas</string>
     <string name="paint_guess">As cores são um palpite da IA, não as cores reais da época.</string>
     <string name="paint_q">Baixar o Colorir?</string>

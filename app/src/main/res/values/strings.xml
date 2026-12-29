@@ -550,7 +550,7 @@
     <string name="restore_mend">Repair</string>
     <string name="restore_tint">Recover color</string>
     <string name="restore_paint">Colorize</string>
-    <string name="restore_about">For old photos. Repair closes scratches, stains and tears; Recover color undoes the fading. Faces are never redrawn. Press and hold the photo to compare.</string>
+    <string name="restore_about">For old photos. Repair redoes only what’s damaged: scratches, stains and tears. Recover color undoes the fading. Press and hold the photo to compare.</string>
     <string name="paint_amount">New colors</string>
     <string name="paint_guess">The colors are the AI’s guess, not the real colors of the time.</string>
     <string name="paint_q">Download Colorize?</string>

@@ -17,7 +17,8 @@ class Mending(val w: Int, val h: Int, val thin: BooleanArray, val wide: List<Sil
 
         /** [map] diz, de 0 a 1, o quanto cada ponto parece estragado. */
         fun of(map: FloatArray, w: Int, h: Int, cut: Float = 0.5f): Mending {
-            val all = grow(BooleanArray(w * h) { map[it] > cut }, w, h, 2)
+            // Uma folga em volta, que pega a borda macia do risco; numa foto pequena ela comeria o que está ao lado.
+            val all = grow(BooleanArray(w * h) { map[it] > cut }, w, h, if (max(w, h) < 900) 1 else 2)
             // Um risco mais largo que o dobro disto já é um buraco: refeito aos poucos, ele ficaria borrado.
             val half = max(6, max(w, h) / 200)
             val near = grow(shrink(all, w, h, half), w, h, half + 2)

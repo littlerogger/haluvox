@@ -549,7 +549,7 @@
     <string name="restore_mend">Reparar</string>
     <string name="restore_tint">Recuperar el color</string>
     <string name="restore_paint">Colorear</string>
-    <string name="restore_about">Para fotos antiguas. Reparar cierra rayones, manchas y roturas; Recuperar el color deshace el desvaído. El rostro nunca se redibuja. Mantén pulsada la foto para comparar.</string>
+    <string name="restore_about">Para fotos antiguas. Reparar rehace solo lo dañado: rayones, manchas y roturas. Recuperar el color deshace el desvaído. Mantén pulsada la foto para comparar.</string>
     <string name="paint_amount">Colores nuevos</string>
     <string name="paint_guess">Los colores son una suposición de la IA, no los colores reales de la época.</string>
     <string name="paint_q">¿Descargar Colorear?</string>
