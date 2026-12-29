@@ -86,6 +86,7 @@ import com.littlerogger.haluvox.model.MarkKind
 import com.littlerogger.haluvox.model.Mood
 import com.littlerogger.haluvox.model.Param
 import com.littlerogger.haluvox.model.ParamGroup
+import com.littlerogger.haluvox.model.Restored
 import com.littlerogger.haluvox.render.Marks
 import com.littlerogger.haluvox.tr
 import com.littlerogger.haluvox.ui.kit.ActionRow
@@ -631,7 +632,7 @@ private fun TextSheet(mark: Mark, onClose: () -> Unit, onDone: (String) -> Unit)
 @Composable
 fun RetouchPanel(model: EditorViewModel, ui: EditorUi, tab: RetouchTab, onTab: (RetouchTab) -> Unit, touching: Boolean, onTouching: (Boolean) -> Unit, brush: Float, onBrush: (Float) -> Unit, lamp: Lamp, onLamp: (Lamp) -> Unit) = Column(Modifier.padding(top = 2.dp, bottom = 8.dp)) {
     val back = ui.edit.look.backdrop
-    SubTabs(RetouchTab.entries, tab, { it.label }, { t -> when (t) { RetouchTab.ERASE -> ui.edit.erased.isNotEmpty(); RetouchTab.LIGHT -> ui.edit.lights.isNotEmpty(); RetouchTab.BACKDROP -> back.mode != BackdropMode.NONE } }, onTab)
+    SubTabs(RetouchTab.entries, tab, { it.label }, { t -> when (t) { RetouchTab.ERASE -> ui.edit.erased.isNotEmpty(); RetouchTab.RESTORE -> ui.edit.restored != null; RetouchTab.LIGHT -> ui.edit.lights.isNotEmpty(); RetouchTab.BACKDROP -> back.mode != BackdropMode.NONE } }, onTab)
     if (tab == RetouchTab.ERASE) {
         LazyRow(contentPadding = RowEdge, horizontalArrangement = RowGap) {
             item { Pill(tr(R.string.erase_touch), touching) { onTouching(true) } }
@@ -642,6 +643,17 @@ fun RetouchPanel(model: EditorViewModel, ui: EditorUi, tab: RetouchTab, onTab: (
             Modifier.padding(horizontal = 16.dp, vertical = 8.dp), style = Tokens.Type.small, color = Tokens.colors.secondary,
         )
         if (!touching) PrecisionRulerSlider(tr(R.string.brush), brush, onBrush, {}, Modifier.padding(top = 4.dp), min = 0.01f, max = 0.1f, default = 0.03f, step = 0.001f, format = { "%.1f%%".format(Words.locale, it * 200) })
+        return@Column
+    }
+    if (tab == RetouchTab.RESTORE) {
+        val old = ui.edit.restored
+        LazyRow(contentPadding = RowEdge, horizontalArrangement = RowGap) {
+            item { Pill(tr(R.string.restore_off), old == null) { model.restore(null) } }
+            item { Pill(tr(R.string.restore_all), old?.mend == true) { model.restore(Restored(true, old?.color ?: 1f)) } }
+            item { Pill(tr(R.string.restore_color), old?.mend == false) { model.restore(Restored(false, old?.color?.takeIf { it > 0f } ?: 1f)) } }
+        }
+        Text(tr(R.string.restore_about), Modifier.padding(horizontal = 16.dp, vertical = 8.dp), style = Tokens.Type.small, color = Tokens.colors.secondary)
+        if (old != null) PrecisionRulerSlider(tr(R.string.restore_amount), old.color, { model.restore(old.copy(color = it), commit = false) }, model::settle, min = 0f, max = 1f, default = 1f, step = 0.01f, format = { "${(it * 100).roundToInt()}%" })
         return@Column
     }
     if (tab == RetouchTab.LIGHT) {

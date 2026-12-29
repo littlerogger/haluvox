@@ -545,6 +545,13 @@
 
     <!-- Editor: retoque -->
     <string name="erase_area">Rub over what you want to erase</string>
+    <string name="restore">Restore</string>
+    <string name="restoring">Restoring the old photo</string>
+    <string name="restore_off">Off</string>
+    <string name="restore_all">Repair and color</string>
+    <string name="restore_color">Color only</string>
+    <string name="restore_amount">Color recovered</string>
+    <string name="restore_about">For old photos: closes scratches, stains and tears, and brings back faded color. Faces are never redrawn. Press and hold the photo to compare.</string>
     <string name="erase_about">Run your finger over what you want to erase. It’s also good for shadows and leftovers. Two fingers zoom in.</string>
     <string name="erase_touch">Tap the object</string>
     <string name="erase_touch_area">Tap what you want to erase</string>

@@ -544,6 +544,13 @@
 
     <!-- Editor: retoque -->
     <string name="erase_area">Passe o dedo sobre o que quer apagar</string>
+    <string name="restore">Restaurar</string>
+    <string name="restoring">Restaurando a foto antiga</string>
+    <string name="restore_off">Desligado</string>
+    <string name="restore_all">Consertar e dar cor</string>
+    <string name="restore_color">Só a cor</string>
+    <string name="restore_amount">Cor recuperada</string>
+    <string name="restore_about">Para fotos antigas: fecha riscos, manchas e rasgos e traz de volta a cor desbotada. O rosto nunca é redesenhado. Segure a foto para comparar.</string>
     <string name="erase_about">Passe o dedo sobre o que quer apagar. Serve também para sombras e restos. Dois dedos aproximam.</string>
     <string name="erase_touch">Tocar no objeto</string>
     <string name="erase_touch_area">Toque no que quer apagar</string>

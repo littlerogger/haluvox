@@ -25,6 +25,7 @@ import com.littlerogger.haluvox.render.shrinkTo
 import com.littlerogger.haluvox.smart.Engine
 import com.littlerogger.haluvox.smart.Enlarger
 import com.littlerogger.haluvox.smart.Eraser
+import com.littlerogger.haluvox.smart.Restorer
 import com.littlerogger.haluvox.smart.People
 import com.littlerogger.haluvox.smart.PersonFinder
 import com.littlerogger.haluvox.tr
@@ -51,8 +52,8 @@ enum class Motion(private val word: Int, private val about: Int, val seconds: In
     val detail get() = tr(about)
 }
 
-/** Da foto original à imagem pronta: apagar, enquadrar, revelar, emoldurar e carimbar, nessa ordem. */
-class Darkroom(context: Context, val renderer: GlRenderer, private val library: Library, private val engine: Engine = Engine(context), private val eraser: Eraser = Eraser(context, engine)) {
+/** Da foto original à imagem pronta: restaurar, apagar, enquadrar, revelar, emoldurar e carimbar, nessa ordem. */
+class Darkroom(context: Context, val renderer: GlRenderer, private val library: Library, private val engine: Engine = Engine(context), private val eraser: Eraser = Eraser(context, engine), private val restorer: Restorer = Restorer(context, engine, eraser)) {
     private val enlarger = Enlarger(engine)
     private val finder = PersonFinder()
     val marks = Marks(context)
@@ -93,8 +94,16 @@ class Darkroom(context: Context, val renderer: GlRenderer, private val library: 
         var base = Photos.decode(photo, limit)
         onProgress(0.12f)
         val looks = edit.look.seeksPeople
-        val guide = if (edit.erased.isEmpty() && !looks) null else Photos.decode(photo, PREVIEW)
-        if (guide != null && edit.erased.isNotEmpty()) base = eraser.erase(base, guide, edit.erased, photo.path).also { if (it !== base) base.recycle() }
+        val old = edit.restored
+        val guide = if (edit.erased.isEmpty() && old == null && !looks) null else Photos.decode(photo, PREVIEW)
+        if (guide != null) {
+            fun next(b: Bitmap) { if (b !== base) { base.recycle(); base = b } }
+            var work: Bitmap = guide
+            if (old?.mend == true) restorer.mend(base, guide, photo.path).let { (large, small) -> next(large); work = small }
+            if (edit.erased.isNotEmpty()) next(eraser.erase(base, work, edit.erased, edit.negative(photo.path)))
+            if (old != null && old.color > 0f) next(restorer.tint(base, guide, photo.path, old.color))
+            if (work !== guide && work !== base) work.recycle()
+        }
         val people = if (looks) people(photo) { guide!! } else People.NOBODY
         if (guide !== base) guide?.recycle()
         var framed = Photos.transform(base, edit.geometry)

@@ -23,6 +23,7 @@ import com.littlerogger.haluvox.render.Photos
 import com.littlerogger.haluvox.render.ThumbLab
 import com.littlerogger.haluvox.smart.Engine
 import com.littlerogger.haluvox.smart.Eraser
+import com.littlerogger.haluvox.smart.Restorer
 import com.littlerogger.haluvox.smart.Taste
 import java.io.FileNotFoundException
 import java.io.IOException
@@ -58,7 +59,8 @@ class Haluvox : Application() {
     val library by lazy { Library(this) }
     val engine by lazy { Engine(this) }
     val eraser by lazy { Eraser(this, engine) }
-    val darkroom by lazy { Darkroom(this, renderer, library, engine, eraser) }
+    val restorer by lazy { Restorer(this, engine, eraser) }
+    val darkroom by lazy { Darkroom(this, renderer, library, engine, eraser, restorer) }
     val exporter by lazy { Exporter(this, darkroom) }
     val projects by lazy { Projects(this) }
     val settings by lazy { Settings(this) }

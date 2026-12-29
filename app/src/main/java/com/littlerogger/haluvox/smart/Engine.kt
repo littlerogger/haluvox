@@ -28,6 +28,8 @@ enum class Brain(internal val file: String, internal val gpu: Boolean, internal 
     TOUCH("ia/achar_tocar.tflite", gpu = false),
     /** Amplia quatro vezes: Real-ESRGAN. */
     ENLARGE("ia/aumentar.tflite", gpu = true),
+    /** Acha o estrago e a cor perdida de uma foto antiga. Treinada para o Haluvox, com treino/restaurar.ipynb. */
+    RESTORE("ia/restaurar.tflite", gpu = true),
 }
 
 /**

@@ -97,7 +97,7 @@ enum class FrameTab(private val word: Int) {
 }
 
 enum class RetouchTab(private val word: Int) {
-    ERASE(R.string.erase), LIGHT(R.string.light), BACKDROP(R.string.backdrop);
+    ERASE(R.string.erase), RESTORE(R.string.restore), LIGHT(R.string.light), BACKDROP(R.string.backdrop);
 
     val label get() = tr(word)
 }
@@ -137,7 +137,7 @@ fun EditorScreen(model: EditorViewModel, ui: EditorUi, onExport: () -> Unit, onB
 
     val stage = when {
         tab == Tab.FRAME && frameTab == FrameTab.CROP -> if (cornering) Stage.SHEET else Stage.CROP
-        tab == Tab.RETOUCH && retouchTab != RetouchTab.BACKDROP -> Stage.RETOUCH
+        tab == Tab.RETOUCH && (retouchTab == RetouchTab.ERASE || retouchTab == RetouchTab.LIGHT) -> Stage.RETOUCH
         else -> Stage.DEVELOP
     }
     val marking = tab == Tab.FRAME && (frameTab == FrameTab.TEXT || frameTab == FrameTab.STAMPS)
@@ -153,6 +153,7 @@ fun EditorScreen(model: EditorViewModel, ui: EditorUi, onExport: () -> Unit, onB
             Photo(model, ui, proof, original, marking, ratio, brush.takeIf { !touching }, lamp.takeIf { retouchTab == RetouchTab.LIGHT }, mark, { mark = it }) { full = true }
             if (strip) TestStrip(model, ui.edit.look) { strip = false }
             val waiting = when {
+                ui.restoring -> tr(R.string.restoring)
                 ui.healing -> tr(R.string.rebuilding)
                 ui.person == Person.LOOKING -> tr(R.string.looking_person)
                 proof == null && LocalPassage.current?.leaving != true -> tr(R.string.developing)
@@ -298,7 +299,7 @@ private fun EditState.touches(t: Tab, catalog: FilmCatalog): Boolean = when (t) 
     // O corpo que vem com o filme não conta como mudança.
     Tab.TEXTURE -> catalog.body(look).let { body -> look.values.any { (p, v) -> p.group == com.littlerogger.haluvox.model.ParamGroup.EFFECT && v != body[p] } }
     Tab.FRAME -> geometry != com.littlerogger.haluvox.model.Geometry() || look.frame != com.littlerogger.haluvox.model.FrameStyle.NONE || look.dateStamp || marks.isNotEmpty()
-    Tab.RETOUCH -> erased.isNotEmpty() || lights.isNotEmpty() || look.backdrop.mode != BackdropMode.NONE
+    Tab.RETOUCH -> erased.isNotEmpty() || restored != null || lights.isNotEmpty() || look.backdrop.mode != BackdropMode.NONE
 }
 
 /** Foto em tela cheia: deslizar passa pelos filmes da aba [group] que está aberta. */

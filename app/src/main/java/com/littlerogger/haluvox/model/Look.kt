@@ -287,8 +287,11 @@ data class Chance(val base: Int = 0, val turns: Map<Param, Int> = emptyMap()) {
 data class EditState(
     val look: Look = Look(), val geometry: Geometry = Geometry(), val style: Look = Look(),
     val erased: List<Stroke> = emptyList(), val marks: List<Mark> = emptyList(),
-    val lights: List<Light> = emptyList(), val chance: Chance = Chance(),
+    val lights: List<Light> = emptyList(), val chance: Chance = Chance(), val restored: Restored? = null,
 ) {
+    /** O nome da foto [path] para o apagador: o fundo imaginado muda se os riscos em volta foram consertados. */
+    fun negative(path: String) = if (restored?.mend == true) "$path#consertada" else path
+
     /** Nada foi feito nesta foto. */
     val isBlank get() = copy(chance = Chance()) == EditState()
 
@@ -296,12 +299,14 @@ data class EditState(
         .put("look", look.toJson()).put("geometry", geometry.toJson()).put("style", style.toJson())
         .put("erased", JSONArray(erased.map { it.toJson() })).put("marks", JSONArray(marks.map { it.toJson() }))
         .put("lights", JSONArray(lights.map { it.toJson() })).put("chance", chance.toJson())
+        .apply { restored?.let { put("restored", it.toJson()) } }
 
     companion object {
         fun fromJson(o: JSONObject) = EditState(
             Look.fromJson(o.getJSONObject("look")), Geometry.fromJson(o.getJSONObject("geometry")), Look.fromJson(o.getJSONObject("style")),
             o.optJSONArray("erased").objects(Stroke::fromJson), o.optJSONArray("marks").objects(Mark::fromJson),
             o.optJSONArray("lights").objects(Light::fromJson), o.optJSONObject("chance")?.let(Chance::fromJson) ?: Chance(),
+            o.optJSONObject("restored")?.let(Restored::fromJson),
         )
     }
 }

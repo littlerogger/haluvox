@@ -544,6 +544,13 @@
 
     <!-- Editor: retoque -->
     <string name="erase_area">Pasa el dedo sobre lo que quieras borrar</string>
+    <string name="restore">Restaurar</string>
+    <string name="restoring">Restaurando la foto antigua</string>
+    <string name="restore_off">Apagado</string>
+    <string name="restore_all">Reparar y dar color</string>
+    <string name="restore_color">Solo el color</string>
+    <string name="restore_amount">Color recuperado</string>
+    <string name="restore_about">Para fotos antiguas: cierra rayones, manchas y roturas y recupera el color desvaído. El rostro nunca se redibuja. Mantén pulsada la foto para comparar.</string>
     <string name="erase_about">Pasa el dedo sobre lo que quieres borrar. Sirve también para sombras y restos. Dos dedos acercan.</string>
     <string name="erase_touch">Tocar el objeto</string>
     <string name="erase_touch_area">Toca lo que quieres borrar</string>
