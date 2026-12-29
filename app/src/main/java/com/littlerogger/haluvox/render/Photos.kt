@@ -114,6 +114,13 @@ object Photos {
 
     fun uncropped(geometry: Geometry) = geometry.copy(crop = Crop.FULL)
 
+    /** [photo] reduzida a [w] x [h], pela metade de cada vez: de uma vez só, os riscos finos sumiriam ou viriam serrilhados. */
+    fun smaller(photo: Bitmap, w: Int, h: Int): Bitmap {
+        var now = photo
+        while (now.width >= 2 * w && now.height >= 2 * h) now = Bitmap.createScaledBitmap(now, now.width / 2, now.height / 2, true)
+        return if (now.width == w && now.height == h) now else Bitmap.createScaledBitmap(now, w, h, true)
+    }
+
     /** A foto inteira espremida num quadrado de [side] pontos, sem serrilhado: é como as IAs a veem. */
     fun square(photo: Bitmap, side: Int): Bitmap {
         val soft = if (minOf(photo.width, photo.height) >= 2 * side) Bitmap.createScaledBitmap(photo, photo.width / 2, photo.height / 2, true) else photo

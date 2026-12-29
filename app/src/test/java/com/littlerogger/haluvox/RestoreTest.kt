@@ -114,6 +114,13 @@ class RestoreTest {
         assertEquals("a borda da foto não come o buraco", w * h, Mending.shrink(BooleanArray(w * h) { true }, w, h, 2).count { it })
     }
 
+    @Test fun `o mapa visto de longe volta ao tamanho da foto`() {
+        val map = FloatArray(4 * 3) { it % 4 * 0.1f + it / 4 }
+        assertEquals(1.15f, Restorer.between(map, 4, 3, 1.5f, 1f), 1e-5f)
+        assertEquals("fora da foto vale a borda", 0f, Restorer.between(map, 4, 3, -0.4f, -0.4f), 1e-5f)
+        assertEquals(2.3f, Restorer.between(map, 4, 3, 3.4f, 2.4f), 1e-5f)
+    }
+
     @Test fun `os pedacos cobrem a foto toda`() {
         for (n in listOf(300, 512, 513, 900, 1200, 1600)) {
             val cuts = Restorer.cuts(n)

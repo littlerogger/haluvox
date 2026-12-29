@@ -60,7 +60,7 @@ Para criar uma câmera nova, acrescente uma entrada em `model/Cameras.kt`. O nom
 - `treinar.py` tem o modelo e o treino. O modelo responde duas coisas: onde está o estrago e como a cor desbotou. Ele não desenha nada, então não inventa rosto. Quem preenche os buracos é o apagador.
 - `restaurar.ipynb` é o caderno do Colab, com tudo dentro: abrir, *Executar tudo* e esperar. Não edite à mão: mude os dois arquivos acima e rode `python3 treino/montar_caderno.py`.
 
-As fotos do treino são do [Open Images](https://storage.googleapis.com/openimages/web/index.html), com licença CC BY 2.0, e a base do modelo é a EfficientNet-Lite0 da biblioteca timm (Apache-2.0). O arquivo pronto vai para `app/src/main/assets/ia/restaurar.tflite`.
+As fotos do treino são do [Open Images](https://storage.googleapis.com/openimages/web/index.html), com licença CC BY 2.0, e a base do modelo é a EfficientNet-Lite0 da biblioteca timm (Apache-2.0). O arquivo pronto vai para `app/src/main/assets/ia/restaurar.tflite`. As notas do treino são de estragos inventados; nas fotos de verdade a IA fica tímida, e por isso o app a faz olhar cada foto de três distâncias e aceita marcas menos seguras (`smart/Restorer.kt`). O que está no app hoje treinou 60 minutos com 6.000 fotos.
 
 ## Idiomas
 

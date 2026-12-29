@@ -63,13 +63,29 @@ class Restorer(context: Context, private val engine: Engine, private val eraser:
         return study
     }
 
-    private fun study(map: ByteArray, grid: FloatArray, w: Int, h: Int) = Study(Mending.of(FloatArray(map.size) { (map[it].toInt() and 0xFF) / 255f }, w, h), Recolor(grid))
+    private fun study(map: ByteArray, grid: FloatArray, w: Int, h: Int) = Study(Mending.of(FloatArray(map.size) { (map[it].toInt() and 0xFF) / 255f }, w, h, CUT), Recolor(grid))
 
-    /** Uma olhada na foto inteira, para a cor, e outra em cada pedaço, para os riscos finos. */
+    /**
+     * Uma olhada na foto inteira, para a cor, e outras em cada pedaço, para o estrago. A foto é vista de três distâncias: de
+     * perto aparecem os riscos finos, e de longe as manchas, que de perto parecem fazer parte da imagem.
+     */
     private suspend fun look(guide: Bitmap): Pair<ByteArray, FloatArray> = withContext(Dispatchers.Default) {
         val grid = ask(Photos.pixels(Photos.square(guide, TILE)))[1]
         val w = guide.width; val h = guide.height
-        val pixels = Photos.pixels(guide)
+        val map = search(guide)
+        for (k in FARTHER) {
+            val fw = (w * k).toInt(); val fh = (h * k).toInt()
+            if (max(fw, fh) < FAR_ENOUGH || min(fw, fh) < 2) continue
+            val far = search(Photos.smaller(guide, fw, fh))
+            for (y in 0 until h) for (x in 0 until w) { val i = y * w + x; map[i] = max(map[i], between(far, fw, fh, (x + 0.5f) * fw / w - 0.5f, (y + 0.5f) * fh / h - 0.5f)) }
+        }
+        ByteArray(w * h) { (map[it] * 255f + 0.5f).toInt().coerceIn(0, 255).toByte() } to grid
+    }
+
+    /** O quanto cada ponto de [photo] parece estragado, vendo-a em pedaços que se sobrepõem. */
+    private suspend fun search(photo: Bitmap): FloatArray = withContext(Dispatchers.Default) {
+        val w = photo.width; val h = photo.height
+        val pixels = Photos.pixels(photo)
         val sum = FloatArray(w * h); val weight = FloatArray(w * h)
         val fade = FloatArray(TILE) { i -> sin(PI * (i + 1) / (TILE + 1)).toFloat().let { it * it } }
         for (y0 in cuts(h)) for (x0 in cuts(w)) {
@@ -82,7 +98,7 @@ class Restorer(context: Context, private val engine: Engine, private val eraser:
                 sum[i] += map[y * TILE + x] * k; weight[i] += k
             }
         }
-        ByteArray(w * h) { (sum[it] / weight[it] * 255f + 0.5f).toInt().coerceIn(0, 255).toByte() } to grid
+        FloatArray(w * h) { sum[it] / weight[it] }
     }
 
     private suspend fun ask(pixels: IntArray): List<FloatArray> {
@@ -149,6 +165,17 @@ class Restorer(context: Context, private val engine: Engine, private val eraser:
         private const val STEP = 1024
         private const val EDGE = 48
         private const val KEPT = 12
+        private val FARTHER = floatArrayOf(0.6f, 0.36f)
+        private const val FAR_ENOUGH = 280 // menor que isto, já não se distingue uma mancha de um botão
+        private const val CUT = 0.25f      // medido em fotos boas: marca 0,02% delas sem haver estrago
+
+        /** O valor de [map] entre quatro pontos vizinhos. */
+        fun between(map: FloatArray, w: Int, h: Int, x: Float, y: Float): Float {
+            val u = x.coerceIn(0f, w - 1f); val v = y.coerceIn(0f, h - 1f)
+            val ix = min(u.toInt(), w - 2); val iy = min(v.toInt(), h - 2); val fx = u - ix; val fy = v - iy
+            val i = iy * w + ix
+            return (map[i] * (1 - fx) + map[i + 1] * fx) * (1 - fy) + (map[i + w] * (1 - fx) + map[i + w + 1] * fx) * fy
+        }
 
         /** Onde começa cada pedaço de um lado de [n] pontos; o último encosta no fim. */
         fun cuts(n: Int): List<Int> = if (n <= TILE) listOf(0) else (0 until n step TILE - OVERLAP).map { min(it, n - TILE) }.distinct()
