@@ -74,7 +74,7 @@ class PaintBox(private val app: Haluvox) {
     }
 
     private companion object {
-        const val NAME = "colorir.tflite"
+        const val NAME = "ddcolor_tiny_fp16.tflite" // o nome que o arquivo tem na origem
         const val SIZE = 133_183_696L
         const val SHA256 = "bfcf636f337891ad9a877d79d17b71ffcb69ca2223a9e2ce6b08c63511d7c838"
         const val SPARE = 50L * 1024 * 1024
