@@ -632,6 +632,9 @@ private fun TextSheet(mark: Mark, onClose: () -> Unit, onDone: (String) -> Unit)
 
 // region Retoque
 
+/** Quanta cor o Colorir põe de saída: um pouco menos que tudo, para não parecer pintura. */
+private const val PAINTED = 0.85f
+
 /** Foto antiga: cada conserto se liga por si. O colorir, na primeira vez, precisa ser baixado. */
 @Composable
 private fun RestorePanel(model: EditorViewModel, old: Restored) {
@@ -639,7 +642,7 @@ private fun RestorePanel(model: EditorViewModel, old: Restored) {
     val paints by box.state.collectAsStateWithLifecycle()
     var asking by remember { mutableStateOf(false) }
     var wanted by rememberSaveable { mutableStateOf(false) }
-    LaunchedEffect(paints.ready) { if (wanted && paints.ready) { wanted = false; model.restore(old.copy(paint = 1f)) } }
+    LaunchedEffect(paints.ready) { if (wanted && paints.ready) { wanted = false; model.restore(old.copy(paint = PAINTED)) } }
     LazyRow(contentPadding = RowEdge, horizontalArrangement = RowGap) {
         item { Pill(tr(R.string.restore_mend), old.mend) { model.restore(old.copy(mend = !old.mend).orNull()) } }
         item { Pill(tr(R.string.restore_tint), old.color > 0) { model.restore(old.copy(color = if (old.color > 0) 0f else 1f).orNull()) } }
@@ -647,7 +650,7 @@ private fun RestorePanel(model: EditorViewModel, old: Restored) {
             Pill(tr(R.string.restore_paint), old.paint > 0) {
                 when {
                     old.paint > 0 -> model.restore(old.copy(paint = 0f).orNull())
-                    paints.ready -> model.restore(old.copy(paint = 1f))
+                    paints.ready -> model.restore(old.copy(paint = PAINTED))
                     paints.progress == null -> asking = true
                 }
             }
@@ -662,7 +665,7 @@ private fun RestorePanel(model: EditorViewModel, old: Restored) {
         SecondaryButton(tr(R.string.stop), height = 44.dp) { wanted = false; box.stop() }
     } else Text(tr(if (old.paint > 0) R.string.paint_guess else R.string.restore_about), Modifier.padding(horizontal = 16.dp, vertical = 8.dp), style = Tokens.Type.small, color = Tokens.colors.secondary)
     // Um controle de cada vez: a cor imaginada fica por cima da recuperada.
-    if (old.paint > 0) PrecisionRulerSlider(tr(R.string.paint_amount), old.paint, { model.restore(old.copy(paint = it), commit = false) }, model::settle, min = 0.05f, default = 1f, step = 0.01f, format = ::percent)
+    if (old.paint > 0) PrecisionRulerSlider(tr(R.string.paint_amount), old.paint, { model.restore(old.copy(paint = it), commit = false) }, model::settle, min = 0.05f, default = PAINTED, step = 0.01f, format = ::percent)
     else if (old.color > 0) PrecisionRulerSlider(tr(R.string.restore_amount), old.color, { model.restore(old.copy(color = it), commit = false) }, model::settle, min = 0.05f, default = 1f, step = 0.01f, format = ::percent)
     if (asking) ConfirmSheet(
         tr(R.string.paint_q), tr(R.string.paint_about, box.megabytes) + if (box.metered) " " + tr(R.string.paint_metered) else "", tr(R.string.paint_get), danger = false, onClose = { asking = false },

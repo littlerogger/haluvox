@@ -47,19 +47,21 @@ class Hues(private val a: ByteArray, private val b: ByteArray) {
     }
 
     companion object {
-        const val SIDE = 512
+        const val SIDE = 320
         private const val CALM = 95f // acima disto a cor é tinta, não luz: a IA às vezes exagera num fundo liso
         private const val WX = 0.950456f
         private const val WZ = 1.088754f
-        private val LINEAR = FloatArray(256) { val c = it / 255f; if (c <= 0.04045f) c / 12.92f else ((c + 0.055f) / 1.055f).pow(2.4f) }
+        private val LINEAR = FloatArray(256) { light(it / 255f) }
         private val SHOWN = IntArray(4097) { val c = it / 4096f; ((if (c <= 0.0031308f) c * 12.92f else 1.055f * c.pow(1 / 2.4f) - 0.055f) * 255f + 0.5f).toInt().coerceIn(0, 255) }
 
-        /** A resposta da IA, com os exageros amansados. */
+        /** Da foto colorida que a IA devolve (três canais, de 0 a 1) fica só a cor, com os exageros amansados. */
         fun of(answer: FloatArray): Hues {
             val n = SIDE * SIDE
             val a = ByteArray(n); val b = ByteArray(n)
             for (i in 0 until n) {
-                val x = answer[i]; val y = answer[n + i]
+                val r = light(answer[i]); val g = light(answer[n + i]); val bl = light(answer[2 * n + i])
+                val fY = f(0.212671f * r + 0.715160f * g + 0.072169f * bl)
+                val x = 500 * (f((0.412453f * r + 0.357580f * g + 0.180423f * bl) / WX) - fY); val y = 200 * (fY - f((0.019334f * r + 0.119193f * g + 0.950227f * bl) / WZ))
                 val k = 1 / sqrt(1 + (x * x + y * y) / (CALM * CALM))
                 a[i] = Math.round(x * k).toByte(); b[i] = Math.round(y * k).toByte()
             }
@@ -74,6 +76,9 @@ class Hues(private val a: ByteArray, private val b: ByteArray) {
             val one = FloatArray(n) { i -> val p = pixels[i]; val y = 0.212671f * LINEAR[p shr 16 and 0xFF] + 0.715160f * LINEAR[p shr 8 and 0xFF] + 0.072169f * LINEAR[p and 0xFF]; if (y <= 0.0031308f) y * 12.92f else 1.055f * y.pow(1 / 2.4f) - 0.055f }
             return FloatArray(n * 3) { one[it % n] }
         }
+
+        /** Do número que vai na tela para luz. */
+        private fun light(c: Float) = if (c <= 0.04045f) max(0f, c) / 12.92f else ((min(1f, c) + 0.055f) / 1.055f).pow(2.4f)
 
         private fun f(t: Float) = if (t > 0.008856f) cbrt(t) else 7.787f * t + 16f / 116f
         private fun back(t: Float) = if (t > 0.206893f) t * t * t else (t - 16f / 116f) / 7.787f

@@ -35,7 +35,7 @@ android {
             val address = providers.gradleProperty("haluvox.updates").getOrElse("https://api.github.com/repos/littlerogger/haluvox/releases/latest")
             buildConfigField("String", "UPDATES", "\"$address\"")
             // De onde vem a IA de colorir. Fica numa publicação só dela, que não conta como versão do app.
-            val extras = providers.gradleProperty("haluvox.extras").getOrElse("https://github.com/littlerogger/haluvox/releases/download/colorir-1/")
+            val extras = providers.gradleProperty("haluvox.extras").getOrElse("https://github.com/littlerogger/haluvox/releases/download/colorir-2/")
             buildConfigField("String", "EXTRAS", "\"$extras\"")
         }
         create("play") { dimension = "loja" }

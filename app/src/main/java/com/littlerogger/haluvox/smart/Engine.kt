@@ -35,8 +35,8 @@ enum class Brain(internal val file: String, internal val gpu: Boolean, internal 
     ENLARGE("ia/aumentar.tflite", gpu = true),
     /** Acha o estrago e a cor perdida de uma foto antiga. Treinada para o Haluvox, com treino/restaurar.ipynb. */
     RESTORE("ia/restaurar.tflite", gpu = true),
-    /** Imagina as cores de uma foto em preto e branco: DDColor. */
-    PAINT("ia/colorir.tflite", gpu = true, room = 1_200_000_000L, extra = true);
+    /** Imagina as cores de uma foto em preto e branco: DeOldify. Compactada, já é mais rápida no processador, e ali a cor sai exata. */
+    PAINT("ia/colorir-2.tflite", gpu = false, room = 900_000_000L, extra = true);
 
     internal val heavy get() = room > 0
 }

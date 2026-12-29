@@ -10,7 +10,6 @@ import com.littlerogger.haluvox.tr
 import java.io.File
 import java.io.IOException
 import java.security.MessageDigest
-import kotlin.math.abs
 import kotlin.math.min
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -43,8 +42,7 @@ class Painter(context: Context, private val engine: Engine) {
         if (!engine.fits(Brain.PAINT)) throw Unable(missing = false)
         val seen = Hues.grey(Photos.pixels(Photos.square(guide, Hues.SIDE)))
         return try {
-            // A placa de vídeo às vezes devolve tudo zero: seria uma foto que continua cinza sem ninguém saber por quê.
-            Hues.of(engine.run(Brain.PAINT, listOf(seen)) { (ab) -> ab.all { abs(it) < 260f } && ab.any { abs(it) > 0.5f } }[0])
+            Hues.of(engine.run(Brain.PAINT, listOf(seen))[0])
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {

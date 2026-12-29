@@ -59,10 +59,12 @@ class RestoreTest {
         val grey = Hues.grey(papers)
         for ((k, v) in listOf(0.7832f, 0.1175f, 0.3837f, 0.0195f, 0.9176f, 0.4804f).withIndex()) for (c in 0..2) assertEquals(v, grey[c * papers.size + k], 0.003f)
         val n = Hues.SIDE * Hues.SIDE
-        val hues = Hues.of(FloatArray(2 * n) { i -> if (i == 0) 150f else if (i == n) -150f else if (i == 1) 12f else 0f })
-        val bytes = hues.bytes
-        assertTrue("${bytes[0]} ${bytes[n]}", bytes[0] in 60..70 && bytes[n] == (-bytes[0]).toByte())
-        assertEquals("uma cor comum passa igual", 12, bytes[1].toInt())
+        // A IA devolve uma foto; os valores de a e b são os do OpenCV, e uma cor muito forte sai mais calma.
+        val colors = listOf(listOf(200, 150, 120) to (15 to 23), listOf(40, 60, 90) to (2 to -20), listOf(255, 255, 255) to (0 to 0), listOf(90, 160, 70) to (-34 to 34))
+        val answer = FloatArray(3 * n)
+        colors.forEachIndexed { i, (rgb, _) -> for (c in 0..2) answer[c * n + i] = rgb[c] / 255f }
+        val bytes = Hues.of(answer).bytes
+        colors.forEachIndexed { i, (rgb, ab) -> assertTrue("$rgb: ${bytes[i]} ${bytes[n + i]}", abs(bytes[i] - ab.first) <= 1 && abs(bytes[n + i] - ab.second) <= 1) }
         assertArrayEquals(bytes, Hues.of(bytes).bytes)
     }
 

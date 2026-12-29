@@ -132,6 +132,29 @@ def descolado(rng, h, w):
     return alfa.astype(np.float32), np.clip(cor * textura, 0, 1)
 
 
+def roida(rng, h, w):
+    """A borda que se foi: roída, lascada ou de canto rasgado. Ao contrário da margem do papel, o contorno nunca é reto."""
+    y, x = np.mgrid[0:h, 0:w].astype(np.float32)
+    lado = max(h, w)
+    alfa = np.zeros((h, w), np.float32)
+    recorte = (ruido(rng, h, w, lado * rng.uniform(0.05, 0.5), 6) - 0.5) * 2
+    miudo = ruido(rng, h, w, rng.uniform(5, 14), 3) - 0.5
+    for d in (x, y, w - 1 - x, h - 1 - y):
+        if rng.random() < 0.45:
+            fundo = lado * rng.choice([0.01, 0.03, 0.08, 0.2]) * rng.uniform(0.5, 1.3)
+            falha = np.clip(ruido(rng, h, w, lado * rng.uniform(0.15, 0.6), 2) * 2.4 - rng.uniform(0, 1), 0, 1) if rng.random() < 0.6 else 1.0
+            np.maximum(alfa, np.clip(fundo * (1 + 0.9 * recorte) * falha + miudo * min(12, fundo) - d - 1, 0, 1), out=alfa)
+    for d in (x + y, w - 1 - x + y, x + h - 1 - y, w - 1 - x + h - 1 - y):  # cantos
+        if rng.random() < 0.3:
+            np.maximum(alfa, np.clip(lado * rng.uniform(0.02, 0.16) * (1 + 0.5 * recorte) + miudo * 8 - d, 0, 1), out=alfa)
+    cor = papel(rng)
+    # O papel que aparece tem manchas, restos da imagem e fibras.
+    textura = 1 + (ruido(rng, h, w, rng.uniform(6, 60), 4)[..., None] - 0.5) * rng.uniform(0, 0.45)
+    if rng.random() < 0.3:
+        alfa *= np.clip((ruido(rng, h, w, 14, 3) - rng.uniform(0.05, 0.3)) * 25, 0, 1)
+    return alfa.astype(np.float32), np.clip(cor * textura, 0, 1).astype(np.float32)
+
+
 def trinca(rng, h, w):
     """Vidro quebrado, rasgo ou emulsão rachada: quebrada, de largura desigual."""
     alfa = np.zeros((h, w), np.float32)
@@ -157,7 +180,7 @@ def rachado(rng, h, w):
     return alfa * onde * rng.uniform(0.5, 1), papel(rng)
 
 
-ESTRAGOS = [(riscos, 0.55), (pontos, 0.5), (pelos, 0.2), (descolado, 0.4), (trinca, 0.22), (rachado, 0.08), (mofo, 0.25), (raspado, 0.2)]
+ESTRAGOS = [(riscos, 0.55), (pontos, 0.5), (pelos, 0.2), (descolado, 0.4), (trinca, 0.22), (rachado, 0.08), (mofo, 0.25), (raspado, 0.2), (roida, 0.35)]
 
 
 def dobra(rng, img, alfa_total, cor_total):
