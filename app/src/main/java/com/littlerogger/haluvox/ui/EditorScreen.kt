@@ -249,7 +249,7 @@ private fun Photo(
         }
         else -> ZoomableImage(
             image, space, original.takeIf { proof != null }, padding = 16.dp, change = proof?.let { rememberChange(it, Proof::image, model::fades) }, photo = Modifier.travels(),
-            overlay = { if (proof != null) MarksLayer(model.marks, ui.edit.marks, model.photoDate) }, onTap = { if (proof != null) onFull() },
+            overlay = { if (proof != null) MarksLayer(model.marks, ui.edit.marks, model.photoDate) }, onTap = { if (proof != null && !(focusing && ui.edit.lens != null)) onFull() }, // enquanto mede, o toque ainda não foca
         )
     }
 }

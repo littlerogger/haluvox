@@ -128,7 +128,8 @@ void main() {
     /**
      * A lente aberta. Cada ponto da foto vira um disco do tamanho do seu desfoque; aqui a conta é feita ao contrário: cada ponto
      * da tela junta os vizinhos cujo disco chega até ele. Quem está atrás não suja quem está em foco, e quem está na frente e
-     * fora de foco se espalha por cima, como numa lente de verdade. As luzes fortes pesam mais e viram bolinhas.
+     * fora de foco se espalha por cima, como numa lente de verdade. As luzes fortes pesam mais na
+     * mistura e viram bolinhas, sem ficar mais claras do que são.
      */
     const val LENS = COMMON + """
 uniform sampler2D uImage;    // o bloco da foto, com versões reduzidas
@@ -141,17 +142,13 @@ uniform float uReach;        // raio do maior disco, em pontos
 uniform float uLod;
 const int TAPS = 80;
 float disc(float d) { return clamp((abs(d - uFocus) - 0.035) * 1.9, 0.0, 1.0) * uReach; }
-vec3 light(vec2 at) {
-    vec3 c = toLinear(textureLod(uImage, (at - uSource.xy) / uSource.zw, uLod).rgb);
-    return c * (1.0 + 3.0 * smoothstep(0.75, 1.0, max(c.r, max(c.g, c.b))));
-}
 void main() {
     vec2 at = uTile.xy + vPos * uTile.zw;
     vec3 sharp = toLinear(textureLod(uImage, (at - uSource.xy) / uSource.zw, 0.0).rgb);
     float d = texture(uDepth, at).r;
     float mine = disc(d);
     vec3 sum = sharp;
-    float total = 1.0;
+    float total = 1.0, covered = 0.0;
     for (int i = 1; i < TAPS; i++) {
         float r = sqrt(float(i) / float(TAPS)) * uReach;
         float t = float(i) * 2.39996323;
@@ -161,10 +158,13 @@ void main() {
         float size = disc(there);
         if (there < d - 0.02) size = min(size, mine * 1.5); // o fundo não passa por cima do que está na frente
         float w = clamp(size - r + 1.0, 0.0, 1.0);
-        sum += light(p) * w;
+        covered += w;
+        vec3 c = toLinear(textureLod(uImage, (p - uSource.xy) / uSource.zw, uLod).rgb);
+        w *= 1.0 + 5.0 * smoothstep(0.7, 1.0, max(c.r, max(c.g, c.b)));
+        sum += c * w;
         total += w;
     }
-    float over = clamp((total - 1.0) / float(TAPS - 1) * 2.5, 0.0, 1.0);
+    float over = clamp(covered / float(TAPS - 1) * 2.5, 0.0, 1.0);
     outColor = vec4(toSrgb(mix(sharp, sum / total, max(clamp(mine / 1.5, 0.0, 1.0), over))), 1.0);
 }
 """
