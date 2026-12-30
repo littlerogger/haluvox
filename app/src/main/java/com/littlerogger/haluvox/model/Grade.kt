@@ -166,6 +166,18 @@ data class Restored(val mend: Boolean = false, val color: Float = 0f, val paint:
     }
 }
 
+/**
+ * A lente aberta: o que está à distância do foco fica nítido, e o resto se desfaz aos poucos. O foco é o ponto tocado, de 0 a 1
+ * da foto original, ou null para o app escolher. [open] vai de fechada (0) a toda aberta (1).
+ */
+data class Lens(val x: Float? = null, val y: Float? = null, val open: Float = 0.6f) {
+    fun toJson(): JSONObject = JSONObject().put("open", open.toDouble()).apply { if (x != null && y != null) put("x", x.toDouble()).put("y", y.toDouble()) }
+
+    companion object {
+        fun fromJson(o: JSONObject) = if (o.has("x") && o.has("y")) Lens(o.number("x", 0.5f, 0f..1f), o.number("y", 0.5f, 0f..1f), o.number("open", 0.6f, 0f..1f)) else Lens(open = o.number("open", 0.6f, 0f..1f))
+    }
+}
+
 /** Contorno de um objeto num quadro [w] x [h] que cobre a foto original inteira: [runs] alterna quantos pontos estão fora e dentro. */
 data class Silhouette(val w: Int, val h: Int, val runs: List<Int>) {
     /** Fração da foto que ele ocupa. */

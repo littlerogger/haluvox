@@ -81,6 +81,7 @@ import com.littlerogger.haluvox.model.FrameStyle
 import com.littlerogger.haluvox.model.Glass
 import com.littlerogger.haluvox.model.Hue
 import com.littlerogger.haluvox.model.LEAKS
+import com.littlerogger.haluvox.model.Lens
 import com.littlerogger.haluvox.model.Look
 import com.littlerogger.haluvox.model.Mark
 import com.littlerogger.haluvox.model.MarkKind
@@ -110,6 +111,7 @@ import java.util.UUID
 import kotlin.math.abs
 import kotlin.math.exp
 import kotlin.math.ln
+import kotlin.math.pow
 import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -632,6 +634,9 @@ private fun TextSheet(mark: Mark, onClose: () -> Unit, onDone: (String) -> Unit)
 
 // region Retoque
 
+/** A abertura escrita como nas lentes: f/1.2 é toda aberta, f/16 quase não desfoca. */
+private fun stop(open: Float) = "f/" + (16 * (1.2 / 16).pow(open.toDouble())).let { if (it < 10) "%.1f".format(Words.locale, it) else "%.0f".format(Words.locale, it) }
+
 /** Quanta cor o Colorir põe de saída: um pouco menos que tudo, para não parecer pintura. */
 private const val PAINTED = 0.85f
 
@@ -675,7 +680,7 @@ private fun RestorePanel(model: EditorViewModel, old: Restored) {
 @Composable
 fun RetouchPanel(model: EditorViewModel, ui: EditorUi, tab: RetouchTab, onTab: (RetouchTab) -> Unit, touching: Boolean, onTouching: (Boolean) -> Unit, brush: Float, onBrush: (Float) -> Unit, lamp: Lamp, onLamp: (Lamp) -> Unit) = Column(Modifier.padding(top = 2.dp, bottom = 8.dp)) {
     val back = ui.edit.look.backdrop
-    SubTabs(RetouchTab.entries, tab, { it.label }, { t -> when (t) { RetouchTab.ERASE -> ui.edit.erased.isNotEmpty(); RetouchTab.RESTORE -> ui.edit.restored != null; RetouchTab.LIGHT -> ui.edit.lights.isNotEmpty(); RetouchTab.BACKDROP -> back.mode != BackdropMode.NONE } }, onTab)
+    SubTabs(RetouchTab.entries, tab, { it.label }, { t -> when (t) { RetouchTab.ERASE -> ui.edit.erased.isNotEmpty(); RetouchTab.RESTORE -> ui.edit.restored != null; RetouchTab.LIGHT -> ui.edit.lights.isNotEmpty(); RetouchTab.BACKDROP -> back.mode != BackdropMode.NONE || ui.edit.lens != null } }, onTab)
     if (tab == RetouchTab.ERASE) {
         LazyRow(contentPadding = RowEdge, horizontalArrangement = RowGap) {
             item { Pill(tr(R.string.erase_touch), touching) { onTouching(true) } }
@@ -705,10 +710,17 @@ fun RetouchPanel(model: EditorViewModel, ui: EditorUi, tab: RetouchTab, onTab: (
         PrecisionRulerSlider(tr(R.string.size), lamp.size, { onLamp(lamp.copy(size = it)) }, {}, min = 0.04f, max = 0.4f, default = 0.12f, step = 0.005f, format = { "${(it * 200).roundToInt()}%" })
         return@Column
     }
+    val lens = ui.edit.lens
     LazyRow(contentPadding = RowEdge, horizontalArrangement = RowGap) {
         items(BackdropMode.entries) { m ->
-            Pill(m.label, back.mode == m) { model.backdrop({ it.copy(mode = m, lut = if (m == BackdropMode.FILM) it.lut ?: "kodak_tri_x_400".let { id -> model.catalog.byId(id)?.normal?.lut } else it.lut) }) }
+            if (m == BackdropMode.BLUR) Pill(tr(R.string.backdrop_lens), lens != null, Modifier.padding(end = 8.dp)) { model.lens(if (lens == null) Lens() else null) }
+            Pill(m.label, back.mode == m && (m != BackdropMode.NONE || lens == null)) { if (m == BackdropMode.NONE || m == BackdropMode.BLUR) model.lens(null); model.backdrop({ it.copy(mode = m, lut = if (m == BackdropMode.FILM) it.lut ?: "kodak_tri_x_400".let { id -> model.catalog.byId(id)?.normal?.lut } else it.lut) }) }
         }
+    }
+    if (lens != null) {
+        Text(tr(R.string.lens_about), Modifier.padding(horizontal = 16.dp, vertical = 8.dp), style = Tokens.Type.small, color = Tokens.colors.secondary)
+        PrecisionRulerSlider(tr(R.string.lens_open), lens.open, { v -> model.lens(lens.copy(open = v), commit = false) }, model::settle, min = 0.05f, default = 0.6f, step = 0.01f, format = ::stop)
+        if (back.mode == BackdropMode.NONE) return@Column
     }
     when {
         ui.person == Person.NONE && back.mode != BackdropMode.NONE -> Text(

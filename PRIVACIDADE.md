@@ -15,7 +15,7 @@ O Haluvox não tem conta, anúncio nem medição de uso. Ninguém recebe suas fo
 
 Para sugerir filmes, o Haluvox procura o tipo de cena, como praia ou comida, e se há rostos na foto. Para mudar só o fundo, ou para a pele não perder a cor, ele encontra o contorno das pessoas. Tudo isso acontece no próprio celular, com o ML Kit, do Google, e o envio de dados de uso do ML Kit foi retirado. O Haluvox não reconhece quem está na foto.
 
-Apagar um objeto, achar o objeto que você tocou, aumentar uma foto pequena e restaurar uma foto antiga usam inteligência artificial. Ela trabalha no próprio celular, sem internet: nenhuma foto é enviada para isso. Quase toda ela vem dentro do aplicativo; só a de colorir fotos em preto e branco é baixada à parte, se você quiser usar. O fundo refeito no lugar do que foi apagado, o mapa dos riscos e as cores imaginadas ficam guardados no espaço temporário do Haluvox, só para não serem calculados de novo.
+Apagar um objeto, achar o objeto que você tocou, aumentar uma foto pequena, restaurar uma foto antiga e desfocar o fundo pela distância usam inteligência artificial. Ela trabalha no próprio celular, sem internet: nenhuma foto é enviada para isso. Quase toda ela vem dentro do aplicativo; só a de colorir fotos em preto e branco é baixada à parte, se você quiser usar. O fundo refeito no lugar do que foi apagado, o mapa dos riscos, as cores imaginadas e as distâncias medidas ficam guardados no espaço temporário do Haluvox, só para não serem calculados de novo.
 
 ## Localização
 

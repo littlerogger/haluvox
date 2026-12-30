@@ -25,6 +25,7 @@ import com.littlerogger.haluvox.model.Film
 import com.littlerogger.haluvox.model.FilmCatalog
 import com.littlerogger.haluvox.model.Geometry
 import com.littlerogger.haluvox.model.Grade
+import com.littlerogger.haluvox.model.Lens
 import com.littlerogger.haluvox.model.Light
 import com.littlerogger.haluvox.model.Look
 import com.littlerogger.haluvox.model.Mark
@@ -100,6 +101,8 @@ data class EditorUi(
     val healing: Boolean = false,
     /** A foto antiga está sendo examinada e consertada. */
     val restoring: Boolean = false,
+    /** A distância de cada coisa da foto está sendo medida. */
+    val measuring: Boolean = false,
     /** O objeto tocado, em branco sobre transparente e já no enquadramento da tela, enquanto ele é apagado. */
     val picked: Bitmap? = null,
 )
@@ -235,15 +238,16 @@ class EditorViewModel(app: Application, private val saved: SavedStateHandle) : A
 
     // region Render
 
-    private data class Key(val look: Look, val geometry: Geometry, val erased: List<Stroke>, val lights: List<Light>, val chance: Chance, val stage: Stage, val draft: Boolean, val style: Look, val restored: Restored?)
+    private data class Key(val look: Look, val geometry: Geometry, val erased: List<Stroke>, val lights: List<Light>, val chance: Chance, val stage: Stage, val draft: Boolean, val style: Look, val restored: Restored?, val lens: Lens?)
 
-    private fun keyOf(s: EditorUi) = Key(s.edit.look, s.edit.geometry, s.edit.erased, s.edit.lights, s.edit.chance, s.stage, s.dragging, s.edit.style, s.edit.restored)
+    private fun keyOf(s: EditorUi) = Key(s.edit.look, s.edit.geometry, s.edit.erased, s.edit.lights, s.edit.chance, s.stage, s.dragging, s.edit.style, s.edit.restored, s.edit.lens)
 
     private suspend fun renderLoop() {
         var mended: Pair<Bitmap, Bitmap>? = null
         var healed: Triple<Bitmap, List<Stroke>, Bitmap>? = null
         var tinted: Triple<Bitmap, Float, Bitmap>? = null
         var painted: Triple<Bitmap, Float, Bitmap>? = null
+        var focused: Triple<Bitmap, Lens, Bitmap>? = null
         var framed: Triple<Bitmap, Geometry, People?>? = null
         var lit: Triple<List<Light>, Geometry, LightMap?>? = null
         var full: Source? = null
@@ -252,7 +256,7 @@ class EditorViewModel(app: Application, private val saved: SavedStateHandle) : A
         combine(proxy, _ui.map(::keyOf).distinctUntilChanged(), crowd) { bitmap, _, _ -> bitmap }
             .conflate()
             .collect { bitmap ->
-                if (bitmap == null) { mended = null; healed = null; tinted = null; painted = null; framed = null; full?.let { renderer.release(it) }; draft?.let { renderer.release(it) }; full = null; draft = null; done = null; thumbs.clear(); return@collect }
+                if (bitmap == null) { mended = null; healed = null; tinted = null; painted = null; focused = null; framed = null; full?.let { renderer.release(it) }; draft?.let { renderer.release(it) }; full = null; draft = null; done = null; thumbs.clear(); return@collect }
                 // O aviso pode chegar com a foto nova e a edição da anterior; a edição de agora é sempre a certa.
                 val key = keyOf(_ui.value)
                 // Mudar o fundo só faz sentido com a pessoa recortada; a pele protegida entra assim que ela é achada.
@@ -289,12 +293,19 @@ class EditorViewModel(app: Application, private val saved: SavedStateHandle) : A
                     }
                     val paint = aged?.paint ?: 0f
                     if (paint == 0f) painted = null // ligar de novo tenta de novo
-                    val base = if (paint == 0f) toned else painted?.takeIf { it.first === toned && it.second == paint }?.third ?: run {
+                    val flat = if (paint == 0f) toned else painted?.takeIf { it.first === toned && it.second == paint }?.third ?: run {
                         _ui.update { it.copy(restoring = true) }
                         // Sem a IA ou sem memória a foto segue sem as cores, com um aviso só.
                         val done = try { core.painter.paint(toned, whole, negative, paint) } catch (e: Painter.Unable) { report(e, tr(R.string.process_failed)); toned }
                         done.also { painted = Triple(toned, paint, it) }
                     }
+                    val base = key.lens?.let { lens ->
+                        focused?.takeIf { it.first === flat && it.second == lens }?.third ?: run {
+                            if (focused == null) _ui.update { it.copy(measuring = true) }
+                            darkroom.focus(flat, whole, lens, negative).also { focused = Triple(flat, lens, it) }
+                        }
+                    } ?: flat.also { focused = null }
+                    if (_ui.value.measuring) _ui.update { it.copy(measuring = false) }
                     cleaned = bitmap to base
                     if (heals) _ui.update { it.copy(healing = false, picked = null) }
                     if (_ui.value.restoring) _ui.update { it.copy(restoring = false) }
@@ -308,8 +319,8 @@ class EditorViewModel(app: Application, private val saved: SavedStateHandle) : A
                         val skin = if (people?.skin === people?.mask) mask else people?.skin?.let { Photos.transform(it, geometry) }
                         full = Source(shown, mask, skin)
                         framed = Triple(base, geometry, people)
-                        // Numa restauração, comparar é ver a foto como ela chegou.
-                        original.value = if (aged == null) shown else Photos.transform(bitmap, geometry)
+                        // Numa restauração, comparar é ver a foto como ela chegou; com a lente aberta, é vê-la toda nítida.
+                        original.value = if (aged != null) Photos.transform(bitmap, geometry) else if (key.lens != null) Photos.transform(flat, geometry) else shown
                         if (key.stage != Stage.CROP && key.stage != Stage.SHEET) thumbs.show(shown, skin = skin)
                     }
                     val source = if (!key.draft) full!! else draft ?: Source(full!!.bitmap.shrinkTo(DRAFT), full!!.mask, full!!.skin).also { draft = it }
@@ -323,7 +334,7 @@ class EditorViewModel(app: Application, private val saved: SavedStateHandle) : A
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
-                    _ui.update { it.copy(healing = false, restoring = false, picked = null) }
+                    _ui.update { it.copy(healing = false, restoring = false, measuring = false, picked = null) }
                     report(e, tr(R.string.process_failed))
                 }
             }
@@ -552,6 +563,18 @@ class EditorViewModel(app: Application, private val saved: SavedStateHandle) : A
 
     /** [film] desvia a cor da pele, e dá para trazê-la de volta. */
     suspend fun spoilsSkin(lut: String): Boolean = withContext(Dispatchers.Default) { library.guards(lut) }
+
+    /** Liga, muda ou, com null, fecha a lente do desfoque por distância. As duas formas de desfocar o fundo não se somam. */
+    fun lens(how: Lens?, commit: Boolean = true) = edit(commit) { e ->
+        e.copy(lens = how, look = if (how != null && e.look.backdrop.mode == BackdropMode.BLUR) e.look.copy(backdrop = e.look.backdrop.copy(mode = BackdropMode.NONE)) else e.look)
+    }
+
+    /** Foca no ponto tocado, de 0 a 1 da foto enquadrada. */
+    fun focus(at: Offset) {
+        val lens = _ui.value.edit.lens ?: return
+        val (p, _) = onNegative(listOf(at), 0f) ?: return
+        lens(lens.copy(x = p[0].coerceIn(0f, 1f), y = p[1].coerceIn(0f, 1f)))
+    }
 
     /** Liga, muda ou, com null, desfaz a restauração da foto antiga. */
     fun restore(how: Restored?, commit: Boolean = true) = edit(commit) { it.copy(restored = how) }

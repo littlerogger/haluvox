@@ -137,7 +137,7 @@ fun EditorScreen(model: EditorViewModel, ui: EditorUi, onExport: () -> Unit, onB
 
     val stage = when {
         tab == Tab.FRAME && frameTab == FrameTab.CROP -> if (cornering) Stage.SHEET else Stage.CROP
-        tab == Tab.RETOUCH && (retouchTab == RetouchTab.ERASE || retouchTab == RetouchTab.LIGHT) -> Stage.RETOUCH
+        tab == Tab.RETOUCH && (retouchTab == RetouchTab.ERASE || retouchTab == RetouchTab.LIGHT || retouchTab == RetouchTab.BACKDROP && ui.edit.lens != null) -> Stage.RETOUCH
         else -> Stage.DEVELOP
     }
     val marking = tab == Tab.FRAME && (frameTab == FrameTab.TEXT || frameTab == FrameTab.STAMPS)
@@ -150,11 +150,12 @@ fun EditorScreen(model: EditorViewModel, ui: EditorUi, onExport: () -> Unit, onB
     Column(Modifier.fillMaxSize().safeDrawingPadding()) {
         EditorBar(model, ui, onBack, onExport) { menu = true }
         Box(Modifier.weight(1f).fillMaxWidth(), Alignment.Center) {
-            Photo(model, ui, proof, original, marking, ratio, brush.takeIf { !touching }, lamp.takeIf { retouchTab == RetouchTab.LIGHT }, mark, { mark = it }) { full = true }
+            Photo(model, ui, proof, original, marking, ratio, brush.takeIf { !touching }, lamp.takeIf { retouchTab == RetouchTab.LIGHT }, retouchTab == RetouchTab.BACKDROP, mark, { mark = it }) { full = true }
             if (strip) TestStrip(model, ui.edit.look) { strip = false }
             val waiting = when {
                 ui.restoring -> tr(R.string.restoring)
                 ui.healing -> tr(R.string.rebuilding)
+                ui.measuring -> tr(R.string.measuring)
                 ui.person == Person.LOOKING -> tr(R.string.looking_person)
                 proof == null && LocalPassage.current?.leaving != true -> tr(R.string.developing)
                 else -> null
@@ -219,7 +220,7 @@ private fun EditorBar(model: EditorViewModel, ui: EditorUi, onBack: () -> Unit, 
 
 @Composable
 private fun Photo(
-    model: EditorViewModel, ui: EditorUi, proof: Proof?, original: android.graphics.Bitmap?, marking: Boolean, ratio: Float?, brush: Float?, lamp: Lamp?,
+    model: EditorViewModel, ui: EditorUi, proof: Proof?, original: android.graphics.Bitmap?, marking: Boolean, ratio: Float?, brush: Float?, lamp: Lamp?, focusing: Boolean,
     mark: String?, onMark: (String?) -> Unit, onFull: () -> Unit,
 ) {
     val space = Modifier.fillMaxSize()
@@ -241,6 +242,7 @@ private fun Photo(
             SheetOverlay(image, ui.edit.geometry.sheet ?: LOOSE_SHEET, Modifier.fillMaxSize(), { model.sheet(it, commit = false) }, model::settle)
         }
         proof?.stage == Stage.RETOUCH && lamp != null -> LightStage(image, lamp, space, 16.dp, model::shine, model::settle)
+        proof?.stage == Stage.RETOUCH && focusing -> FocusStage(image, original, space, 16.dp, model::focus)
         proof?.stage == Stage.RETOUCH -> EraseStage(image, brush, !ui.healing, ui.picked, space, 16.dp) { points, radius -> if (brush == null) model.eraseObject(points) else model.erase(points, radius) }
         marking && proof != null -> FittedStage(image, space, 16.dp) {
             MarksEditor(model.marks, ui.edit.marks, mark, model.photoDate, onMark, { model.mark(it, commit = false) }, model::settle)
@@ -299,7 +301,7 @@ private fun EditState.touches(t: Tab, catalog: FilmCatalog): Boolean = when (t) 
     // O corpo que vem com o filme não conta como mudança.
     Tab.TEXTURE -> catalog.body(look).let { body -> look.values.any { (p, v) -> p.group == com.littlerogger.haluvox.model.ParamGroup.EFFECT && v != body[p] } }
     Tab.FRAME -> geometry != com.littlerogger.haluvox.model.Geometry() || look.frame != com.littlerogger.haluvox.model.FrameStyle.NONE || look.dateStamp || marks.isNotEmpty()
-    Tab.RETOUCH -> erased.isNotEmpty() || restored != null || lights.isNotEmpty() || look.backdrop.mode != BackdropMode.NONE
+    Tab.RETOUCH -> erased.isNotEmpty() || restored != null || lens != null || lights.isNotEmpty() || look.backdrop.mode != BackdropMode.NONE
 }
 
 /** Foto em tela cheia: deslizar passa pelos filmes da aba [group] que está aberta. */

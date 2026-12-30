@@ -21,8 +21,8 @@ android {
         applicationId = "com.littlerogger.haluvox"
         minSdk = 26
         targetSdk = 36
-        versionCode = 11
-        versionName = "3.7"
+        versionCode = 12
+        versionName = "3.8"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 

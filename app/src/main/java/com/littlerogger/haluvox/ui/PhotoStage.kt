@@ -5,6 +5,7 @@ import android.graphics.Bitmap
 import android.os.SystemClock
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.animateFloat
@@ -22,6 +23,7 @@ import androidx.compose.foundation.gestures.calculateCentroid
 import androidx.compose.foundation.gestures.calculatePan
 import androidx.compose.foundation.gestures.calculateRotation
 import androidx.compose.foundation.gestures.calculateZoom
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -97,6 +99,7 @@ import java.time.LocalDate
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.max
+import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlinx.coroutines.Job
@@ -446,6 +449,30 @@ fun FadingHint(text: String, modifier: Modifier = Modifier) {
             text, Modifier.clip(Tokens.Radius.control).background(DarkPalette.glass).border(1.dp, DarkPalette.hairline, Tokens.Radius.control).padding(horizontal = 14.dp, vertical = 9.dp),
             color = DarkPalette.text, style = Tokens.Type.small,
         )
+    }
+}
+
+/** Foto em que o toque escolhe o foco: um anel fecha sobre o ponto, como no visor de uma câmera. Segurar mostra [original]. */
+@Composable
+fun FocusStage(image: Bitmap, original: Bitmap?, modifier: Modifier, padding: Dp, onFocus: (Offset) -> Unit) {
+    var spot by remember { mutableStateOf<Offset?>(null) }
+    var comparing by remember { mutableStateOf(false) }
+    val ring = remember { Animatable(0f) }
+    val focus by rememberUpdatedState(onFocus)
+    val color = Tokens.colors.accent
+    LaunchedEffect(spot) { if (spot != null) { ring.snapTo(1f); ring.animateTo(0f, tween(900)) } }
+    FittedStage(if (comparing && original != null) original else image, modifier, padding) {
+        Canvas(
+            Modifier.fillMaxSize().semantics { contentDescription = tr(R.string.focus_area) }.pointerInput(Unit) {
+                detectTapGestures(
+                    onPress = { tryAwaitRelease(); comparing = false }, onLongPress = { comparing = true },
+                    onTap = { p -> Offset(p.x / size.width, p.y / size.height).let { spot = it; focus(it) } },
+                )
+            },
+        ) {
+            val at = spot ?: return@Canvas
+            if (ring.value > 0f) drawCircle(color.copy(alpha = min(1f, ring.value * 2)), 26.dp.toPx() * (1f + 0.6f * ring.value * ring.value), Offset(at.x * size.width, at.y * size.height), style = Stroke(2.dp.toPx()))
+        }
     }
 }
 

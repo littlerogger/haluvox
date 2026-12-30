@@ -28,6 +28,7 @@ São 105 filmes de Kodak, Fujifilm, Polaroid, Ilford, Agfa, Rollei, Lomography e
 - **Pele protegida.** Alguns filmes deixam a pele verde, laranja ou cinza. O Haluvox mantém o clima do filme e devolve à pele a cor dela, da mais clara à mais escura.
 - **Laboratório de verdade.** Tira de teste, queimar e segurar com o dedo, vidro colorido para preto e branco, vazamentos de luz e papel.
 - **Edição completa.** Luz, curvas, cores separadas, fundo desfocado, textos, molduras e colagens.
+- **Lente aberta.** Toque no que deve ficar nítido, e o resto se desfaz aos poucos conforme a distância, de f/16 a f/1.2, em qualquer foto.
 - **Apagar com um toque.** Toque em uma pessoa, um fio ou um copo, e ele some. O fundo é refeito no próprio celular, com o grão da sua foto.
 - **Foto de papel.** Fotografe uma foto antiga: o Haluvox acha as bordas, endireita e recorta. Se ela ficar pequena, aumente até quatro vezes para imprimir.
 - **Restaurar.** Riscos, mofo e rasgos se fecham e a cor desbotada volta. Só o que está estragado é refeito. Fotos em preto e branco também ganham cor: essa parte é baixada só se você quiser.

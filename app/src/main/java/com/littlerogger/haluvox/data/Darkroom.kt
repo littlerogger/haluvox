@@ -7,6 +7,7 @@ import com.littlerogger.haluvox.R
 import com.littlerogger.haluvox.lut.Stock
 import com.littlerogger.haluvox.model.Chance
 import com.littlerogger.haluvox.model.EditState
+import com.littlerogger.haluvox.model.Lens
 import com.littlerogger.haluvox.model.Film
 import com.littlerogger.haluvox.model.FrameStyle
 import com.littlerogger.haluvox.model.Geometry
@@ -26,6 +27,7 @@ import com.littlerogger.haluvox.smart.Engine
 import com.littlerogger.haluvox.smart.Enlarger
 import com.littlerogger.haluvox.smart.Eraser
 import com.littlerogger.haluvox.smart.Painter
+import com.littlerogger.haluvox.smart.Rangefinder
 import com.littlerogger.haluvox.smart.Restorer
 import com.littlerogger.haluvox.smart.People
 import com.littlerogger.haluvox.smart.PersonFinder
@@ -54,7 +56,7 @@ enum class Motion(private val word: Int, private val about: Int, val seconds: In
 }
 
 /** Da foto original à imagem pronta: restaurar, apagar, enquadrar, revelar, emoldurar e carimbar, nessa ordem. */
-class Darkroom(context: Context, val renderer: GlRenderer, private val library: Library, private val engine: Engine = Engine(context), private val eraser: Eraser = Eraser(context, engine), private val restorer: Restorer = Restorer(context, engine, eraser), private val painter: Painter = Painter(context, engine)) {
+class Darkroom(context: Context, val renderer: GlRenderer, private val library: Library, private val engine: Engine = Engine(context), private val eraser: Eraser = Eraser(context, engine), private val restorer: Restorer = Restorer(context, engine, eraser), private val painter: Painter = Painter(context, engine), private val rangefinder: Rangefinder = Rangefinder(context, engine)) {
     private val enlarger = Enlarger(engine)
     private val finder = PersonFinder()
     val marks = Marks(context)
@@ -90,13 +92,19 @@ class Darkroom(context: Context, val renderer: GlRenderer, private val library: 
         else Frames.apply(rendered, look, date, chance.base, film.fullName.uppercase())
     }
 
+    /** [photo] com o fundo desfocado pela distância, medida em [guide], a foto de trabalho antes de apagar e colorir. */
+    suspend fun focus(photo: Bitmap, guide: Bitmap, lens: Lens, name: String): Bitmap {
+        val depth = rangefinder.measure(guide, name)
+        return renderer.lens(photo, depth, if (lens.x != null && lens.y != null) depth.at(lens.x, lens.y) else depth.subject(), lens.open)
+    }
+
     /** Foto apagada, enquadrada e aumentada [enlarge] vezes, com a máscara no mesmo enquadramento. */
     private suspend fun prepare(photo: File, edit: EditState, limit: Int, enlarge: Int = 1, onProgress: (Float) -> Unit): Source {
         var base = Photos.decode(photo, limit)
         onProgress(0.12f)
         val looks = edit.look.seeksPeople
         val old = edit.restored
-        val guide = if (edit.erased.isEmpty() && old == null && !looks) null else Photos.decode(photo, PREVIEW)
+        val guide = if (edit.erased.isEmpty() && old == null && edit.lens == null && !looks) null else Photos.decode(photo, PREVIEW)
         if (guide != null) {
             fun next(b: Bitmap) { if (b !== base) { base.recycle(); base = b } }
             var work: Bitmap = guide
@@ -104,6 +112,7 @@ class Darkroom(context: Context, val renderer: GlRenderer, private val library: 
             if (edit.erased.isNotEmpty()) next(eraser.erase(base, work, edit.erased, edit.negative(photo.path)))
             if (old != null && old.color > 0f) next(restorer.tint(base, guide, photo.path, old.color))
             if (old != null && old.paint > 0f) next(painter.paint(base, work, edit.negative(photo.path), old.paint))
+            edit.lens?.let { next(focus(base, work, it, edit.negative(photo.path))) }
             if (work !== guide && work !== base) work.recycle()
         }
         val people = if (looks) people(photo) { guide!! } else People.NOBODY

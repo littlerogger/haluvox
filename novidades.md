@@ -1,13 +1,10 @@
-- Restaurar: fotos antigas perdem riscos, mofo e rasgos, e a cor desbotada volta. Só o que está estragado é refeito. Fica em Retoque, Restaurar
-- Colorir: fotos em preto e branco ganham cor. Essa parte vem separada: 64 MB, baixados uma vez só, se você quiser usar
-- Tudo acontece no seu celular, e nenhuma foto é enviada
+- Desfoque por distância: toque no que deve ficar nítido, e o resto se desfaz aos poucos, como numa lente de verdade. Funciona com pessoas, bichos e objetos. Fica em Retoque, Fundo
+- Abertura de f/16 a f/1.2, e as luzes do fundo viram bolinhas
 
 **English**
-- Restore: old photos lose scratches, mold and tears, and faded color comes back. Only what’s damaged is redone. It’s in Retouch, Restore
-- Colorize: black-and-white photos gain color. This part comes separately: 64 MB, downloaded just once, if you want to use it
-- It all happens on your phone, and no photo is sent anywhere
+- Blur by distance: tap what should stay sharp and the rest melts away little by little, like in a real lens. It works with people, animals and objects. It’s in Retouch, Background
+- Aperture from f/16 to f/1.2, and lights in the background turn into soft discs
 
 **Español**
-- Restaurar: las fotos antiguas pierden rayones, moho y roturas, y el color desvaído vuelve. Solo se rehace lo dañado. Está en Retoque, Restaurar
-- Colorear: las fotos en blanco y negro ganan color. Esta parte viene aparte: 64 MB, que se descargan una sola vez, si quieres usarla
-- Todo ocurre en tu teléfono, y no se envía ninguna foto
+- Desenfoque por distancia: toca lo que debe quedar nítido y el resto se deshace poco a poco, como en una lente de verdad. Funciona con personas, animales y objetos. Está en Retoque, Fondo
+- Apertura de f/16 a f/1.2, y las luces del fondo se vuelven círculos suaves

@@ -48,6 +48,7 @@ internal class GlState(val egl: Egl) {
     val softProgram = Program(Shaders.SOFT)
     val copy by lazy { Program(Shaders.COPY) }
     val tray by lazy { Program(Shaders.TRAY) }
+    val lens by lazy { Program(Shaders.LENS) }
     val main = Program(Shaders.MAIN)
     val blurA = target()
     val blurB = target()

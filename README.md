@@ -28,6 +28,7 @@ There are 105 films from Kodak, Fujifilm, Polaroid, Ilford, Agfa, Rollei, Lomogr
 - **Protected skin.** Some films turn skin green, orange or gray. Haluvox keeps the film’s mood and brings skin back to its own color, from the lightest to the darkest.
 - **A real darkroom.** Test strips, dodging and burning with your finger, colored glass for black and white, light leaks and paper.
 - **Full editing.** Light, curves, separate colors, blurred background, text, frames and collages.
+- **Wide-open lens.** Tap what should stay sharp and the rest melts away with distance, from f/16 to f/1.2, on any photo.
 - **Erase with a tap.** Tap a person, a wire or a cup and it’s gone. The background is rebuilt on the phone itself, with your photo’s own grain.
 - **Paper photos.** Take a picture of an old print: Haluvox finds the edges, straightens it and crops it. If it comes out small, enlarge it up to four times to print it.
 - **Restore.** Scratches, mold and tears close up and faded color comes back. Only what’s damaged is redone. Black-and-white photos can be colorized too: that part is downloaded only if you want it.

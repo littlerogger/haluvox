@@ -12,10 +12,14 @@ import com.littlerogger.haluvox.model.Look
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.withContext
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
 import java.util.concurrent.Executors
+import kotlin.math.log2
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
+import kotlin.math.sqrt
 
 /**
  * Foto pronta para renderizar (geometria já aplicada). As texturas são criadas sob demanda pelo [GlRenderer].
@@ -113,6 +117,57 @@ class GlRenderer {
         }
     }
 
+    /**
+     * [photo] vista por uma lente aberta: nítida onde [depth] é igual a [focus], e cada vez mais desfocada para longe dali.
+     * [open] vai de 0 a 1. O raio do desfoque acompanha o tamanho da foto: a prévia e a exportação saem iguais.
+     */
+    suspend fun lens(photo: Bitmap, depth: Depth, focus: Float, open: Float): Bitmap = withContext(dispatcher) {
+        try { blur(photo, depth, focus, open) } catch (e: GlException) { destroy(); blur(photo, depth, focus, open) }
+    }
+
+    private fun blur(photo: Bitmap, depth: Depth, focus: Float, open: Float): Bitmap {
+        val s = state()
+        s.egl.makeCurrent()
+        val w = photo.width; val h = photo.height
+        val reach = max(w, h) * WIDEST * open
+        val out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(out)
+        glActiveTexture(GL_TEXTURE1)
+        val map = newTexture(GL_TEXTURE_2D)
+        val values = ByteBuffer.allocateDirect(depth.near.size * 4).order(ByteOrder.nativeOrder()).asFloatBuffer().apply { put(depth.near).position(0) }
+        glTexImage2D(GL_TEXTURE_2D, 0, GL_R16F, depth.w, depth.h, 0, GL_RED, GL_FLOAT, values)
+        val p = s.lens
+        try {
+            p.use()
+            p.setInt("uImage", 0); p.setInt("uDepth", 1)
+            p.set("uFlipY", 0f)
+            p.set("uSize", w.toFloat(), h.toFloat())
+            p.set("uFocus", focus)
+            p.set("uReach", reach)
+            p.set("uLod", max(0f, log2(2 * reach / sqrt(80f) * 0.9f)))
+            // Blocos pequenos: num celular simples, um desenho longo demais faria o sistema derrubar a placa de vídeo.
+            val margin = reach.roundToInt() + 8
+            for (tile in tiles(w, h, min(MAX_TILE, LENS_TILE + 2 * margin), margin)) {
+                val block = Bitmap.createBitmap(photo, tile.srcX, tile.srcY, tile.srcW, tile.srcH)
+                glActiveTexture(GL_TEXTURE0)
+                val tex = texture(block)
+                if (block !== photo) block.recycle()
+                glGenerateMipmap(GL_TEXTURE_2D)
+                glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR)
+                p.set("uSource", tile.srcX / w.toFloat(), tile.srcY / h.toFloat(), tile.srcW / w.toFloat(), tile.srcH / h.toFloat())
+                p.set("uTile", tile.x / w.toFloat(), tile.y / h.toFloat(), tile.w / w.toFloat(), tile.h / h.toFloat())
+                val piece = s.drawAndRead(tile.w, tile.h)
+                canvas.drawBitmap(piece, tile.x.toFloat(), tile.y.toFloat(), null)
+                piece.recycle()
+                glDeleteTextures(1, intArrayOf(tex), 0)
+            }
+        } finally {
+            glDeleteTextures(1, intArrayOf(map), 0)
+            glActiveTexture(GL_TEXTURE0)
+        }
+        return out
+    }
+
     suspend fun release(source: Source) = withContext(dispatcher) {
         if (gl != null && source.context == generation) {
             glDeleteTextures(4, intArrayOf(source.texture, source.small, source.maskTexture, source.skinTexture), 0)
@@ -192,6 +247,8 @@ class GlRenderer {
         const val MAX_TILE = 2048 // mínimo garantido pelo OpenGL ES 3.0
         const val MARGIN = 112    // cobre aberração, VHS e nitidez nas bordas de cada bloco
         private const val SMALL = 512
+        private const val WIDEST = 0.022f // o maior disco de desfoque, em fração do lado maior
+        private const val LENS_TILE = 768
     }
 }
 
